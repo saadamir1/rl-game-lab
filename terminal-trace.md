@@ -47,6 +47,17 @@ cd D:\MYAPPS\rl-game-lab
 
 Result: random mean_score 0.43 vs PPO 18.7 (max 30).
 
+### 2026-11-28 — Phase 3
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\ruff.exe check src tests scripts
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml --mlflow
+# If CI workflow push fails (missing workflow scope):
+& "D:\MYAPPS\tools\gh\gh.exe" auth refresh -h github.com -s repo,workflow -u saadamir1
+```
+
 ### 2026-11-28 — Phase 2 assets
 
 ```powershell

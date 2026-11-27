@@ -1,0 +1,8 @@
+services:
+  train:
+    build: .
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+      - ./assets:/app/assets
+    command: ["python", "-m", "rlgamelab.training.train", "--config", "configs/ppo_snake_quick.yaml"]

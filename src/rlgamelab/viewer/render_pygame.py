@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import pygame
 from numpy.typing import NDArray
 
-Color = Tuple[int, int, int]
+Color = tuple[int, int, int]
 
 BG = (18, 22, 28)
 GRID = (32, 38, 48)
@@ -28,7 +29,7 @@ def draw_board(
     surface: pygame.Surface,
     env: Any,
     *,
-    origin: Tuple[int, int] = (0, 0),
+    origin: tuple[int, int] = (0, 0),
     board_px: int = 360,
     title: str | None = None,
 ) -> None:
@@ -50,7 +51,7 @@ def draw_board(
         surface, FOOD, pygame.Rect(ox + fx * c, oy + fy * c, c - 1, c - 1), border_radius=3
     )
 
-    snake: Sequence[Tuple[int, int]] = list(env.unwrapped._snake)
+    snake: Sequence[tuple[int, int]] = list(env.unwrapped._snake)
     for i, (sy, sx) in enumerate(snake):
         color = HEAD if i == len(snake) - 1 else SNAKE
         pygame.draw.rect(

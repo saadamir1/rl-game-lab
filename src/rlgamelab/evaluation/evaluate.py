@@ -29,9 +29,15 @@ def evaluate(
     max_steps: int,
     seed: int,
     deterministic: bool = True,
+    env_id: str = "Snake-v0",
 ) -> dict[str, float]:
     register_envs()
-    env = gym.make("Snake-v0", grid_size=grid_size, max_steps=max_steps)
+    kwargs: dict = {"max_steps": max_steps}
+    if env_id.startswith("Snake") or env_id.startswith("Maze"):
+        kwargs["grid_size"] = grid_size
+    elif env_id.startswith("Example"):
+        kwargs = {"size": grid_size, "max_steps": max_steps}
+    env = gym.make(env_id, **kwargs)
     model = None
     if model_path is not None:
         model = PPO.load(str(model_path))
@@ -79,6 +85,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, default=None)
     parser.add_argument("--random", action="store_true")
+    parser.add_argument("--env-id", default="Snake-v0")
     parser.add_argument("--episodes", type=int, default=30)
     parser.add_argument("--grid-size", type=int, default=16)
     parser.add_argument("--max-steps", type=int, default=1000)
@@ -95,6 +102,7 @@ def main() -> None:
         args.grid_size,
         args.max_steps,
         args.seed,
+        env_id=args.env_id,
     )
 
 

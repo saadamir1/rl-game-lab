@@ -14,11 +14,12 @@ Numbered history. Keep short. Newest work continues the sequence.
 8. **2026-11-28** — Phase 1 cursor rules shipped. **Phase 1 done.**
 9. **2026-11-28** — **Moved to `D:\MYAPPS\rl-game-lab`** (C: almost full). Desktop copy removed. Venv recreated on D.
 10. **2026-11-28** — **Phase 2 done:** pygame play/compare, learning-curve plot, demo GIFs, README polish.
+11. **2026-11-28** — **Phase 3 done:** vec envs, MLflow, ruff/pre-commit, GHA CI, Docker, Maze + add-game guide.
 
 ## In progress / next
 
-11. **Next (when asked)** — Phase 3: CI, Docker, richer configs, lint hooks, new-game guide.
-12. — Phase 4+: multi-algo compare, Optuna, from-scratch DQN, etc.
+12. **Next (when asked)** — Phase 4: PPO vs DQN vs A2C, Optuna, reward/obs studies, from-scratch DQN.
+13. — Phase 5+: dashboard, ONNX browser demo, API.
 
 ## Guides from user (keep)
 

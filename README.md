@@ -2,13 +2,13 @@
 
 Reusable platform to **train, compare, explain, and showcase** game-playing RL agents.
 
-Starts with **Snake**, but the foundation is env-agnostic (any Gymnasium env).
+Starts with **Snake**, plus a **Maze** env to prove new games plug in cleanly.
 
-> Personal portfolio / learning project by [Saad Amir](https://github.com/saadamir1) (`saadamir070@gmail.com`).
+> Personal portfolio project by [Saad Amir](https://github.com/saadamir1)
 
 **Repo:** https://github.com/saadamir1/rl-game-lab
 
-## Demo
+## Demo (Snake)
 
 ![Trained PPO Snake](assets/snake_demo.gif)
 
@@ -17,18 +17,17 @@ Starts with **Snake**, but the foundation is env-agnostic (any Gymnasium env).
 | Random | 0.43 | 3 |
 | PPO 40k steps (best) | **18.7** | **30** |
 
-### Learning curve
-
 ![Eval learning curve](assets/learning_curve.png)
-
-### Early (10k) vs best
 
 ![Early vs best](assets/compare_early_vs_final.gif)
 
 ## Status
 
-**Phase 1** — core env + PPO (done).  
-**Phase 2** — pygame viewer, plots, GIFs (done).
+| Phase | Status |
+|-------|--------|
+| 1 Core agent | Done |
+| 2 Viewer / GIF / plots | Done |
+| 3 Engineering foundation | **Done** (CI, Docker, MLflow, vec envs, Maze + guide) |
 
 ## Setup
 
@@ -36,57 +35,55 @@ Starts with **Snake**, but the foundation is env-agnostic (any Gymnasium env).
 cd D:\MYAPPS\rl-game-lab
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"   # keep pip cache off C:
+$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"
 pip install -r requirements.txt
 pip install -e .
+pre-commit install   # optional local hooks
 ```
 
-## How to run
+## Train (config-driven)
 
 ```powershell
-# Unit tests
-python -m pytest tests/ -v
-
-# Train (quick ~1 min on CPU)
+# Snake (vectorized n_envs from YAML)
 python -m rlgamelab.training.train --config configs/ppo_snake_quick.yaml
 
-# Evaluate
-python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 10 --grid-size 12 --max-steps 400
+# Maze (second game)
+python -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml
 
-# Watch live (pygame window)
+# With MLflow (logs under logs/mlruns)
+python -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml --mlflow
+# mlflow ui --backend-store-uri logs/mlruns
+```
+
+## Viewer / eval
+
+```powershell
 python -m rlgamelab.viewer.play --model models/ppo_snake_quick/ppo_snake_best.zip --grid-size 12
-
-# Early vs best side-by-side
-python -m rlgamelab.viewer.compare `
-  --early models/ppo_snake_quick/checkpoints/ppo_snake_10000_steps.zip `
-  --late  models/ppo_snake_quick/ppo_snake_best.zip
-
-# Rebuild plot + GIFs
-python scripts/make_phase2_assets.py
+python -m rlgamelab.viewer.compare --early models/ppo_snake_quick/checkpoints/ppo_snake_10000_steps.zip --late models/ppo_snake_quick/ppo_snake_best.zip
+python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 10 --grid-size 12
 ```
 
-Controls in the viewer: **Space** = pause, **Esc** = quit.
+## Quality
 
-## Device
-
-`device: auto | cpu | cuda` in YAML. Small MLP Snake policies default to **CPU**. Pip torch here is the CPU wheel; CUDA can be added later for CNN policies.
-
-## Layout
-
+```powershell
+ruff check src tests scripts
+ruff format --check src tests scripts
+pytest -q
 ```
-rl-game-lab/
-  configs/
-  src/rlgamelab/   # envs, training, evaluation, viewer
-  tests/
-  models/          # checkpoints (gitignored)
-  assets/          # GIFs + plots for README
-  PROJECT.md
-  PROGRESS.md
+
+## Docker
+
+```powershell
+docker build -t rlgamelab .
+docker run --rm -v ${PWD}/models:/app/models -v ${PWD}/logs:/app/logs rlgamelab
+# or: docker compose run --rm train
 ```
+
+## Add a new game
+
+See [`docs/add_a_new_game.md`](docs/add_a_new_game.md). Templates: `envs/example_env.py`, `envs/maze_env.py`.
 
 ## GitHub note (personal vs office)
-
-Local git identity = `saadamir070@gmail.com`. Before `git push`:
 
 ```powershell
 & "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir1

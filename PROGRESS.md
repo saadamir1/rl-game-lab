@@ -4,6 +4,26 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Phase 3: engineering foundation
+
+**Done**
+- Config deep-merge (`utils/config.py`); train reads `env.id`, `n_envs`, `vec_env`, tracking flags.
+- Vectorized envs (DummyVecEnv / SubprocVecEnv) — maze smoke used `n_envs=4` (~1k+ FPS).
+- MLflow optional (`--mlflow` / `tracking.mlflow`) → `logs/mlruns`.
+- Ruff + pre-commit config; 15 pytest (Snake, Maze, ExampleCatch, registry `check_env`, config).
+- GitHub Actions CI (lint + format + pytest).
+- Dockerfile + docker-compose.
+- New-game readiness: `example_env.py`, `Maze-v0`, `docs/add_a_new_game.md`.
+- Maze quick train: eval mean reward **0.93** (goal in 8 steps).
+
+**Note**
+- Personal `gh` token may lack `workflow` scope — if CI file push fails, refresh scopes for `saadamir1`.
+
+**Next**
+- Phase 4 when asked (PPO vs DQN vs A2C, Optuna, …).
+
+---
+
 ## 2026-11-28 — Phase 2: viewer, plot, GIFs
 
 **Done**

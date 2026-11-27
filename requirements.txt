@@ -1,4 +1,4 @@
-# Phase 1 core — pin ranges; freeze exact versions after first successful install
+# Core
 gymnasium>=0.29.1,<1.1.0
 stable-baselines3>=2.3.0,<3.0.0
 numpy>=1.24.0,<2.2.0
@@ -6,6 +6,10 @@ pygame>=2.5.0,<3.0.0
 matplotlib>=3.8.0,<3.10.0
 PyYAML>=6.0.1,<7.0.0
 tensorboard>=2.14.0,<3.0.0
+# Dev / CI
 pytest>=8.0.0,<9.0.0
 ruff>=0.6.0,<1.0.0
+pre-commit>=3.7.0,<5.0.0
+# Optional tracking (also: pip install 'rlgamelab[tracking]')
+mlflow>=2.14.0,<3.0.0
 # torch comes via stable-baselines3; CPU wheel by default on Windows

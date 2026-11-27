@@ -2,7 +2,8 @@
 Snake as a Gymnasium environment.
 
 RL concept — Environment:
-  The agent picks an action each step. The env returns (observation, reward, terminated, truncated, info).
+  The agent picks an action each step.
+  The env returns (observation, reward, terminated, truncated, info).
   - terminated: episode ended for a real reason (hit wall / self).
   - truncated: time limit hit (not a "death", just stop).
 
@@ -20,7 +21,7 @@ Actions (Discrete 4): 0=N, 1=E, 2=S, 3=W
 from __future__ import annotations
 
 from collections import deque
-from typing import Any, Deque, Optional, SupportsFloat, Tuple
+from typing import Any, SupportsFloat
 
 import gymnasium as gym
 import numpy as np
@@ -28,7 +29,7 @@ from gymnasium import spaces
 from numpy.typing import NDArray
 
 # Absolute directions: (dy, dx) on a row-major grid (y down).
-_DIRS: Tuple[Tuple[int, int], ...] = (
+_DIRS: tuple[tuple[int, int], ...] = (
     (-1, 0),  # N
     (0, 1),  # E
     (1, 0),  # S
@@ -44,8 +45,8 @@ class SnakeEnv(gym.Env):
         self,
         grid_size: int = 16,
         max_steps: int = 1000,
-        render_mode: Optional[str] = None,
-        seed: Optional[int] = None,
+        render_mode: str | None = None,
+        seed: int | None = None,
     ) -> None:
         super().__init__()
         if grid_size < 4:
@@ -58,13 +59,11 @@ class SnakeEnv(gym.Env):
         self.render_mode = render_mode
 
         self.action_space = spaces.Discrete(4)
-        self.observation_space = spaces.Box(
-            low=-1.0, high=1.0, shape=(12,), dtype=np.float32
-        )
+        self.observation_space = spaces.Box(low=-1.0, high=1.0, shape=(12,), dtype=np.float32)
 
-        self._snake: Deque[Tuple[int, int]] = deque()
+        self._snake: deque[tuple[int, int]] = deque()
         self._direction: int = 1  # start East
-        self._food: Tuple[int, int] = (0, 0)
+        self._food: tuple[int, int] = (0, 0)
         self._steps: int = 0
         self._score: int = 0  # apples eaten this episode
         self._rng = np.random.default_rng(seed)
@@ -72,8 +71,8 @@ class SnakeEnv(gym.Env):
     # --- Gymnasium API -------------------------------------------------
 
     def reset(
-        self, *, seed: Optional[int] = None, options: Optional[dict] = None
-    ) -> Tuple[NDArray[np.float32], dict[str, Any]]:
+        self, *, seed: int | None = None, options: dict | None = None
+    ) -> tuple[NDArray[np.float32], dict[str, Any]]:
         super().reset(seed=seed)
         if seed is not None:
             self._rng = np.random.default_rng(seed)
@@ -94,7 +93,7 @@ class SnakeEnv(gym.Env):
 
     def step(
         self, action: int
-    ) -> Tuple[NDArray[np.float32], SupportsFloat, bool, bool, dict[str, Any]]:
+    ) -> tuple[NDArray[np.float32], SupportsFloat, bool, bool, dict[str, Any]]:
         action = int(action)
         if not self.action_space.contains(action):
             raise ValueError(f"invalid action {action}")
@@ -137,7 +136,7 @@ class SnakeEnv(gym.Env):
             self._render_human()
         return obs, reward, terminated, truncated, info
 
-    def render(self) -> Optional[str | NDArray[np.uint8]]:
+    def render(self) -> str | NDArray[np.uint8] | None:
         if self.render_mode == "ansi" or self.render_mode is None:
             return self._grid_str()
         if self.render_mode == "rgb_array":
@@ -166,7 +165,7 @@ class SnakeEnv(gym.Env):
         idx = int(self._rng.integers(0, len(free)))
         self._food = free[idx]
 
-    def _is_collision(self, cell: Tuple[int, int]) -> bool:
+    def _is_collision(self, cell: tuple[int, int]) -> bool:
         y, x = cell
         if y < 0 or y >= self.grid_size or x < 0 or x >= self.grid_size:
             return True
@@ -181,13 +180,7 @@ class SnakeEnv(gym.Env):
         danger = np.zeros(4, dtype=np.float32)
         for i, (dy, dx) in enumerate(_DIRS):
             ny, nx = hy + dy, hx + dx
-            if (
-                ny < 0
-                or ny >= self.grid_size
-                or nx < 0
-                or nx >= self.grid_size
-                or (ny, nx) in body
-            ):
+            if ny < 0 or ny >= self.grid_size or nx < 0 or nx >= self.grid_size or (ny, nx) in body:
                 danger[i] = 1.0
 
         direction = np.zeros(4, dtype=np.float32)

@@ -1,0 +1,10 @@
+.venv
+.git
+models
+logs
+assets/*.gif
+**/__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+mlruns

@@ -1,21 +1,25 @@
-# Placeholder — used from Phase 1 train step onward
 experiment_name: ppo_snake_v0
 seed: 42
-device: cpu  # small MLP: CPU often faster; use cuda for CNN later
+device: cpu
+algorithm: PPO
+total_timesteps: 100_000
+n_envs: 4
+vec_env: dummy  # dummy | subproc
 
 env:
   id: Snake-v0
   grid_size: 16
   max_steps: 1000
 
-algorithm: PPO
-total_timesteps: 100_000
-
 ppo:
   learning_rate: 0.0003
   n_steps: 2048
   batch_size: 64
   gamma: 0.99
+
+tracking:
+  mlflow: false
+  # mlflow_uri: http://127.0.0.1:5000
 
 logging:
   level: INFO
