@@ -20,10 +20,10 @@ Starts with **Snake**, but the foundation is env-agnostic (any Gymnasium env).
 ## Setup
 
 ```powershell
-cd C:\Users\DELL\Desktop\rl-game-lab
+cd D:\MYAPPS\rl-game-lab
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"   # optional: spare C:
+$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"   # keep pip cache off C:
 pip install -r requirements.txt
 pip install -e .
 ```

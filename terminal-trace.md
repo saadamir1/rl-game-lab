@@ -24,7 +24,7 @@ Critical commands for other agents. Keep updated.
 ## 2026-11-28 session — Phase 1 step 1 done
 
 1. Switched active gh → `saadamir1`
-2. Created Desktop scaffold `C:\Users\DELL\Desktop\rl-game-lab`
+2. Created Desktop scaffold (later moved → `D:\MYAPPS\rl-game-lab`)
 3. `python -m venv .venv` in project
 4. `$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"` then `pip install -r requirements.txt` + `pip install -e .`
 5. Verified: torch CPU, device=cpu, imports OK
@@ -38,7 +38,7 @@ Critical commands for other agents. Keep updated.
 ### Phase 1 train / eval (same day)
 
 ```powershell
-cd C:\Users\DELL\Desktop\rl-game-lab
+cd D:\MYAPPS\rl-game-lab
 .\.venv\Scripts\python.exe -m pytest tests/ -v
 .\.venv\Scripts\python.exe -m rlgamelab.training.train --config configs/ppo_snake_quick.yaml
 .\.venv\Scripts\python.exe -m rlgamelab.evaluation.evaluate --random --episodes 30 --grid-size 12 --max-steps 400 --seed 100
@@ -46,3 +46,14 @@ cd C:\Users\DELL\Desktop\rl-game-lab
 ```
 
 Result: random mean_score 0.43 vs PPO 18.7 (max 30).
+
+### 2026-11-28 — move off C:
+
+```powershell
+# Desktop copy removed; canonical path:
+cd D:\MYAPPS\rl-game-lab
+python -m venv .venv
+$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -e .
+```

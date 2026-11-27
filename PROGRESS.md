@@ -4,6 +4,23 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Moved project Desktop → D: (C: nearly full)
+
+**Done**
+- Copied repo to `D:\MYAPPS\rl-game-lab` (git history + models kept).
+- Deleted `C:\Users\DELL\Desktop\rl-game-lab` (~855 MB was almost all `.venv`).
+- Recreated `.venv` on D: with pip cache at `D:\MYAPPS\caches\pip`.
+- Updated README / milestones / terminal-trace paths.
+
+**Why**
+- C: had ~4.7 GB free; D: had ~211 GB free.
+
+**Next**
+- Open this folder in Cursor from `D:\MYAPPS\rl-game-lab` (old Desktop path is gone).
+- Phase 2 still waiting for ask.
+
+---
+
 ## 2026-11-28 — Phase 1 complete (env + PPO beats random)
 
 **Done**
