@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# Tooling / IDE
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.idea/
+.vscode/
+*.swp
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Training artifacts (keep folder via .gitkeep)
+models/*
+!models/.gitkeep
+logs/*
+!logs/.gitkeep
+# allow intentional small assets
+assets/*.gif
+assets/*.mp4
+# keep plots that are intentionally committed; ignore huge dumps
+*.pt
+*.pth
+*.zip
+*.onnx
+
+# TensorBoard / experiment tracking
+runs/
+mlruns/
+wandb/
+.tensorboard/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local caches
+.cache/
+*.log
