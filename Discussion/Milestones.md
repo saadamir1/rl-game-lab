@@ -25,8 +25,9 @@ Numbered history. Keep short. Newest work continues the sequence.
 
 ## Guides from user (keep)
 
-- Office GitHub + Innovo repos: **safe / untouched**. Commits for this project = personal only.
+- This repo = personal portfolio only. Do not touch other work GitHub accounts/repos from this project.
 - Project folder = **`D:\MYAPPS\rl-game-lab`** (moved off Desktop because C: was full).
 - Prefer D: for caches/temps/venvs — keep C: light.
 - Work phase-by-phase; do not jump ahead until asked.
 - Learn-while-building: brief RL explanations when introducing concepts.
+- Dual-login / tool-path tips: gitignored `local/gh-and-machine.md` only.
