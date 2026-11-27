@@ -47,6 +47,15 @@ cd D:\MYAPPS\rl-game-lab
 
 Result: random mean_score 0.43 vs PPO 18.7 (max 30).
 
+### 2026-11-28 — Phase 2 assets
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -m rlgamelab.evaluation.plot
+.\.venv\Scripts\python.exe -m rlgamelab.viewer.play --model models/ppo_snake_quick/ppo_snake_best.zip
+.\.venv\Scripts\python.exe scripts/make_phase2_assets.py
+```
+
 ### 2026-11-28 — move off C:
 
 ```powershell

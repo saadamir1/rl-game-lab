@@ -8,14 +8,27 @@ Starts with **Snake**, but the foundation is env-agnostic (any Gymnasium env).
 
 **Repo:** https://github.com/saadamir1/rl-game-lab
 
-## Status
+## Demo
 
-**Phase 1 complete (core agent).** See `PROGRESS.md` and `PROJECT.md`.
+![Trained PPO Snake](assets/snake_demo.gif)
 
 | Agent | Mean apples (30 eps, grid 12) | Max |
 |-------|-------------------------------|-----|
 | Random | 0.43 | 3 |
 | PPO 40k steps (best) | **18.7** | **30** |
+
+### Learning curve
+
+![Eval learning curve](assets/learning_curve.png)
+
+### Early (10k) vs best
+
+![Early vs best](assets/compare_early_vs_final.gif)
+
+## Status
+
+**Phase 1** — core env + PPO (done).  
+**Phase 2** — pygame viewer, plots, GIFs (done).
 
 ## Setup
 
@@ -31,45 +44,49 @@ pip install -e .
 ## How to run
 
 ```powershell
-# Random baseline smoke
-python scripts/smoke_random_snake.py --episodes 15
-
-# Unit tests + Gymnasium check_env
+# Unit tests
 python -m pytest tests/ -v
 
-# Train (quick proof ~1 min on CPU)
+# Train (quick ~1 min on CPU)
 python -m rlgamelab.training.train --config configs/ppo_snake_quick.yaml
 
-# Longer default train
-python -m rlgamelab.training.train --config configs/ppo_snake.yaml
-
 # Evaluate
-python -m rlgamelab.evaluation.evaluate --random --episodes 30 --grid-size 12 --max-steps 400
-python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 30 --grid-size 12 --max-steps 400
+python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 10 --grid-size 12 --max-steps 400
+
+# Watch live (pygame window)
+python -m rlgamelab.viewer.play --model models/ppo_snake_quick/ppo_snake_best.zip --grid-size 12
+
+# Early vs best side-by-side
+python -m rlgamelab.viewer.compare `
+  --early models/ppo_snake_quick/checkpoints/ppo_snake_10000_steps.zip `
+  --late  models/ppo_snake_quick/ppo_snake_best.zip
+
+# Rebuild plot + GIFs
+python scripts/make_phase2_assets.py
 ```
+
+Controls in the viewer: **Space** = pause, **Esc** = quit.
 
 ## Device
 
-`device: auto | cpu | cuda` in YAML. Small MLP Snake policies default to **CPU** (often faster). Current Windows pip torch is CPU wheel; CUDA torch can be installed later for the RTX A2000 when using CNNs.
+`device: auto | cpu | cuda` in YAML. Small MLP Snake policies default to **CPU**. Pip torch here is the CPU wheel; CUDA can be added later for CNN policies.
 
 ## Layout
 
 ```
 rl-game-lab/
-  configs/           # YAML experiment configs
-  src/rlgamelab/     # envs, agents, training, evaluation, viewer
+  configs/
+  src/rlgamelab/   # envs, training, evaluation, viewer
   tests/
-  models/            # checkpoints (gitignored)
-  logs/              # app logs + TB (gitignored)
-  assets/            # GIFs / plots for README
-  docs/
-  PROJECT.md         # full roadmap
-  PROGRESS.md        # session log
+  models/          # checkpoints (gitignored)
+  assets/          # GIFs + plots for README
+  PROJECT.md
+  PROGRESS.md
 ```
 
 ## GitHub note (personal vs office)
 
-This repo uses **local** git identity `saadamir070@gmail.com`. Before `git push`:
+Local git identity = `saadamir070@gmail.com`. Before `git push`:
 
 ```powershell
 & "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir1

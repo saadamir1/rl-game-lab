@@ -13,11 +13,12 @@ Numbered history. Keep short. Newest work continues the sequence.
 7. **2026-11-28** — PPO train/eval; **beats random** (18.7 vs 0.43 mean apples / 30 eps).
 8. **2026-11-28** — Phase 1 cursor rules shipped. **Phase 1 done.**
 9. **2026-11-28** — **Moved to `D:\MYAPPS\rl-game-lab`** (C: almost full). Desktop copy removed. Venv recreated on D.
+10. **2026-11-28** — **Phase 2 done:** pygame play/compare, learning-curve plot, demo GIFs, README polish.
 
 ## In progress / next
 
-10. **Next (when asked)** — Phase 2: pygame viewer, plots, GIF, README polish.
-11. — Phase 3+: richer configs, CI, Docker, multi-algo, Optuna, dashboard.
+11. **Next (when asked)** — Phase 3: CI, Docker, richer configs, lint hooks, new-game guide.
+12. — Phase 4+: multi-algo compare, Optuna, from-scratch DQN, etc.
 
 ## Guides from user (keep)
 

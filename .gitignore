@@ -33,8 +33,7 @@ models/*
 !models/.gitkeep
 logs/*
 !logs/.gitkeep
-# allow intentional small assets
-assets/*.gif
+# large video dumps only — small README gif/png in assets/ are committed
 assets/*.mp4
 # keep plots that are intentionally committed; ignore huge dumps
 *.pt

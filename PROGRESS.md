@@ -4,6 +4,24 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Phase 2: viewer, plot, GIFs
+
+**Done**
+- `viewer/play.py` — pygame window, score/len/step HUD, pause/quit, optional `--gif`.
+- `viewer/compare.py` — early (10k) vs best side-by-side + GIF.
+- `evaluation/plot.py` — smoothed eval curve from `evaluations.npz` → `assets/learning_curve.png`.
+- Demo assets: `snake_demo.gif` (score 26), `compare_early_vs_final.gif` (seed 23), learning curve.
+- README embeds GIFs + curve; `scripts/make_phase2_assets.py` regenerates them.
+
+**Key decisions**
+- Pillow GIF (no extra dep). Shared `render_pygame.py` for play + compare.
+- Commit small assets; keep `models/` gitignored.
+
+**Next**
+- Phase 3 when asked (YAML polish already started; CI/Docker/tests expansion).
+
+---
+
 ## 2026-11-28 — Moved project Desktop → D: (C: nearly full)
 
 **Done**
