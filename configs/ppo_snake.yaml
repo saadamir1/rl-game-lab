@@ -1,7 +1,7 @@
 # Placeholder — used from Phase 1 train step onward
 experiment_name: ppo_snake_v0
 seed: 42
-device: auto  # auto | cpu | cuda
+device: cpu  # small MLP: CPU often faster; use cuda for CNN later
 
 env:
   id: Snake-v0

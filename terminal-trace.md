@@ -21,12 +21,28 @@ Critical commands for other agents. Keep updated.
 & "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir-ds
 ```
 
-## 2026-11-28 session
+## 2026-11-28 session — Phase 1 step 1 done
 
 1. Switched active gh → `saadamir1`
 2. Created Desktop scaffold `C:\Users\DELL\Desktop\rl-game-lab`
 3. `python -m venv .venv` in project
 4. `$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"` then `pip install -r requirements.txt` + `pip install -e .`
-5. `git init` + local user.email/name personal
-6. `gh repo create saadamir1/rl-game-lab --private/--public` + push
-7. Switched active gh → `saadamir-ds` (office safe)
+5. Verified: torch CPU, device=cpu, imports OK
+6. `git init -b main` + **local** `user.email=saadamir070@gmail.com`
+7. `gh repo create saadamir1/rl-game-lab --public --source=. --remote=origin --push`
+8. Switched active gh → `saadamir-ds` (office safe)
+
+**Repo:** https://github.com/saadamir1/rl-game-lab  
+**Initial commit:** `b75b6a9`
+
+### Phase 1 train / eval (same day)
+
+```powershell
+cd C:\Users\DELL\Desktop\rl-game-lab
+.\.venv\Scripts\python.exe -m pytest tests/ -v
+.\.venv\Scripts\python.exe -m rlgamelab.training.train --config configs/ppo_snake_quick.yaml
+.\.venv\Scripts\python.exe -m rlgamelab.evaluation.evaluate --random --episodes 30 --grid-size 12 --max-steps 400 --seed 100
+.\.venv\Scripts\python.exe -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 30 --grid-size 12 --max-steps 400 --seed 100
+```
+
+Result: random mean_score 0.43 vs PPO 18.7 (max 30).

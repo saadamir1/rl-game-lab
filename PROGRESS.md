@@ -4,6 +4,31 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Phase 1 complete (env + PPO beats random)
+
+**Done**
+- `SnakeEnv` (Gymnasium): 12-dim vector obs, Discrete(4), rewards +1 food / −1 death, reverse ignored.
+- `register_envs()` → `Snake-v0`.
+- `check_env` + 8 pytest cases (all passed).
+- Random smoke script; PPO `train.py` + `evaluate.py`; YAML configs.
+- Quick train 40k steps (grid 12, CPU, ~70s): eval mean reward −0.6 → **17.6**.
+- Held-out eval 30 eps: random mean apples **0.43** (max 3) vs PPO best **18.7** (max 30).
+- `.cursor/rules/rl-game-lab.mdc` added.
+
+**Key decisions**
+- Vector obs (not grid image) for Phase 1 MLP — simpler + CPU-friendly.
+- Truncation via env `max_steps` (not gym wrapper) so info stays consistent.
+- Models gitignored; only code/configs committed.
+
+**RL notes for learning**
+- Env = step loop returning obs, reward, terminated, truncated, info.
+- PPO = clipped policy updates (SB3); stable default for continuous training on discrete actions.
+
+**Next (Phase 2 — wait for ask)**
+- `play.py` pygame viewer, plots, GIF, README polish.
+
+---
+
 ## 2026-11-28 — Phase 1 step 1: project scaffold
 
 **Done**
@@ -23,12 +48,15 @@ Read this at the start of each session. Newest entries on top.
 - Python 3.11.9 on this machine (meets ≥3.10).
 
 **Results**
-- Package importable after `pip install -e .` (verify in same session).
-- Remote: `https://github.com/saadamir1/rl-game-lab` (created this session).
+- Import OK: gymnasium 1.0.0, SB3, pygame, torch **2.15.0+cpu**, package `rlgamelab` 0.1.0.
+- Device helper: `auto` → **cpu** (pip installed CPU torch wheel; CUDA build can be added later for RTX A2000).
+- Remote: https://github.com/saadamir1/rl-game-lab (public) · commit `b75b6a9` as `Saad Amir <saadamir070@gmail.com>`.
+- Office restored: active gh = `saadamir-ds`; global email still `saad.amir@innovotechnologies.com`; Innovo portal branch untouched.
 
 **Problems**
 - System `gh` not on PATH; using `D:\MYAPPS\tools\gh\gh.exe`.
-- Both GitHub accounts were logged in; office was active — switched only for create/push, then restored.
+- Slow pip (torch ~127 MB) + a couple resume retries — OK eventually.
+- Before future pushes to this repo: switch `gh` → `saadamir1`, push, switch back to `saadamir-ds`.
 
 **Next**
 - Phase 1 step 2: build `snake_env.py`, random-action smoke test.

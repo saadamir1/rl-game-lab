@@ -6,31 +6,51 @@ Starts with **Snake**, but the foundation is env-agnostic (any Gymnasium env).
 
 > Personal portfolio / learning project by [Saad Amir](https://github.com/saadamir1) (`saadamir070@gmail.com`).
 
+**Repo:** https://github.com/saadamir1/rl-game-lab
+
 ## Status
 
-**Phase 1 — in progress** (project scaffold + tooling). See `PROGRESS.md` and `PROJECT.md`.
+**Phase 1 complete (core agent).** See `PROGRESS.md` and `PROJECT.md`.
 
-## Quick start (after Phase 1)
+| Agent | Mean apples (30 eps, grid 12) | Max |
+|-------|-------------------------------|-----|
+| Random | 0.43 | 3 |
+| PPO 40k steps (best) | **18.7** | **30** |
 
-```bash
-# from project root
+## Setup
+
+```powershell
+cd C:\Users\DELL\Desktop\rl-game-lab
 python -m venv .venv
-# Windows PowerShell
 .\.venv\Scripts\Activate.ps1
+$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"   # optional: spare C:
 pip install -r requirements.txt
 pip install -e .
+```
 
-# later (Phase 1+):
-# python -m rlgamelab.training.train --config configs/ppo_snake.yaml
-# python -m rlgamelab.viewer.play --model models/ppo_snake.zip
+## How to run
+
+```powershell
+# Random baseline smoke
+python scripts/smoke_random_snake.py --episodes 15
+
+# Unit tests + Gymnasium check_env
+python -m pytest tests/ -v
+
+# Train (quick proof ~1 min on CPU)
+python -m rlgamelab.training.train --config configs/ppo_snake_quick.yaml
+
+# Longer default train
+python -m rlgamelab.training.train --config configs/ppo_snake.yaml
+
+# Evaluate
+python -m rlgamelab.evaluation.evaluate --random --episodes 30 --grid-size 12 --max-steps 400
+python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 30 --grid-size 12 --max-steps 400
 ```
 
 ## Device
 
-Code auto-detects `cuda` if available, else `cpu`. Override in config: `device: auto | cpu | cuda`.
-
-- Office laptop: NVIDIA RTX A2000 (4 GB) — use GPU where CNNs / big nets help.
-- Small MLP Snake policies often train fine (sometimes faster) on CPU.
+`device: auto | cpu | cuda` in YAML. Small MLP Snake policies default to **CPU** (often faster). Current Windows pip torch is CPU wheel; CUDA torch can be installed later for the RTX A2000 when using CNNs.
 
 ## Layout
 
@@ -45,6 +65,16 @@ rl-game-lab/
   docs/
   PROJECT.md         # full roadmap
   PROGRESS.md        # session log
+```
+
+## GitHub note (personal vs office)
+
+This repo uses **local** git identity `saadamir070@gmail.com`. Before `git push`:
+
+```powershell
+& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir1
+git push
+& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir-ds
 ```
 
 ## License

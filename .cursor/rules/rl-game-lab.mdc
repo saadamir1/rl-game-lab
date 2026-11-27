@@ -1,0 +1,17 @@
+---
+description: RL Game Lab conventions (Phase 1+)
+alwaysApply: true
+---
+
+# RL Game Lab
+
+- Env-agnostic: training/eval/viewer work with any Gymnasium env via `register_envs`.
+- Config-driven: hyperparameters in `configs/*.yaml`, not hard-coded.
+- Device: use `resolve_device(auto|cpu|cuda)`; never hard-code. Log the device used.
+- Logging: Python `logging` + `logs/`; metrics via TensorBoard. No raw `print` for app flow.
+- Structure: `src/rlgamelab/{envs,agents,training,evaluation,viewer,utils}`.
+- Tests: pytest for env rules (move, collide, food, reward). Run before claiming env done.
+- Style: typed, simple, small commits. Prefer YAML over Hydra until needed.
+- Progress: append `PROGRESS.md` after each step. Read it at session start.
+- Git: this repo = personal `@saadamir1` / `saadamir070@gmail.com` (local config only). Switch `gh` to `saadamir1` before push, then back to office `saadamir-ds`.
+- Do not jump phases until the user asks. Explain new RL ideas briefly when introducing them.

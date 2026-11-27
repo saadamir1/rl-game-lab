@@ -8,15 +8,15 @@ Numbered history. Keep short. Newest work continues the sequence.
 2. **2026-11-28** — Personal GitHub confirmed: `@saadamir1` / `saadamir070@gmail.com`. Office `saadamir-ds` must stay untouched.
 3. **2026-11-28** — Project created on **Desktop** (`rl-game-lab`), not MYAPPS.
 4. **2026-11-28** — Phase 1 step 1 scaffold: layout, deps files, device/logging utils, git + remote under personal account.
+5. **2026-11-28** — Snake Gymnasium env + registry + random smoke.
+6. **2026-11-28** — `check_env` + 8 unit tests green.
+7. **2026-11-28** — PPO train/eval; **beats random** (18.7 vs 0.43 mean apples / 30 eps).
+8. **2026-11-28** — Phase 1 cursor rules shipped. **Phase 1 done.**
 
 ## In progress / next
 
-5. **Next** — Snake Gymnasium env + random-action test.
-6. — `check_env` + unit tests for movement / collision / food / reward.
-7. — PPO train script; confirm score beats random.
-8. — Phase 1 end: short `.cursor/rules` (~15 lines).
-9. — Phase 2: evaluate, pygame viewer, plots, GIF, README polish.
-10. — Phase 3+: configs, CI, Docker, multi-algo, Optuna, dashboard (only when asked).
+9. **Next (when asked)** — Phase 2: pygame viewer, plots, GIF, README polish.
+10. — Phase 3+: richer configs, CI, Docker, multi-algo, Optuna, dashboard.
 
 ## Guides from user (keep)
 
