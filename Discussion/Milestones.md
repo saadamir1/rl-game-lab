@@ -20,7 +20,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 
 ## In progress / next
 
-14. **Next (when asked)** — Phase 5+: dashboard, ONNX browser demo, API.
+14. **Next session** — 3-seed PPO check (mean/spread vs greedy), then Phase 5 **ONNX browser demo first**.
+15. — Later Phase 5: dashboard, model zoo, API, human vs AI.
 
 ## Guides from user (keep)
 
