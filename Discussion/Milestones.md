@@ -5,7 +5,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 ## Done
 
 1. **2026-11-28** — Claude roadmap accepted (`PROJECT.md`). Vision: Snake first → reusable RL platform.
-2. **2026-11-28** — Personal GitHub confirmed: `@saadamir1` / `saadamir070@gmail.com`. Office `saadamir-ds` must stay untouched.
+2. **2026-11-28** — Public repo under personal GitHub `@saadamir1`.
 3. **2026-11-28** — Project first created on Desktop (`rl-game-lab`).
 4. **2026-11-28** — Phase 1 step 1 scaffold: layout, deps files, device/logging utils, git + remote under personal account.
 5. **2026-11-28** — Snake Gymnasium env + registry + random smoke.

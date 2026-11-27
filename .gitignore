@@ -55,3 +55,7 @@ desktop.ini
 # Local caches
 .cache/
 *.log
+
+# Machine-private notes (gh accounts, tool paths, dual-login tips)
+local/*
+!local/.gitkeep

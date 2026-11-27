@@ -105,8 +105,7 @@ Read this at the start of each session. Newest entries on top.
 - Copied `PROJECT.md` from Downloads.
 - Added `pyproject.toml`, `requirements.txt`, `.gitignore`, README.
 - Device helper (`utils/device.py`) + logging helper (`utils/logging_setup.py`) from day one.
-- Git init with **local** personal identity only (`saadamir070@gmail.com` / Saad Amir). Global office git config left unchanged.
-- GitHub repo under **@saadamir1** (personal). Office account `saadamir-ds` switched back to active after push.
+- Git init with local personal identity for this repo; public GitHub under **@saadamir1**.
 - Discussion Area + Milestones + terminal-trace started.
 
 **Key decisions**
@@ -118,13 +117,11 @@ Read this at the start of each session. Newest entries on top.
 **Results**
 - Import OK: gymnasium 1.0.0, SB3, pygame, torch **2.15.0+cpu**, package `rlgamelab` 0.1.0.
 - Device helper: `auto` → **cpu** (pip installed CPU torch wheel; CUDA build can be added later for RTX A2000).
-- Remote: https://github.com/saadamir1/rl-game-lab (public) · commit `b75b6a9` as `Saad Amir <saadamir070@gmail.com>`.
-- Office restored: active gh = `saadamir-ds`; global email still `saad.amir@innovotechnologies.com`; Innovo portal branch untouched.
+- Remote: https://github.com/saadamir1/rl-game-lab (public) · commit `b75b6a9`.
 
 **Problems**
-- System `gh` not on PATH; using `D:\MYAPPS\tools\gh\gh.exe`.
 - Slow pip (torch ~127 MB) + a couple resume retries — OK eventually.
-- Before future pushes to this repo: switch `gh` → `saadamir1`, push, switch back to `saadamir-ds`.
+- Machine-private tool/account notes kept under gitignored `local/` (not in the public tree).
 
 **Next**
 - Phase 1 step 2: build `snake_env.py`, random-action smoke test.

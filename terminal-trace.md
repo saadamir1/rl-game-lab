@@ -4,33 +4,17 @@ Critical commands for other agents. Keep updated.
 
 ## Tool paths
 
-- `gh`: `D:\MYAPPS\tools\gh\gh.exe` (not on system PATH)
 - Python: `Python 3.11.9` (`python`)
 - Pip cache (prefer D:): `D:\MYAPPS\caches\pip`
-
-## GitHub accounts (machine)
-
-| Login | Use | Notes |
-|-------|-----|-------|
-| `saadamir1` | **this project** | personal; switch on before push |
-| `saadamir-ds` | Innovo office | restore as active after personal work |
-
-```powershell
-& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir1
-# ... personal git push ...
-& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir-ds
-```
+- Private machine notes (gh dual-login, local tool paths): `local/gh-and-machine.md` (gitignored)
 
 ## 2026-11-28 session — Phase 1 step 1 done
 
-1. Switched active gh → `saadamir1`
-2. Created Desktop scaffold (later moved → `D:\MYAPPS\rl-game-lab`)
-3. `python -m venv .venv` in project
-4. `$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"` then `pip install -r requirements.txt` + `pip install -e .`
-5. Verified: torch CPU, device=cpu, imports OK
-6. `git init -b main` + **local** `user.email=saadamir070@gmail.com`
-7. `gh repo create saadamir1/rl-game-lab --public --source=. --remote=origin --push`
-8. Switched active gh → `saadamir-ds` (office safe)
+1. Created Desktop scaffold (later moved → `D:\MYAPPS\rl-game-lab`)
+2. `python -m venv .venv` in project
+3. `$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"` then `pip install -r requirements.txt` + `pip install -e .`
+4. Verified: torch CPU, device=cpu, imports OK
+5. `git init -b main` + local personal git identity; public repo under `@saadamir1`
 
 **Repo:** https://github.com/saadamir1/rl-game-lab  
 **Initial commit:** `b75b6a9`
@@ -63,8 +47,6 @@ cd D:\MYAPPS\rl-game-lab
 .\.venv\Scripts\ruff.exe check src tests scripts
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml --mlflow
-# If CI workflow push fails (missing workflow scope):
-& "D:\MYAPPS\tools\gh\gh.exe" auth refresh -h github.com -s repo,workflow -u saadamir1
 ```
 
 ### 2026-11-28 — Phase 2 assets

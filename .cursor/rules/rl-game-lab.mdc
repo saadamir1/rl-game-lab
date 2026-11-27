@@ -13,5 +13,5 @@ alwaysApply: true
 - Tests: pytest for env rules (move, collide, food, reward). Run before claiming env done.
 - Style: typed, simple, small commits. Prefer YAML over Hydra until needed.
 - Progress: append `PROGRESS.md` after each step. Read it at session start.
-- Git: this repo = personal `@saadamir1` / `saadamir070@gmail.com` (local config only). Switch `gh` to `saadamir1` before push, then back to office `saadamir-ds`.
+- Git: public repo under `@saadamir1`. Use local git identity for this repo only. Machine-private push tips live in gitignored `local/`.
 - Do not jump phases until the user asks. Explain new RL ideas briefly when introducing them.
