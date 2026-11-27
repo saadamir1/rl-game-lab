@@ -1,13 +1,9 @@
 """
-Train an RL agent from a YAML config.
+Train an RL agent from a YAML config (PPO / DQN / A2C).
 
 Usage:
-  python -m rlgamelab.training.train --config configs/ppo_snake.yaml
-  python -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml --n-envs 4
-
-RL concept — vectorized envs:
-  Several game copies run in parallel so PPO collects more experience per update.
-  Faster wall-clock training; same algorithm.
+  python -m rlgamelab.training.train --config configs/ppo_snake_quick.yaml
+  python -m rlgamelab.training.train --config configs/dqn_snake_quick.yaml
 """
 
 from __future__ import annotations
@@ -20,19 +16,22 @@ from pathlib import Path
 from typing import Any
 
 import gymnasium as gym
-from stable_baselines3 import PPO
+from stable_baselines3 import A2C, DQN, PPO
 from stable_baselines3.common.callbacks import CheckpointCallback, EvalCallback
 from stable_baselines3.common.monitor import Monitor
-from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv
+from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv, VecTransposeImage
 
 from rlgamelab.envs import register_envs
 from rlgamelab.training.callbacks import EvalMetricsBridge
+from rlgamelab.training.policies import SmallCNN
 from rlgamelab.training.tracking import Tracker
 from rlgamelab.utils.config import deep_merge, load_yaml, save_yaml
 from rlgamelab.utils.device import DeviceChoice, resolve_device
 from rlgamelab.utils.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
+
+_ALGOS = {"PPO": PPO, "DQN": DQN, "A2C": A2C}
 
 
 def make_env_fn(
@@ -57,34 +56,88 @@ def build_vec_env(
     seed: int,
     n_envs: int,
     kind: str,
+    image_obs: bool,
 ) -> VecEnv:
     fns = [make_env_fn(env_id, env_kwargs, seed, i) for i in range(n_envs)]
     if kind == "subproc" and n_envs > 1:
-        return SubprocVecEnv(fns)
-    return DummyVecEnv(fns)
+        venv: VecEnv = SubprocVecEnv(fns)
+    else:
+        venv = DummyVecEnv(fns)
+    if image_obs:
+        venv = VecTransposeImage(venv)
+    return venv
+
+
+def _algo_kwargs(
+    name: str, section: dict[str, Any], device: str, seed: int, tb: str
+) -> dict[str, Any]:
+    common = {
+        "verbose": 1,
+        "seed": seed,
+        "device": device,
+        "tensorboard_log": tb,
+    }
+    if name == "PPO":
+        return {
+            **common,
+            "learning_rate": float(section.get("learning_rate", 3e-4)),
+            "n_steps": int(section.get("n_steps", 2048)),
+            "batch_size": int(section.get("batch_size", 64)),
+            "gamma": float(section.get("gamma", 0.99)),
+        }
+    if name == "A2C":
+        return {
+            **common,
+            "learning_rate": float(section.get("learning_rate", 7e-4)),
+            "n_steps": int(section.get("n_steps", 5)),
+            "gamma": float(section.get("gamma", 0.99)),
+        }
+    # DQN
+    return {
+        **common,
+        "learning_rate": float(section.get("learning_rate", 1e-4)),
+        "buffer_size": int(section.get("buffer_size", 50_000)),
+        "learning_starts": int(section.get("learning_starts", 1_000)),
+        "batch_size": int(section.get("batch_size", 32)),
+        "gamma": float(section.get("gamma", 0.99)),
+        "target_update_interval": int(section.get("target_update_interval", 500)),
+        "exploration_fraction": float(section.get("exploration_fraction", 0.2)),
+        "exploration_final_eps": float(section.get("exploration_final_eps", 0.05)),
+    }
 
 
 def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
     merged = deep_merge(cfg, {k: v for k, v in overrides.items() if v is not None})
     env_cfg = merged.get("env", {}) if isinstance(merged.get("env"), dict) else {}
-    ppo_cfg = merged.get("ppo", {}) if isinstance(merged.get("ppo"), dict) else {}
     log_cfg = merged.get("logging", {}) if isinstance(merged.get("logging"), dict) else {}
     track_cfg = merged.get("tracking", {}) if isinstance(merged.get("tracking"), dict) else {}
+
+    algo_name = str(merged.get("algorithm", "PPO")).upper()
+    if algo_name not in _ALGOS:
+        raise ValueError(f"algorithm must be one of {list(_ALGOS)} , got {algo_name}")
+    algo_cls = _ALGOS[algo_name]
+    algo_section = merged.get(algo_name.lower(), {})
+    if not isinstance(algo_section, dict):
+        algo_section = {}
 
     seed = int(merged.get("seed", 42))
     device_pref: DeviceChoice = merged.get("device", "auto")  # type: ignore[assignment]
     device = resolve_device(device_pref)
 
     env_id = str(env_cfg.get("id", "Snake-v0"))
-    # Pass only kwargs the env accepts (filter common keys)
     env_kwargs: dict[str, Any] = {}
-    for key in ("grid_size", "max_steps", "size"):
+    for key in ("grid_size", "max_steps", "size", "reward_mode", "obs_mode"):
         if key in env_cfg:
             env_kwargs[key] = env_cfg[key]
 
+    image_obs = str(env_kwargs.get("obs_mode", "vector")) == "grid"
+    policy = str(merged.get("policy", "CnnPolicy" if image_obs else "MlpPolicy"))
+
     total_timesteps = int(merged.get("total_timesteps", 100_000))
-    experiment = str(merged.get("experiment_name", "ppo_run"))
+    experiment = str(merged.get("experiment_name", f"{algo_name.lower()}_run"))
     n_envs = int(merged.get("n_envs", 1))
+    if algo_name == "DQN":
+        n_envs = 1  # DQN is off-policy; keep single env for simplicity
     vec_kind = str(merged.get("vec_env", "dummy")).lower()
 
     models_dir = Path("models") / experiment
@@ -92,7 +145,7 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
     models_dir.mkdir(parents=True, exist_ok=True)
     tb_dir.mkdir(parents=True, exist_ok=True)
 
-    saved_cfg = {**merged, "resolved_device": device}
+    saved_cfg = {**merged, "resolved_device": device, "resolved_policy": policy}
     save_yaml(saved_cfg, models_dir / "config_resolved.yaml")
 
     tracker = Tracker(
@@ -107,27 +160,26 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
             "device": device,
             "total_timesteps": total_timesteps,
             "n_envs": n_envs,
-            "algorithm": merged.get("algorithm", "PPO"),
+            "algorithm": algo_name,
+            "policy": policy,
+            "obs_mode": env_kwargs.get("obs_mode", "vector"),
+            "reward_mode": env_kwargs.get("reward_mode", "sparse"),
         }
     )
 
-    train_env = build_vec_env(env_id, env_kwargs, seed, n_envs, vec_kind)
-    eval_env = build_vec_env(env_id, env_kwargs, seed + 10_000, 1, "dummy")
+    train_env = build_vec_env(env_id, env_kwargs, seed, n_envs, vec_kind, image_obs)
+    eval_env = build_vec_env(env_id, env_kwargs, seed + 10_000, 1, "dummy", image_obs)
 
-    model = PPO(
-        "MlpPolicy",
-        train_env,
-        learning_rate=float(ppo_cfg.get("learning_rate", 3e-4)),
-        n_steps=int(ppo_cfg.get("n_steps", 2048)),
-        batch_size=int(ppo_cfg.get("batch_size", 64)),
-        gamma=float(ppo_cfg.get("gamma", 0.99)),
-        verbose=1,
-        seed=seed,
-        device=device,
-        tensorboard_log=str(tb_dir),
-    )
+    kwargs = _algo_kwargs(algo_name, algo_section, device, seed, str(tb_dir))
+    if image_obs and "Cnn" in policy:
+        # NatureCNN kernels don't fit 8x8 boards — use SmallCNN
+        kwargs["policy_kwargs"] = {
+            "features_extractor_class": SmallCNN,
+            "features_extractor_kwargs": {"features_dim": 64},
+        }
 
-    # Checkpoint frequency is per env-step across vectorized envs
+    model = algo_cls(policy, train_env, **kwargs)
+
     save_freq = max(5_000, total_timesteps // 5)
     checkpoint_cb = CheckpointCallback(
         save_freq=max(1, save_freq // max(1, n_envs)),
@@ -145,13 +197,14 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
     bridge = EvalMetricsBridge(tracker)
 
     logger.info(
-        "Training start experiment=%s env=%s timesteps=%s device=%s n_envs=%s vec=%s",
+        "Training start experiment=%s algo=%s env=%s timesteps=%s device=%s n_envs=%s policy=%s",
         experiment,
+        algo_name,
         env_id,
         total_timesteps,
         device,
         n_envs,
-        vec_kind,
+        policy,
     )
     try:
         model.learn(
@@ -161,15 +214,14 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
     finally:
         final_path = models_dir / "agent_final.zip"
         model.save(str(final_path))
-        # Keep snake-friendly alias when training Snake
-        if env_id.startswith("Snake"):
+        if env_id.startswith("Snake") and algo_name == "PPO":
             shutil.copy2(final_path, models_dir / "ppo_snake_final.zip")
         logger.info("Training end — saved %s", final_path.resolve())
 
         best = models_dir / "best" / "best_model.zip"
         if best.exists():
             shutil.copy2(best, models_dir / "agent_best.zip")
-            if env_id.startswith("Snake"):
+            if env_id.startswith("Snake") and algo_name == "PPO":
                 shutil.copy2(best, models_dir / "ppo_snake_best.zip")
             tracker.log_artifact(best)
 
@@ -182,13 +234,13 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train PPO from YAML config")
+    parser = argparse.ArgumentParser(description="Train PPO/DQN/A2C from YAML config")
     parser.add_argument("--config", type=Path, default=Path("configs/ppo_snake.yaml"))
     parser.add_argument("--timesteps", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default=None)
     parser.add_argument("--n-envs", type=int, default=None)
-    parser.add_argument("--mlflow", action="store_true", help="Enable MLflow tracking")
+    parser.add_argument("--mlflow", action="store_true")
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args()
 

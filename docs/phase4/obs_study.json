@@ -1,0 +1,20 @@
+[
+  {
+    "obs_mode": "vector",
+    "policy": "MlpPolicy",
+    "episodes": 20.0,
+    "mean_score": 7.05,
+    "max_score": 18.0,
+    "mean_length": 10.05,
+    "mean_return": 6.05
+  },
+  {
+    "obs_mode": "grid",
+    "policy": "CnnPolicy",
+    "episodes": 20.0,
+    "mean_score": 0.65,
+    "max_score": 3.0,
+    "mean_length": 3.65,
+    "mean_return": 0.05
+  }
+]

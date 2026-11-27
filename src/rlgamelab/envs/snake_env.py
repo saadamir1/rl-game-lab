@@ -1,21 +1,14 @@
 """
 Snake as a Gymnasium environment.
 
-RL concept — Environment:
-  The agent picks an action each step.
-  The env returns (observation, reward, terminated, truncated, info).
-  - terminated: episode ended for a real reason (hit wall / self).
-  - truncated: time limit hit (not a "death", just stop).
+Observation modes:
+  - vector (default): 12-dim features for MLP
+  - grid: (H, W, 3) channels body/head/food for CNN
 
-Observation (vector, size 12) — good for a small MLP policy:
-  [0:4]  danger in absolute dirs N,E,S,W (1.0 if next cell is wall or body)
-  [4:8]  current direction one-hot (N,E,S,W)
-  [8:10] food offset (dx, dy) normalized to [-1, 1]
-  [10]   length / (grid_size^2)
-  [11]   steps_left / max_steps
-
-Actions (Discrete 4): 0=N, 1=E, 2=S, 3=W
-  180° reverses are ignored (keep current direction) so the snake cannot instantly turn into itself.
+Reward modes:
+  - sparse (default): +1 food, -1 death
+  - dense: sparse + small progress toward food
+  - survival: sparse + tiny alive bonus each step
 """
 
 from __future__ import annotations
@@ -28,14 +21,15 @@ import numpy as np
 from gymnasium import spaces
 from numpy.typing import NDArray
 
-# Absolute directions: (dy, dx) on a row-major grid (y down).
 _DIRS: tuple[tuple[int, int], ...] = (
-    (-1, 0),  # N
-    (0, 1),  # E
-    (1, 0),  # S
-    (0, -1),  # W
+    (-1, 0),
+    (0, 1),
+    (1, 0),
+    (0, -1),
 )
 _OPPOSITE = {0: 2, 1: 3, 2: 0, 3: 1}
+_REWARD_MODES = ("sparse", "dense", "survival")
+_OBS_MODES = ("vector", "grid")
 
 
 class SnakeEnv(gym.Env):
@@ -47,28 +41,39 @@ class SnakeEnv(gym.Env):
         max_steps: int = 1000,
         render_mode: str | None = None,
         seed: int | None = None,
+        reward_mode: str = "sparse",
+        obs_mode: str = "vector",
     ) -> None:
         super().__init__()
         if grid_size < 4:
             raise ValueError("grid_size must be >= 4")
         if max_steps < 1:
             raise ValueError("max_steps must be >= 1")
+        if reward_mode not in _REWARD_MODES:
+            raise ValueError(f"reward_mode must be one of {_REWARD_MODES}")
+        if obs_mode not in _OBS_MODES:
+            raise ValueError(f"obs_mode must be one of {_OBS_MODES}")
 
         self.grid_size = int(grid_size)
         self.max_steps = int(max_steps)
         self.render_mode = render_mode
+        self.reward_mode = reward_mode
+        self.obs_mode = obs_mode
 
         self.action_space = spaces.Discrete(4)
-        self.observation_space = spaces.Box(low=-1.0, high=1.0, shape=(12,), dtype=np.float32)
+        if obs_mode == "vector":
+            self.observation_space = spaces.Box(low=-1.0, high=1.0, shape=(12,), dtype=np.float32)
+        else:
+            # uint8 HxWxC — required by SB3 VecTransposeImage / CnnPolicy
+            g = self.grid_size
+            self.observation_space = spaces.Box(low=0, high=255, shape=(g, g, 3), dtype=np.uint8)
 
         self._snake: deque[tuple[int, int]] = deque()
-        self._direction: int = 1  # start East
+        self._direction: int = 1
         self._food: tuple[int, int] = (0, 0)
         self._steps: int = 0
-        self._score: int = 0  # apples eaten this episode
+        self._score: int = 0
         self._rng = np.random.default_rng(seed)
-
-    # --- Gymnasium API -------------------------------------------------
 
     def reset(
         self, *, seed: int | None = None, options: dict | None = None
@@ -79,12 +84,10 @@ class SnakeEnv(gym.Env):
 
         mid = self.grid_size // 2
         self._snake = deque([(mid, mid - 1), (mid, mid), (mid, mid + 1)])
-        # head is the rightmost (east) cell; moving East
         self._direction = 1
         self._steps = 0
         self._score = 0
         self._spawn_food()
-
         obs = self._get_obs()
         info = self._info()
         if self.render_mode == "human":
@@ -98,12 +101,12 @@ class SnakeEnv(gym.Env):
         if not self.action_space.contains(action):
             raise ValueError(f"invalid action {action}")
 
-        # Ignore 180° reverse
         if action != _OPPOSITE[self._direction]:
             self._direction = action
 
-        dy, dx = _DIRS[self._direction]
         hy, hx = self._snake[-1]
+        old_dist = self._manhattan((hy, hx), self._food)
+        dy, dx = _DIRS[self._direction]
         new_head = (hy + dy, hx + dx)
 
         self._steps += 1
@@ -120,12 +123,16 @@ class SnakeEnv(gym.Env):
                 reward = 1.0
                 self._score += 1
                 if len(self._snake) >= self.grid_size * self.grid_size:
-                    # filled the board — win
                     terminated = True
                 else:
                     self._spawn_food()
             else:
-                self._snake.popleft()  # move without growing
+                self._snake.popleft()
+                if self.reward_mode == "dense":
+                    new_dist = self._manhattan(new_head, self._food)
+                    reward += 0.1 * (old_dist - new_dist)
+                elif self.reward_mode == "survival":
+                    reward += 0.001
 
             if not terminated and self._steps >= self.max_steps:
                 truncated = True
@@ -134,7 +141,7 @@ class SnakeEnv(gym.Env):
         info = self._info()
         if self.render_mode == "human":
             self._render_human()
-        return obs, reward, terminated, truncated, info
+        return obs, float(reward), terminated, truncated, info
 
     def render(self) -> str | NDArray[np.uint8] | None:
         if self.render_mode == "ansi" or self.render_mode is None:
@@ -148,8 +155,6 @@ class SnakeEnv(gym.Env):
 
     def close(self) -> None:
         return None
-
-    # --- Internals -----------------------------------------------------
 
     def _spawn_food(self) -> None:
         occupied = set(self._snake)
@@ -169,32 +174,34 @@ class SnakeEnv(gym.Env):
         y, x = cell
         if y < 0 or y >= self.grid_size or x < 0 or x >= self.grid_size:
             return True
-        # Allow moving into the tail cell that will vacate this step only if not growing;
-        # simplest safe rule: collide with any current body cell.
         return cell in self._snake
 
+    @staticmethod
+    def _manhattan(a: tuple[int, int], b: tuple[int, int]) -> int:
+        return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
     def _get_obs(self) -> NDArray[np.float32]:
+        if self.obs_mode == "grid":
+            return self._grid_obs()
+        return self._vector_obs()
+
+    def _vector_obs(self) -> NDArray[np.float32]:
         hy, hx = self._snake[-1]
         body = set(self._snake)
-
         danger = np.zeros(4, dtype=np.float32)
         for i, (dy, dx) in enumerate(_DIRS):
             ny, nx = hy + dy, hx + dx
             if ny < 0 or ny >= self.grid_size or nx < 0 or nx >= self.grid_size or (ny, nx) in body:
                 danger[i] = 1.0
-
         direction = np.zeros(4, dtype=np.float32)
         direction[self._direction] = 1.0
-
         fy, fx = self._food
         g = float(self.grid_size - 1) or 1.0
         food_dx = (fx - hx) / g
         food_dy = (fy - hy) / g
-
         length_frac = len(self._snake) / float(self.grid_size * self.grid_size)
         steps_left = max(0, self.max_steps - self._steps) / float(self.max_steps)
-
-        obs = np.concatenate(
+        return np.concatenate(
             [
                 danger,
                 direction,
@@ -202,7 +209,17 @@ class SnakeEnv(gym.Env):
                 np.array([length_frac, steps_left], dtype=np.float32),
             ]
         ).astype(np.float32)
-        return obs
+
+    def _grid_obs(self) -> NDArray[np.uint8]:
+        g = self.grid_size
+        img = np.zeros((g, g, 3), dtype=np.uint8)
+        for y, x in self._snake:
+            img[y, x, 0] = 255
+        hy, hx = self._snake[-1]
+        img[hy, hx, 1] = 255
+        fy, fx = self._food
+        img[fy, fx, 2] = 255
+        return img
 
     def _info(self) -> dict[str, Any]:
         return {
@@ -212,6 +229,8 @@ class SnakeEnv(gym.Env):
             "head": self._snake[-1],
             "food": self._food,
             "direction": self._direction,
+            "reward_mode": self.reward_mode,
+            "obs_mode": self.obs_mode,
         }
 
     def _grid_str(self) -> str:

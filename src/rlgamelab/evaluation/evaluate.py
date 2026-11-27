@@ -1,9 +1,9 @@
 """
-Evaluate a policy (or random baseline) over N episodes.
+Evaluate a policy (or random) over N episodes.
 
 Usage:
   python -m rlgamelab.evaluation.evaluate --random --episodes 30
-  python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_v0/ppo_snake_final.zip
+  python -m rlgamelab.evaluation.evaluate --model models/.../agent_best.zip
 """
 
 from __future__ import annotations
@@ -12,14 +12,33 @@ import argparse
 import logging
 import statistics
 from pathlib import Path
+from typing import Any
 
 import gymnasium as gym
-from stable_baselines3 import PPO
+import numpy as np
+from stable_baselines3 import A2C, DQN, PPO
 
 from rlgamelab.envs import register_envs
 from rlgamelab.utils.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
+
+
+def _load_sb3(path: Path):
+    last_err: Exception | None = None
+    for cls in (PPO, DQN, A2C):
+        try:
+            return cls.load(str(path))
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+    raise RuntimeError(f"Could not load SB3 model at {path}: {last_err}")
+
+
+def _maybe_transpose(obs: np.ndarray, obs_mode: str) -> np.ndarray:
+    # Models trained with VecTransposeImage expect (C, H, W)
+    if obs_mode == "grid" and obs.ndim == 3 and obs.shape[-1] in (1, 3, 4):
+        return np.transpose(obs, (2, 0, 1))
+    return obs
 
 
 def evaluate(
@@ -30,17 +49,26 @@ def evaluate(
     seed: int,
     deterministic: bool = True,
     env_id: str = "Snake-v0",
+    reward_mode: str = "sparse",
+    obs_mode: str = "vector",
 ) -> dict[str, float]:
     register_envs()
-    kwargs: dict = {"max_steps": max_steps}
-    if env_id.startswith("Snake") or env_id.startswith("Maze"):
+    kwargs: dict[str, Any] = {"max_steps": max_steps}
+    if env_id.startswith("Snake"):
+        kwargs.update(
+            {
+                "grid_size": grid_size,
+                "reward_mode": reward_mode,
+                "obs_mode": obs_mode,
+            }
+        )
+    elif env_id.startswith("Maze"):
         kwargs["grid_size"] = grid_size
     elif env_id.startswith("Example"):
         kwargs = {"size": grid_size, "max_steps": max_steps}
+
     env = gym.make(env_id, **kwargs)
-    model = None
-    if model_path is not None:
-        model = PPO.load(str(model_path))
+    model = _load_sb3(model_path) if model_path is not None else None
 
     scores: list[int] = []
     lengths: list[int] = []
@@ -54,11 +82,12 @@ def evaluate(
             if model is None:
                 action = env.action_space.sample()
             else:
-                action, _ = model.predict(obs, deterministic=deterministic)
+                model_obs = _maybe_transpose(np.asarray(obs), obs_mode)
+                action, _ = model.predict(model_obs, deterministic=deterministic)
             obs, reward, terminated, truncated, info = env.step(int(action))
             ep_ret += float(reward)
-        scores.append(int(info["score"]))
-        lengths.append(int(info["length"]))
+        scores.append(int(info.get("score", 0)))
+        lengths.append(int(info.get("length", info.get("steps", 0))))
         ep_returns.append(ep_ret)
 
     env.close()
@@ -86,6 +115,8 @@ def main() -> None:
     parser.add_argument("--model", type=Path, default=None)
     parser.add_argument("--random", action="store_true")
     parser.add_argument("--env-id", default="Snake-v0")
+    parser.add_argument("--reward-mode", default="sparse")
+    parser.add_argument("--obs-mode", default="vector")
     parser.add_argument("--episodes", type=int, default=30)
     parser.add_argument("--grid-size", type=int, default=16)
     parser.add_argument("--max-steps", type=int, default=1000)
@@ -103,6 +134,8 @@ def main() -> None:
         args.max_steps,
         args.seed,
         env_id=args.env_id,
+        reward_mode=args.reward_mode,
+        obs_mode=args.obs_mode,
     )
 
 

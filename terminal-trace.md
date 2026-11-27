@@ -47,6 +47,15 @@ cd D:\MYAPPS\rl-game-lab
 
 Result: random mean_score 0.43 vs PPO 18.7 (max 30).
 
+### 2026-11-28 — Phase 4
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe scripts\run_phase4.py
+# Mid-suite fixes: snake grid obs uint8 + SmallCNN for CnnPolicy
+# Outputs: docs/phase4/REPORT.md + *.json
+```
+
 ### 2026-11-28 — Phase 3
 
 ```powershell

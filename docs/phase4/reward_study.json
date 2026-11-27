@@ -1,0 +1,26 @@
+[
+  {
+    "reward_mode": "sparse",
+    "episodes": 25.0,
+    "mean_score": 4.48,
+    "max_score": 13.0,
+    "mean_length": 7.48,
+    "mean_return": 3.48
+  },
+  {
+    "reward_mode": "dense",
+    "episodes": 25.0,
+    "mean_score": 5.08,
+    "max_score": 12.0,
+    "mean_length": 8.08,
+    "mean_return": 6.475999999999996
+  },
+  {
+    "reward_mode": "survival",
+    "episodes": 25.0,
+    "mean_score": 3.2,
+    "max_score": 11.0,
+    "mean_length": 6.2,
+    "mean_return": 2.4254000000000024
+  }
+]

@@ -4,23 +4,34 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Phase 4: RL depth
+
+**Done**
+- Multi-algo train: PPO / DQN / A2C (`train.py` + configs).
+- Compare chart + table → `docs/phase4/` (PPO 7.32 ≈ DQN 7.16 ≫ A2C 0.96 @ 20k).
+- Baselines: random / greedy vs RL (`agents/baselines.py`, `benchmark.py`).
+- Reward modes: sparse / dense / survival; obs modes: vector MLP vs grid CNN (`SmallCNN` for 8×8).
+- Optuna PPO (5 trials) → best ~9.1 apples.
+- Curriculum 8→12 grid: +7.88 apples vs scratch-large.
+- From-scratch DQN (`agents/dqn_scratch.py`) + suite script `scripts/run_phase4.py`.
+- Report: `docs/phase4/REPORT.md`.
+
+**Fixes mid-suite**
+- Grid obs → `uint8` for `VecTransposeImage`.
+- `SmallCNN` — NatureCNN kernels don't fit 8×8 boards.
+
+**Next**
+- Phase 5 when asked (dashboard / ONNX / API).
+
+---
+
 ## 2026-11-28 — Phase 3: engineering foundation
 
 **Done**
-- Config deep-merge (`utils/config.py`); train reads `env.id`, `n_envs`, `vec_env`, tracking flags.
-- Vectorized envs (DummyVecEnv / SubprocVecEnv) — maze smoke used `n_envs=4` (~1k+ FPS).
-- MLflow optional (`--mlflow` / `tracking.mlflow`) → `logs/mlruns`.
-- Ruff + pre-commit config; 15 pytest (Snake, Maze, ExampleCatch, registry `check_env`, config).
-- GitHub Actions CI (lint + format + pytest).
-- Dockerfile + docker-compose.
-- New-game readiness: `example_env.py`, `Maze-v0`, `docs/add_a_new_game.md`.
-- Maze quick train: eval mean reward **0.93** (goal in 8 steps).
-
-**Note**
-- Personal `gh` token may lack `workflow` scope — if CI file push fails, refresh scopes for `saadamir1`.
+- Config deep-merge; vec envs; MLflow; ruff/pre-commit; GHA CI; Docker; Maze + add-game guide.
 
 **Next**
-- Phase 4 when asked (PPO vs DQN vs A2C, Optuna, …).
+- Phase 4 (done above).
 
 ---
 

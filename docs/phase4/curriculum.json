@@ -1,0 +1,27 @@
+{
+  "small_grid": 8,
+  "large_grid": 12,
+  "steps_each": 12000,
+  "small_eval": {
+    "episodes": 25.0,
+    "mean_score": 11.52,
+    "max_score": 25.0,
+    "mean_length": 14.52,
+    "mean_return": 10.52
+  },
+  "scratch_large_eval": {
+    "episodes": 25.0,
+    "mean_score": 8.0,
+    "max_score": 23.0,
+    "mean_length": 11.0,
+    "mean_return": 7.04
+  },
+  "curriculum_large_eval": {
+    "episodes": 25.0,
+    "mean_score": 15.88,
+    "max_score": 26.0,
+    "mean_length": 18.88,
+    "mean_return": 14.88
+  },
+  "gain_mean_score": 7.880000000000001
+}

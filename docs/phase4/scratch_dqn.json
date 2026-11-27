@@ -1,0 +1,16 @@
+{
+  "scratch_dqn": {
+    "mean_score": 18.56,
+    "max_score": 29.0,
+    "mean_return": 17.76
+  },
+  "timesteps": 15000,
+  "model": "models\\scratch_dqn\\qnet.pt",
+  "sb3_dqn": {
+    "episodes": 25.0,
+    "mean_score": 6.12,
+    "max_score": 15.0,
+    "mean_length": 9.12,
+    "mean_return": 5.68
+  }
+}
