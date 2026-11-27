@@ -4,24 +4,26 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Post Phase 4 checks (Claude)
+
+**Scratch DQN**
+- Inflated **18.56** = train/eval seed overlap (`seed=0+ep` vs eval@99).
+- Held-out: **16.0–16.7**; greedy **17.66**; SB3 DQN **7.56**. Not resume-safe at 18.56.
+- Eval fixed to `seed+50_000`.
+
+**Long PPO**
+- 1M steps (`ppo_snake_long.yaml`) → mean apples **21.7** vs greedy **17.66** (+4.0). Showcase-ready bar met on grid=10.
+
+**Next**
+- Phase 5 when asked (ONNX browser / dashboard / API).
+
+---
+
 ## 2026-11-28 — Phase 4: RL depth
 
 **Done**
-- Multi-algo train: PPO / DQN / A2C (`train.py` + configs).
-- Compare chart + table → `docs/phase4/` (PPO 7.32 ≈ DQN 7.16 ≫ A2C 0.96 @ 20k).
-- Baselines: random / greedy vs RL (`agents/baselines.py`, `benchmark.py`).
-- Reward modes: sparse / dense / survival; obs modes: vector MLP vs grid CNN (`SmallCNN` for 8×8).
-- Optuna PPO (5 trials) → best ~9.1 apples.
-- Curriculum 8→12 grid: +7.88 apples vs scratch-large.
-- From-scratch DQN (`agents/dqn_scratch.py`) + suite script `scripts/run_phase4.py`.
-- Report: `docs/phase4/REPORT.md`.
-
-**Fixes mid-suite**
-- Grid obs → `uint8` for `VecTransposeImage`.
-- `SmallCNN` — NatureCNN kernels don't fit 8×8 boards.
-
-**Next**
-- Phase 5 when asked (dashboard / ONNX / API).
+- Multi-algo, Optuna, reward/obs, curriculum, scratch DQN, `docs/phase4/REPORT.md`.
+- CNN: uint8 grid + `SmallCNN`.
 
 ---
 

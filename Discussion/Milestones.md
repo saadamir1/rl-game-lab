@@ -16,10 +16,11 @@ Numbered history. Keep short. Newest work continues the sequence.
 10. **2026-11-28** — **Phase 2 done:** pygame play/compare, learning-curve plot, demo GIFs, README polish.
 11. **2026-11-28** — **Phase 3 done:** vec envs, MLflow, ruff/pre-commit, GHA CI, Docker, Maze + add-game guide.
 12. **2026-11-28** — **Phase 4 done:** PPO≈DQN≫A2C; Optuna; reward/obs; curriculum (+7.9); scratch DQN; `docs/phase4/REPORT.md`.
+13. **2026-11-28** — Scratch DQN explained (seed overlap); honest ~16 vs greedy 17.7. Long PPO **1M** beats greedy **21.7 > 17.7**.
 
 ## In progress / next
 
-13. **Next (when asked)** — Phase 5+: dashboard, ONNX browser demo, API.
+14. **Next (when asked)** — Phase 5+: dashboard, ONNX browser demo, API.
 
 ## Guides from user (keep)
 

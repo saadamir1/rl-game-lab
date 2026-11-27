@@ -57,8 +57,10 @@ Evaluated **25** episodes (seed=42+100).
 
 ## 7. From-scratch DQN vs SB3
 
-- Scratch DQN mean apples: **18.56**
-- SB3 DQN mean apples: **6.12**
+- Phase-4 reported scratch **18.56** vs SB3 **6.12** — **do not use 18.56 in resume bullets.**
+- **Root cause:** train/eval seed overlap (`seed=0+ep` in train; eval started at 99).
+- Fair held-out re-eval (see `scratch_dqn_diagnosis.json`): scratch **~16.0–16.7**, greedy **17.66**, SB3 DQN **7.56**.
+- Scratch is near-greedy (vector obs already encodes danger + food Δ); it does **not** beat greedy on fair seeds.
 
 ## Takeaways
 
@@ -67,5 +69,5 @@ Evaluated **25** episodes (seed=42+100).
 - Dense shaping helped apples a little; survival did not (at this budget).
 - Vector MLP ≫ tiny-grid CNN (NatureCNN is wrong size — we use `SmallCNN`; still needs more steps).
 - Curriculum (8→12) clearly helped vs training large from scratch.
-- Scratch DQN looked strong here — short SB3 DQN budget + different eval seeds; treat as directional.
 - Short study budgets are directional; re-run with more steps for final claims.
+- Long PPO **1M** steps (held-out seed 50k, n=50): **21.7** apples vs greedy **17.66** — beats greedy (+4.0). See `long_ppo_vs_greedy.json`.

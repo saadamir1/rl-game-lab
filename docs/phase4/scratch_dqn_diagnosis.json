@@ -1,0 +1,37 @@
+{
+  "orig_eval_seeds_99_n25": {
+    "mean_score": 18.56,
+    "max_score": 29.0,
+    "std_score": 3.9403553139279204,
+    "episodes": 25.0,
+    "seed_base": 99.0
+  },
+  "heldout_50000_n50": {
+    "mean_score": 16.68,
+    "max_score": 25.0,
+    "std_score": 4.0419797129624495,
+    "episodes": 50.0,
+    "seed_base": 50000.0
+  },
+  "heldout_123456_n50": {
+    "mean_score": 15.98,
+    "max_score": 26.0,
+    "std_score": 4.756006728338386,
+    "episodes": 50.0,
+    "seed_base": 123456.0
+  },
+  "greedy_heldout_50000_n50": {
+    "mean_score": 17.66,
+    "max_score": 31.0,
+    "mean_return": 16.66,
+    "episodes": 50.0
+  },
+  "sb3_dqn_heldout_50000_n50": {
+    "episodes": 50.0,
+    "mean_score": 7.56,
+    "max_score": 13.0,
+    "mean_length": 10.56,
+    "mean_return": 7.02
+  },
+  "explanation": "train_scratch_dqn resets with seed=0+ep each episode. At 15k steps (~200\u2013400 eps) training sees seeds 0..N including 99..123. Phase-4 eval used seed_base=99 \u2192 train/eval seed overlap (memorization risk). Held-out seeds are the honest number."
+}

@@ -63,10 +63,19 @@ def main() -> None:
     agent = train_scratch_dqn(env, args.timesteps, cfg, seed=args.seed)
     out_model = Path("models/scratch_dqn/qnet.pt")
     agent.save(out_model)
-    stats = eval_scratch(agent, env, args.episodes, args.seed + 99)
+    # Held-out eval seeds — training uses seed+ep (0,1,2,…), so seed+99 overlaps
+    # once the run lasts a few hundred episodes. Use a far base instead.
+    eval_seed = args.seed + 50_000
+    stats = eval_scratch(agent, env, args.episodes, eval_seed)
     env.close()
 
-    payload = {"scratch_dqn": stats, "timesteps": args.timesteps, "model": str(out_model)}
+    payload = {
+        "scratch_dqn": stats,
+        "timesteps": args.timesteps,
+        "model": str(out_model),
+        "eval_seed_base": eval_seed,
+        "note": "eval seeds are held-out (train uses seed+ep starting at --seed)",
+    }
     # Optional SB3 DQN compare if trained
     sb3 = Path("models/phase4_dqn_snake/agent_best.zip")
     if not sb3.exists():
@@ -74,9 +83,7 @@ def main() -> None:
     if sb3.exists():
         from rlgamelab.evaluation.evaluate import evaluate
 
-        payload["sb3_dqn"] = evaluate(
-            sb3, args.episodes, args.grid_size, args.max_steps, args.seed + 99
-        )
+        payload["sb3_dqn"] = evaluate(sb3, args.episodes, args.grid_size, args.max_steps, eval_seed)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     logger.info("Scratch DQN mean_score=%.2f — wrote %s", stats["mean_score"], args.out)

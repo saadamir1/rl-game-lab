@@ -1,0 +1,20 @@
+{
+  "rl": {
+    "episodes": 50.0,
+    "mean_score": 21.7,
+    "max_score": 34.0,
+    "mean_length": 24.7,
+    "mean_return": 20.74
+  },
+  "greedy": {
+    "mean_score": 17.66,
+    "max_score": 31.0,
+    "mean_return": 16.66,
+    "episodes": 50.0
+  },
+  "beats_greedy": true,
+  "gap": 4.039999999999999,
+  "model": "models\\ppo_snake_long\\agent_best.zip",
+  "seed_base": 50000,
+  "episodes": 50
+}
