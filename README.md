@@ -100,14 +100,6 @@ docker run --rm -v ${PWD}/models:/app/models -v ${PWD}/logs:/app/logs rlgamelab
 
 See [`docs/add_a_new_game.md`](docs/add_a_new_game.md). Templates: `envs/example_env.py`, `envs/maze_env.py`.
 
-## GitHub note (personal vs office)
-
-```powershell
-& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir1
-git push
-& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir-ds
-```
-
 ## License
 
 MIT
