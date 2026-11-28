@@ -42,12 +42,21 @@
       </header>
 
       <section class="board-row">
-        <div class="board-wrap">
-          <canvas id="board" width="400" height="400" aria-label="Snake board"></canvas>
-          <div id="overlay" class="overlay hidden" aria-live="polite">
-            <p id="overlay-msg">Game over</p>
-            <p id="overlay-sub" class="overlay-sub"></p>
-            <button id="btn-again" class="primary" type="button">▶ Play again</button>
+        <div class="board-col">
+          <div class="board-wrap">
+            <canvas id="board" width="400" height="400" aria-label="Snake board"></canvas>
+            <div id="overlay" class="overlay hidden" aria-live="polite">
+              <p id="overlay-msg">Game over</p>
+              <p id="overlay-sub" class="overlay-sub"></p>
+              <button id="btn-again" class="primary" type="button">▶ Play again</button>
+            </div>
+          </div>
+
+          <div class="touch-pad" id="touch-pad" aria-label="Mobile turn pad">
+            <button type="button" class="touch-pad__btn touch-pad__up" data-dir="0" title="Up">▲</button>
+            <button type="button" class="touch-pad__btn touch-pad__left" data-dir="3" title="Left">◀</button>
+            <button type="button" class="touch-pad__btn touch-pad__right" data-dir="1" title="Right">▶</button>
+            <button type="button" class="touch-pad__btn touch-pad__down" data-dir="2" title="Down">▼</button>
           </div>
         </div>
 
@@ -110,17 +119,8 @@
             </div>
           </div>
 
-          <div class="touch-pad" id="touch-pad" aria-label="Mobile turn pad">
-            <button type="button" data-dir="0" title="Up">▲</button>
-            <div class="touch-pad-mid">
-              <button type="button" data-dir="3" title="Left">◀</button>
-              <button type="button" data-dir="1" title="Right">▶</button>
-            </div>
-            <button type="button" data-dir="2" title="Down">▼</button>
-          </div>
-
           <p class="hint" id="play-hint">
-            Desktop: arrows / WASD · Phone: swipe the board or tap ▲◀▶▼ · Frozen policy (no live learning)
+            Desktop: arrows / WASD · Phone: swipe the board or use the pad under it · Frozen policy (no live learning)
           </p>
         </aside>
       </section>

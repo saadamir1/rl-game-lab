@@ -140,11 +140,18 @@ body {
   align-items: stretch;
 }
 
+.board-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
 .board-wrap {
   position: relative;
   width: 100%;
-  height: 100%;
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   box-sizing: border-box;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -469,37 +476,58 @@ button:disabled {
   background: linear-gradient(90deg, #a88620, var(--warn));
 }
 
+/* Under the board on phones — big thumb targets (≈48px+) */
 .touch-pad {
   display: none;
-  margin-top: 0.75rem;
-  justify-items: center;
-  gap: 0.35rem;
+  grid-template-columns: repeat(3, minmax(3.1rem, 1fr));
+  grid-template-rows: repeat(3, minmax(3.1rem, 1fr));
+  width: min(100%, 14rem);
+  margin: 0.7rem auto 0;
+  gap: 0.45rem;
 }
 
-.touch-pad-mid {
-  display: flex;
-  gap: 1.4rem;
-}
-
-.touch-pad button {
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 10px;
-  border: 1px solid var(--line);
+.touch-pad__btn {
+  min-width: 3.1rem;
+  min-height: 3.1rem;
+  border-radius: 14px;
+  border: 2px solid var(--accent-border);
   background: var(--btn);
   color: var(--ink);
-  font-size: 1rem;
+  font-size: 1.35rem;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-.touch-pad button:active {
-  border-color: var(--accent-border);
-  background: var(--accent-dim);
+.touch-pad__up {
+  grid-column: 2;
+  grid-row: 1;
 }
 
-@media (hover: none), (pointer: coarse) {
+.touch-pad__left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.touch-pad__right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.touch-pad__down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.touch-pad__btn:active {
+  background: var(--accent);
+  color: #0b1218;
+  transform: scale(0.96);
+}
+
+@media (max-width: 720px), (hover: none), (pointer: coarse) {
   .touch-pad {
     display: grid;
   }
@@ -704,9 +732,29 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .board-wrap {
+  .board-col {
     max-width: 400px;
+    width: 100%;
     justify-self: center;
+  }
+
+  .board-wrap {
+    max-width: none;
+    height: auto;
+    flex: 0 0 auto;
+  }
+
+  .touch-pad {
+    width: min(100%, 16rem);
+    grid-template-columns: repeat(3, minmax(3.4rem, 1fr));
+    grid-template-rows: repeat(3, minmax(3.4rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .touch-pad__btn {
+    min-width: 3.4rem;
+    min-height: 3.4rem;
+    font-size: 1.5rem;
   }
 
   .wrap {

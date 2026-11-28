@@ -4,6 +4,11 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Mobile turn pad under board
+
+- Move ▲◀▶▼ under the canvas (not buried in the side panel)
+- Larger thumb targets (~3.4rem) + accent border; show on phone width / coarse pointer
+
 ## 2026-11-29 — Body/probs/mobile locked (stop polish)
 
 - Constant-width Path2D only (round caps = soft tail) — **removed broken taper**
