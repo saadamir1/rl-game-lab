@@ -4,6 +4,12 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — High-speed smooth (agent + human)
+
+- Single-flight ONNX (no stacked wasm); agent period floors to measured inference time
+- Throttled prob-bar DOM writes; quadratic fillets on body turns
+- Fixed-timestep phase + sync agent when prefetch ready
+
 ## 2026-11-29 — Pro movement loop (no jerk)
 
 - Fixed-timestep `phase` with remainder keep; constant cell speed (no turn boost / snap)

@@ -64,6 +64,13 @@ let lastProbs = [0.25, 0.25, 0.25, 0.25];
 let prefetchPromise = null;
 /** undefined = in flight, null = failed, object = ready */
 let prefetchDone = undefined;
+let prefetchGen = 0;
+/** Measured ONNX latency — agent step period never goes below this (smooth at high speed). */
+let lastInferMs = 50;
+let tipFlight = null;
+let probsUiAt = 0;
+let probsUiTimer = 0;
+let probsUiPending = null;
 
 const state = {
   snake: [],
@@ -83,9 +90,15 @@ function cell() {
 }
 
 function tickMs() {
-  // speed 1..10 → ~280ms .. ~55ms — constant; never change mid-slide
+  // speed 1..10 → ~280ms .. ~55ms
   const s = Number(elSpeed.value) || 5;
-  return 300 - (s - 1) * 27;
+  let ms = 300 - (s - 1) * 27;
+  // Agent: never step faster than ONNX can prefetch — overlapping wasm = main-thread jank
+  if (mode === "agent") {
+    const need = Math.max(80, Math.min(150, lastInferMs * 1.65 + 24));
+    ms = Math.max(ms, need);
+  }
+  return ms;
 }
 
 function lastQueuedDir() {
@@ -153,6 +166,8 @@ function resetGame() {
   eatAt = null;
   prefetchPromise = null;
   prefetchDone = undefined;
+  prefetchGen += 1;
+  tipFlight = null;
   dirQueue = [];
   paused = false;
   btnPause.textContent = "Pause";
@@ -254,8 +269,7 @@ function isCollision(cell) {
   return state.snake.some(([sy, sx]) => sy === y && sx === x);
 }
 
-function setProbs(probs, chosen, { muted = false } = {}) {
-  lastProbs = probs;
+function flushProbsUi(probs, chosen, muted) {
   if (elProbs) elProbs.classList.toggle("muted", muted);
   for (let i = 0; i < 4; i++) {
     const name = ACT_NAMES[i];
@@ -267,6 +281,33 @@ function setProbs(probs, chosen, { muted = false } = {}) {
     if (lab) lab.textContent = muted ? "—" : `${pct}%`;
     if (row) row.classList.toggle("active", !muted && i === chosen);
   }
+}
+
+/** Throttle DOM bar updates — at high speed, per-step style writes cause turn jank. */
+function setProbs(probs, chosen, { muted = false } = {}) {
+  lastProbs = probs;
+  const now = performance.now();
+  if (!muted && now - probsUiAt < 48) {
+    probsUiPending = { probs, chosen, muted };
+    if (!probsUiTimer) {
+      probsUiTimer = setTimeout(() => {
+        probsUiTimer = 0;
+        probsUiAt = performance.now();
+        if (probsUiPending) {
+          flushProbsUi(
+            probsUiPending.probs,
+            probsUiPending.chosen,
+            probsUiPending.muted,
+          );
+          probsUiPending = null;
+        }
+      }, 48);
+    }
+    return;
+  }
+  probsUiAt = now;
+  probsUiPending = null;
+  flushProbsUi(probs, chosen, muted);
 }
 
 function bumpHighScore() {
@@ -358,13 +399,22 @@ function kickPrefetch() {
     prefetchDone = null;
     return;
   }
-  prefetchDone = undefined; // in flight
+  // Single-flight: never stack wasm runs (high-speed jank source)
+  if (prefetchDone === undefined && prefetchPromise) return;
+
+  const gen = ++prefetchGen;
+  prefetchDone = undefined;
+  const t0 = performance.now();
   prefetchPromise = queryAgentProbs()
     .then((r) => {
+      lastInferMs = Math.max(8, performance.now() - t0);
+      if (gen !== prefetchGen) return null;
       prefetchDone = r;
       return r;
     })
     .catch(() => {
+      lastInferMs = Math.max(8, performance.now() - t0);
+      if (gen !== prefetchGen) return null;
       prefetchDone = null;
       return null;
     });
@@ -389,7 +439,9 @@ async function takeAgentActionAsync() {
   if (prefetchPromise) {
     result = await prefetchPromise;
   } else {
+    const t0 = performance.now();
     result = await queryAgentProbs().catch(() => null);
+    lastInferMs = Math.max(8, performance.now() - t0);
   }
   prefetchPromise = null;
   prefetchDone = undefined;
@@ -406,12 +458,17 @@ function tipProbsAsync() {
     setProbs([0, 0, 0, 0], -1, { muted: true });
     return;
   }
-  queryAgentProbs()
+  // Single-flight — stacking tips at high speed stalls the main thread
+  if (tipFlight) return;
+  tipFlight = queryAgentProbs()
     .then((tip) => {
       if (!tip) setProbs([0, 0, 0, 0], -1, { muted: true });
       else setProbs(tip.probs, tip.action, { muted: false });
     })
-    .catch(() => setProbs([0, 0, 0, 0], -1, { muted: true }));
+    .catch(() => setProbs([0, 0, 0, 0], -1, { muted: true }))
+    .finally(() => {
+      tipFlight = null;
+    });
 }
 
 function lerp(a, b, t) {
@@ -504,15 +561,32 @@ function drawSnake(t, now) {
   }
   if (pts.length < 1) return;
 
-  // Thick rounded stroke along orthogonal path only (no diagonal chords)
+  // Orthogonal path with quadratic fillets at turns (flows at high speed)
   const drawPath = () => {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    if (pts.length === 2) {
+      ctx.lineTo(pts[1].x, pts[1].y);
+      return;
+    }
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const cpt = pts[i + 1];
+      const d1 = Math.hypot(b.x - a.x, b.y - a.y);
+      const d2 = Math.hypot(cpt.x - b.x, cpt.y - b.y);
+      const fillet = Math.min(c * 0.42, d1 * 0.5, d2 * 0.5);
+      const g1 = d1 > 1e-6 ? fillet / d1 : 0;
+      const g2 = d2 > 1e-6 ? fillet / d2 : 0;
+      const p1 = { x: b.x - (b.x - a.x) * g1, y: b.y - (b.y - a.y) * g1 };
+      const p2 = { x: b.x + (cpt.x - b.x) * g2, y: b.y + (cpt.y - b.y) * g2 };
+      ctx.lineTo(p1.x, p1.y);
+      ctx.quadraticCurveTo(b.x, b.y, p2.x, p2.y);
+    }
+    ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
   };
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.miterLimit = 2;
   ctx.strokeStyle = "#246b4c";
   ctx.lineWidth = c * 0.78;
   drawPath();
