@@ -574,6 +574,16 @@ function startLoop() {
   }
 }
 
+async function refreshAgentTip() {
+  if (!session || !state.alive) {
+    setProbs([0, 0, 0, 0], -1, { muted: true });
+    return;
+  }
+  const tip = await queryAgentProbs();
+  if (tip) setProbs(tip.probs, tip.action, { muted: false });
+  else setProbs([0, 0, 0, 0], -1, { muted: true });
+}
+
 function setMode(next, statusText) {
   mode = next;
   paused = false;
@@ -585,11 +595,12 @@ function setMode(next, statusText) {
     elProbsTitle.textContent =
       next === "human" ? "Agent would play" : "Agent action probs";
   }
-  setProbs([0, 0, 0, 0], -1, { muted: !session });
+  setProbs([0, 0, 0, 0], -1, { muted: true });
   elStatus.textContent = "get ready";
   showOverlay("Get ready… 3");
   btnAgain.classList.add("hidden");
   startLoop();
+  void refreshAgentTip();
 }
 
 btnAgent.addEventListener("click", () => setMode("agent", "agent"));

@@ -9,8 +9,8 @@ Read this at the start of each session. Newest entries on top.
 - High score bumps **live** on eat (not only on death) + localStorage
 - Human mode: ONNX probs each tick as **Agent would play** (highlight top move)
 - Snake drawn as **connected** thick rounded path (not beads)
-- **3s get-ready** countdown before agent/human ticks
-- Board + side panel aligned via CSS grid (same chrome height)
+- **3s get-ready** countdown before agent/human ticks; tip probs refresh during ready
+- Board + side panel same outer card height (grid stretch + matching padding)
 
 ## 2026-11-29 — Smooth Pages demo UI
 
