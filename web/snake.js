@@ -60,8 +60,10 @@ let eatBurst = 0;
 let eatAt = null;
 let highScore = Number(localStorage.getItem(HS_KEY) || 0);
 let lastProbs = [0.25, 0.25, 0.25, 0.25];
-/** Prefetched ONNX result so agent ticks never stall the RAF loop. */
-let prefetch = null; // null | Promise<{action,probs}|null>
+/** Prefetch: promise in flight + settled result for sync agent steps (no await hitch). */
+let prefetchPromise = null;
+/** undefined = in flight, null = failed, object = ready */
+let prefetchDone = undefined;
 
 const state = {
   snake: [],
@@ -149,7 +151,8 @@ function resetGame() {
   phase = 0;
   eatBurst = 0;
   eatAt = null;
-  prefetch = null;
+  prefetchPromise = null;
+  prefetchDone = undefined;
   dirQueue = [];
   paused = false;
   btnPause.textContent = "Pause";
@@ -351,20 +354,45 @@ async function queryAgentProbs() {
 
 function kickPrefetch() {
   if (!session || !state.alive) {
-    prefetch = null;
+    prefetchPromise = null;
+    prefetchDone = null;
     return;
   }
-  prefetch = queryAgentProbs().catch(() => null);
+  prefetchDone = undefined; // in flight
+  prefetchPromise = queryAgentProbs()
+    .then((r) => {
+      prefetchDone = r;
+      return r;
+    })
+    .catch(() => {
+      prefetchDone = null;
+      return null;
+    });
 }
 
-async function takeAgentAction() {
-  let result = null;
-  if (prefetch) {
-    result = await prefetch;
-    prefetch = null;
-  } else {
-    result = await queryAgentProbs();
+/** Sync take — only if prefetch already settled. Avoids await microtask stall. */
+function takeAgentActionSync() {
+  if (prefetchDone === undefined) return null; // still running
+  const result = prefetchDone;
+  prefetchDone = undefined;
+  prefetchPromise = null;
+  if (!result) {
+    setProbs([0, 0, 0, 0], -1, { muted: true });
+    return 0;
   }
+  setProbs(result.probs, result.action, { muted: false });
+  return result.action;
+}
+
+async function takeAgentActionAsync() {
+  let result = null;
+  if (prefetchPromise) {
+    result = await prefetchPromise;
+  } else {
+    result = await queryAgentProbs().catch(() => null);
+  }
+  prefetchPromise = null;
+  prefetchDone = undefined;
   if (!result) {
     setProbs([0, 0, 0, 0], -1, { muted: true });
     return 0;
@@ -565,26 +593,41 @@ function humanStep() {
   logicStep(consumeHumanDir());
 }
 
-async function agentStep() {
+function finishAgentStep(action) {
+  if (!state.alive || mode !== "agent") return;
+  logicStep(action);
+  if (phase >= 1) phase -= 1;
+  else phase = 0;
+  if (state.alive) kickPrefetch();
+}
+
+/** Prefer sync step when ONNX prefetch is ready — zero pause between cells. */
+function agentStep() {
   if (tickBusy || !session) return;
-  tickBusy = true;
-  try {
-    if (elProbsTitle) elProbsTitle.textContent = "Agent action probs";
-    const action = await takeAgentAction();
-    if (!state.alive || mode !== "agent") return;
-    logicStep(action);
-    // Consume the step that triggered us; keep sub-frame remainder
-    if (phase >= 1) phase -= 1;
-    else phase = 0;
-    if (state.alive) kickPrefetch();
-  } catch (err) {
-    console.error(err);
-    elStatus.textContent = "error";
-    mode = "idle";
-    playing = false;
-  } finally {
-    tickBusy = false;
+  if (elProbsTitle) elProbsTitle.textContent = "Agent action probs";
+
+  const syncAction = takeAgentActionSync();
+  if (syncAction !== null) {
+    finishAgentStep(syncAction);
+    return;
   }
+
+  // Rare: prefetch still in flight — hold slide end until it lands
+  tickBusy = true;
+  void takeAgentActionAsync()
+    .then((action) => {
+      if (!state.alive || mode !== "agent") return;
+      finishAgentStep(action);
+    })
+    .catch((err) => {
+      console.error(err);
+      elStatus.textContent = "error";
+      mode = "idle";
+      playing = false;
+    })
+    .finally(() => {
+      tickBusy = false;
+    });
 }
 
 function frame(ts) {

@@ -8,7 +8,7 @@ Read this at the start of each session. Newest entries on top.
 
 - Fixed-timestep `phase` with remainder keep; constant cell speed (no turn boost / snap)
 - Human turn queue max 2 (reject vs last queued); input never changes slide speed
-- Human steps sync; agent holds t=1 only while ONNX awaits
+- Agent: sync step when prefetch settled (no await hitch); async hold only if late
 
 ## 2026-11-29 — Eat hitch + favicon
 
