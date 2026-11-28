@@ -31,6 +31,16 @@ cd D:\MYAPPS\rl-game-lab
 
 Result: random mean_score 0.43 vs PPO 18.7 (max 30).
 
+### 2026-11-28 — 3-seed + ONNX browser
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe scripts\multi_seed_ppo_vs_greedy.py --seeds 7 42 123 --reuse-existing
+.\.venv\Scripts\python.exe -m rlgamelab.export.onnx_export --model models\ppo_snake_long\agent_best.zip --out web\models\snake_ppo.onnx --smoke
+.\.venv\Scripts\python.exe -m http.server 8765 --directory web
+# → http://127.0.0.1:8765/
+```
+
 ### 2026-11-28 — Phase 4
 
 ```powershell

@@ -1,0 +1,14 @@
+{
+  "source_model": "models/ppo_snake_long/agent_best.zip",
+  "obs_dim": 12,
+  "obs_mode": "vector",
+  "n_actions": 4,
+  "grid_size": 10,
+  "max_steps": 300,
+  "action_meanings": [
+    "up",
+    "right",
+    "down",
+    "left"
+  ]
+}

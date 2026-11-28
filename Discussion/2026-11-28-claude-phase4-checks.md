@@ -37,5 +37,17 @@ Fix shipped: `train_scratch_dqn` now evals at `seed+50_000`.
 
 - **beats_greedy = true** (gap **+4.04**). Artifact: `docs/phase4/long_ppo_vs_greedy.json`.
 
-## After that
-Phase 5 (ONNX browser) — agent now plays above greedy on this setup.
+## 3-seed confirmation (2026-11-28 morning)
+
+| Seed | PPO | Greedy | Gap |
+|------|-----|--------|-----|
+| 7 | 20.2 | 17.66 | +2.5 |
+| 42 | 21.7 | 17.66 | +4.0 |
+| 123 | 20.86 | 17.66 | +3.2 |
+
+**all_beat_greedy = true** · mean **20.9 ± 0.75**.
+
+Resume: *“PPO agent outperformed a rule-based greedy baseline on held-out seeds (20.9±0.75 vs 17.7 apples, 3 seeds).”*
+
+## Phase 5 ONNX
+Browser demo under `web/` — see `web/README.md`.

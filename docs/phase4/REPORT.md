@@ -71,3 +71,4 @@ Evaluated **25** episodes (seed=42+100).
 - Curriculum (8→12) clearly helped vs training large from scratch.
 - Short study budgets are directional; re-run with more steps for final claims.
 - Long PPO **1M** steps (held-out seed 50k, n=50): **21.7** apples vs greedy **17.66** — beats greedy (+4.0). See `long_ppo_vs_greedy.json`.
+- **3-seed check** (seeds 7 / 42 / 123): means **20.2 / 21.7 / 20.9** vs greedy **17.66** — **all beat greedy**. Overall RL **20.9 ± 0.75**. See `multi_seed_ppo_vs_greedy.json`.

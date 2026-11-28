@@ -1,0 +1,44 @@
+{
+  "seeds": [
+    7,
+    42,
+    123
+  ],
+  "episodes": 50,
+  "eval_seed_base": 50000,
+  "rows": [
+    {
+      "seed": 7,
+      "model": "models\\ppo_snake_long_s7\\agent_best.zip",
+      "rl_mean": 20.2,
+      "rl_max": 32.0,
+      "greedy_mean": 17.66,
+      "gap": 2.539999999999999,
+      "beats_greedy": true
+    },
+    {
+      "seed": 42,
+      "model": "models\\ppo_snake_long\\agent_best.zip",
+      "rl_mean": 21.7,
+      "rl_max": 34.0,
+      "greedy_mean": 17.66,
+      "gap": 4.039999999999999,
+      "beats_greedy": true
+    },
+    {
+      "seed": 123,
+      "model": "models\\ppo_snake_long_s123\\agent_best.zip",
+      "rl_mean": 20.86,
+      "rl_max": 32.0,
+      "greedy_mean": 17.66,
+      "gap": 3.1999999999999993,
+      "beats_greedy": true
+    }
+  ],
+  "rl_mean_of_means": 20.919999999999998,
+  "rl_stdev": 0.7517978451685,
+  "gap_mean": 3.2599999999999993,
+  "gap_stdev": 0.7517978451685,
+  "all_beat_greedy": true,
+  "n_beat_greedy": 3
+}

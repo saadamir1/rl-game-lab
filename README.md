@@ -28,7 +28,17 @@ Starts with **Snake**, plus a **Maze** env to prove new games plug in cleanly.
 | 1 Core agent | Done |
 | 2 Viewer / GIF / plots | Done |
 | 3 Engineering foundation | Done (CI, Docker, MLflow, vec envs, Maze + guide) |
-| 4 RL depth | **Done** — [phase4 report](docs/phase4/REPORT.md) (algos, Optuna, shaping, CNN, curriculum, scratch DQN) |
+| 4 RL depth | Done — [phase4 report](docs/phase4/REPORT.md) |
+| 5 Product (ONNX first) | **Browser demo** — open `web/` (see below) |
+
+### Held-out vs greedy (PPO 1M, grid 10, 3 seeds)
+
+| Seed | PPO mean apples | Greedy | Beats? |
+|------|-----------------|--------|--------|
+| 7 | 20.2 | 17.66 | yes |
+| 42 | 21.7 | 17.66 | yes |
+| 123 | 20.9 | 17.66 | yes |
+| **Mean ± stdev** | **20.9 ± 0.75** | 17.66 | **3/3** |
 
 ## Setup
 
@@ -64,21 +74,27 @@ python -m rlgamelab.viewer.compare --early models/ppo_snake_quick/checkpoints/pp
 python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 10 --grid-size 12
 ```
 
+## Browser demo (ONNX)
+
+```powershell
+# Export (already shipped under web/models/)
+python -m rlgamelab.export.onnx_export --model models/ppo_snake_long/agent_best.zip --out web/models/snake_ppo.onnx --smoke
+
+# Serve
+python -m http.server 8765 --directory web
+# → http://127.0.0.1:8765/
+```
+
+Details: [`web/README.md`](web/README.md).
+
 ## Phase 4 studies
 
 ```powershell
-# Full condensed suite → docs/phase4/REPORT.md
 python scripts/run_phase4.py
-
-# Or individually:
-python -m rlgamelab.evaluation.compare_algos --timesteps 20000
-python -m rlgamelab.evaluation.reward_obs_study --timesteps 12000
-python -m rlgamelab.training.optuna_tune --trials 5 --timesteps 10000
-python -m rlgamelab.training.curriculum --steps-each 12000
-python -m rlgamelab.training.train_scratch_dqn --timesteps 15000
+python scripts/multi_seed_ppo_vs_greedy.py --seeds 7 42 123 --reuse-existing
 ```
 
-Extra configs: `configs/dqn_snake_quick.yaml`, `configs/a2c_snake_quick.yaml`.
+Extra configs: `configs/dqn_snake_quick.yaml`, `configs/a2c_snake_quick.yaml`, `configs/ppo_snake_long.yaml`.
 
 ## Quality
 

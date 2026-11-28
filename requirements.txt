@@ -14,4 +14,7 @@ pre-commit>=3.7.0,<5.0.0
 mlflow>=2.14.0,<3.0.0
 # Phase 4 tuning
 optuna>=3.6.0,<5.0.0
+# Phase 5 ONNX export (browser uses CDN onnxruntime-web)
+onnx>=1.16.0,<1.18.0
+onnxruntime>=1.18.0,<1.21.0
 # torch comes via stable-baselines3; CPU wheel by default on Windows

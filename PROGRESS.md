@@ -4,18 +4,26 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
-## 2026-11-28 — Post Phase 4 checks (Claude)
+## 2026-11-28 — 3-seed check + Phase 5 ONNX browser
 
-**Scratch DQN**
-- Inflated **18.56** = train/eval seed overlap (`seed=0+ep` vs eval@99).
-- Held-out: **16.0–16.7**; greedy **17.66**; SB3 DQN **7.56**. Not resume-safe at 18.56.
-- Eval fixed to `seed+50_000`.
+**3-seed PPO (1M, held-out 50k, n=50)**
+- Seeds 7 / 42 / 123 → **20.2 / 21.7 / 20.86** vs greedy **17.66** — **all beat**.
+- Mean **20.9 ± 0.75**. Resume-safe with numbers.
 
-**Long PPO**
-- 1M steps (`ppo_snake_long.yaml`) → mean apples **21.7** vs greedy **17.66** (+4.0). Showcase-ready bar met on grid=10.
+**Phase 5 (ONNX first)**
+- Export: `rlgamelab.export.onnx_export` (100% SB3 agreement smoke).
+- Browser: `web/` + onnxruntime-web CDN; Watch agent / Play yourself.
+- Local serve: `python -m http.server 8765 --directory web`.
 
 **Next**
-- Phase 5 when asked (ONNX browser / dashboard / API).
+- Rest of Phase 5 when asked (dashboard, model zoo, API, human polish).
+
+---
+
+## 2026-11-28 — Post Phase 4 checks (Claude)
+
+**Scratch DQN** — seed overlap; honest ~16 vs greedy 17.7 (not 18.56).
+**Long PPO** — 1M beat greedy once (21.7 vs 17.66); confirmed across 3 seeds above.
 
 ---
 

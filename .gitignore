@@ -40,6 +40,8 @@ assets/*.mp4
 *.pth
 *.zip
 *.onnx
+!web/models/*.onnx
+!web/models/*.json
 
 # TensorBoard / experiment tracking
 runs/

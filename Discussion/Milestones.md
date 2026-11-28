@@ -17,11 +17,12 @@ Numbered history. Keep short. Newest work continues the sequence.
 11. **2026-11-28** — **Phase 3 done:** vec envs, MLflow, ruff/pre-commit, GHA CI, Docker, Maze + add-game guide.
 12. **2026-11-28** — **Phase 4 done:** PPO≈DQN≫A2C; Optuna; reward/obs; curriculum (+7.9); scratch DQN; `docs/phase4/REPORT.md`.
 13. **2026-11-28** — Scratch DQN explained (seed overlap); honest ~16 vs greedy 17.7. Long PPO **1M** beats greedy **21.7 > 17.7**.
+14. **2026-11-28** — **3-seed OK:** 20.2 / 21.7 / 20.9 vs greedy 17.66 (all beat; mean 20.9±0.75).
+15. **2026-11-28** — **Phase 5 ONNX browser** shipped (`web/` + `snake_ppo.onnx`).
 
 ## In progress / next
 
-14. **Next session** — 3-seed PPO check (mean/spread vs greedy), then Phase 5 **ONNX browser demo first**.
-15. — Later Phase 5: dashboard, model zoo, API, human vs AI.
+16. **Next (when asked)** — rest of Phase 5: dashboard, model zoo, API, human vs AI polish.
 
 ## Guides from user (keep)
 
