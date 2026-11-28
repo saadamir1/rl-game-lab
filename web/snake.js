@@ -10,7 +10,10 @@ if (ort?.env?.wasm) {
 }
 
 const GRID = 10;
-const MAX_STEPS = 300;
+/** Demo timeout — longer than train so good runs don’t “time up” early. */
+const MAX_STEPS = 900;
+/** Obs feature must match training (`max_steps: 300`) so ONNX stay in-distribution. */
+const TRAIN_MAX_STEPS = 300;
 const LOGICAL = 400; // CSS-independent canvas logical size
 const DIRS = [
   [-1, 0],
