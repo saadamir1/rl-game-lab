@@ -4,6 +4,11 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Eat hitch + favicon
+
+- Don’t drop a tick while ONNX is busy; prefetch agent action; human tip probs non-blocking
+- Linear move ease + slightly faster grow tick; SVG favicon
+
 ## 2026-11-29 — Snake turn shear fix
 
 - Body corners stay on grid; only head + tail tips slide (no diagonal chord at turns)

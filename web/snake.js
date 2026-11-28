@@ -56,6 +56,9 @@ let eatBurst = 0;
 let eatAt = null;
 let highScore = Number(localStorage.getItem(HS_KEY) || 0);
 let lastProbs = [0.25, 0.25, 0.25, 0.25];
+/** Prefetched ONNX result so agent ticks never stall the RAF loop. */
+let prefetch = null; // null | Promise<{action,probs}|null>
+let grewLastTick = false;
 
 const state = {
   snake: [],
@@ -74,8 +77,9 @@ function cell() {
   return LOGICAL / GRID;
 }
 
-function easeInOut(t) {
-  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+/** Constant-speed ease — ease-in-out made eats feel sticky at the end of a tick. */
+function moveEase(t) {
+  return t;
 }
 
 function tickMs() {
@@ -140,6 +144,8 @@ function resetGame() {
   tickAcc = 0;
   eatBurst = 0;
   eatAt = null;
+  grewLastTick = false;
+  prefetch = null;
   humanAction = null;
   paused = false;
   btnPause.textContent = "Pause";
@@ -299,8 +305,10 @@ function logicStep(action) {
 
   state.snake.push(head);
   let grew = false;
+  grewLastTick = false;
   if (head[0] === state.food[0] && head[1] === state.food[1]) {
     grew = true;
+    grewLastTick = true;
     state.score += 1;
     elScore.textContent = String(state.score);
     bumpHighScore();
@@ -347,14 +355,41 @@ async function queryAgentProbs() {
   return { action, probs };
 }
 
-async function agentDecide() {
-  const result = await queryAgentProbs();
+function kickPrefetch() {
+  if (!session || !state.alive) {
+    prefetch = null;
+    return;
+  }
+  prefetch = queryAgentProbs().catch(() => null);
+}
+
+async function takeAgentAction() {
+  let result = null;
+  if (prefetch) {
+    result = await prefetch;
+    prefetch = null;
+  } else {
+    result = await queryAgentProbs();
+  }
   if (!result) {
     setProbs([0, 0, 0, 0], -1, { muted: true });
     return 0;
   }
   setProbs(result.probs, result.action, { muted: false });
   return result.action;
+}
+
+function tipProbsAsync() {
+  if (!session) {
+    setProbs([0, 0, 0, 0], -1, { muted: true });
+    return;
+  }
+  queryAgentProbs()
+    .then((tip) => {
+      if (!tip) setProbs([0, 0, 0, 0], -1, { muted: true });
+      else setProbs(tip.probs, tip.action, { muted: false });
+    })
+    .catch(() => setProbs([0, 0, 0, 0], -1, { muted: true }));
 }
 
 function lerp(a, b, t) {
@@ -376,33 +411,31 @@ function snakeDrawPoints(t) {
   }
 
   const pts = [];
+  const oldHead = prev[prev.length - 1];
+  const newHead = cur[n - 1];
+
   if (cur.length > prev.length) {
-    // Grew: tail fixed, body = prev cells, head slides out
+    // Grew: keep full previous body (tail stays put) + extend head — flowing, not a freeze
     for (let i = 0; i < prev.length; i++) {
       pts.push({ x: prev[i][1], y: prev[i][0] });
     }
-    const ph = prev[prev.length - 1];
-    const ch = cur[n - 1];
     pts.push({
-      x: lerp(ph[1], ch[1], t),
-      y: lerp(ph[0], ch[0], t),
+      x: lerp(oldHead[1], newHead[1], t),
+      y: lerp(oldHead[0], newHead[0], t),
     });
     return pts;
   }
 
-  // Normal move (length same): retract old tail, hold body on cur grid, extend head
+  // Normal move: retract old tail, hold body on cur grid, extend head
   const oldTail = prev[0];
   const newTail = cur[0];
   pts.push({
     x: lerp(oldTail[1], newTail[1], t),
     y: lerp(oldTail[0], newTail[0], t),
   });
-  // Fixed grid joints (skip duplicate of newTail)
   for (let i = 0; i < n - 1; i++) {
     pts.push({ x: cur[i][1], y: cur[i][0] });
   }
-  const oldHead = prev[prev.length - 1];
-  const newHead = cur[n - 1];
   pts.push({
     x: lerp(oldHead[1], newHead[1], t),
     y: lerp(oldHead[0], newHead[0], t),
@@ -519,7 +552,7 @@ function draw(now) {
     ctx.stroke();
   }
 
-  const t = easeInOut(Math.min(1, animT));
+  const t = moveEase(Math.min(1, animT));
   const pulse = now / 220;
   drawApple(state.food[1], state.food[0], pulse);
   drawSnake(t, now);
@@ -539,16 +572,17 @@ async function maybeLogicTick() {
     if (mode === "agent") {
       if (!session) return;
       if (elProbsTitle) elProbsTitle.textContent = "Agent action probs";
-      action = await agentDecide();
+      action = await takeAgentAction();
     } else {
       action = humanAction == null ? state.direction : humanAction;
       humanAction = null;
       if (elProbsTitle) elProbsTitle.textContent = "Agent would play";
-      const tip = await queryAgentProbs();
-      if (tip) setProbs(tip.probs, tip.action, { muted: false });
-      else setProbs([0, 0, 0, 0], -1, { muted: true });
+      // Don't block the move on ONNX — tip bars update in the background
+      tipProbsAsync();
     }
     logicStep(action);
+    // Prefetch next agent decision during the upcoming move animation
+    if (mode === "agent" && state.alive) kickPrefetch();
   } catch (err) {
     console.error(err);
     elStatus.textContent = "error";
@@ -580,14 +614,17 @@ function frame(ts) {
       elStatus.textContent = mode;
       tickAcc = 0;
       animT = 1;
+      grewLastTick = false;
+      if (mode === "agent") kickPrefetch();
     }
   }
 
   if (state.alive && playing && !paused && mode !== "idle") {
     tickAcc += dt;
-    const period = tickMs();
+    // Grow ticks: slightly faster head extension so “tail holds” doesn’t feel stuck
+    const period = grewLastTick ? tickMs() * 0.72 : tickMs();
     animT = Math.min(1, animT + dt / period);
-    if (tickAcc >= period && animT >= 0.98) {
+    if (tickAcc >= period && animT >= 0.98 && !tickBusy) {
       tickAcc = 0;
       maybeLogicTick();
     }
