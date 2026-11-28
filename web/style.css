@@ -399,6 +399,26 @@ button:disabled {
   border-top: 1px solid var(--line);
 }
 
+/* Sit under the board (agent + human) so game and bars stay together on phones */
+.probs--under-board {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.75rem 0.7rem;
+  border-top: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  order: 2;
+}
+
+.board-wrap {
+  order: 1;
+}
+
+.touch-pad {
+  order: 3;
+}
+
 .probs.muted {
   opacity: 0.45;
   filter: grayscale(0.35);

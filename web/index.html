@@ -9,7 +9,7 @@
       content="Play Snake against a frozen free-space PPO agent in the browser via ONNX."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=pad3" />
+    <link rel="stylesheet" href="style.css?v=pad4" />
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
   <body>
@@ -49,6 +49,23 @@
               <p id="overlay-msg">Game over</p>
               <p id="overlay-sub" class="overlay-sub"></p>
               <button id="btn-again" class="primary" type="button">▶ Play again</button>
+            </div>
+          </div>
+
+          <!-- Under board: probs first (see game + bars together), then turn pad in human mode -->
+          <div id="probs" class="probs probs--under-board muted" aria-label="Action probabilities">
+            <div class="probs-title" id="probs-title">Agent would play</div>
+            <div class="prob-row" data-act="up">
+              <span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em>
+            </div>
+            <div class="prob-row" data-act="right">
+              <span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em>
+            </div>
+            <div class="prob-row" data-act="down">
+              <span>Down</span><div class="bar"><i id="p-down"></i></div><em id="pv-down">—</em>
+            </div>
+            <div class="prob-row" data-act="left">
+              <span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em>
             </div>
           </div>
 
@@ -101,22 +118,6 @@
             <button id="btn-human" type="button">🎮 Play yourself</button>
             <button id="btn-pause" type="button">⏸ Pause</button>
             <button id="btn-reset" type="button">↺ Reset</button>
-          </div>
-
-          <div id="probs" class="probs muted" aria-label="Action probabilities">
-            <div class="probs-title" id="probs-title">Agent would play</div>
-            <div class="prob-row" data-act="up">
-              <span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em>
-            </div>
-            <div class="prob-row" data-act="right">
-              <span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em>
-            </div>
-            <div class="prob-row" data-act="down">
-              <span>Down</span><div class="bar"><i id="p-down"></i></div><em id="pv-down">—</em>
-            </div>
-            <div class="prob-row" data-act="left">
-              <span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em>
-            </div>
           </div>
 
           <p class="hint" id="play-hint">
@@ -193,6 +194,6 @@
         <span class="built">Built by Saad</span>
       </footer>
     </main>
-    <script type="module" src="snake.js?v=pad3"></script>
+    <script type="module" src="snake.js?v=pad4"></script>
   </body>
 </html>
