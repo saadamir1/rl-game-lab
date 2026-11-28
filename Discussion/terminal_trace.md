@@ -2,10 +2,16 @@
 
 Keep short. Newest on top. For other agents / resume.
 
-## 2026-11-29 — Top-move + snake body fix (no terminal)
+## 2026-11-29 — UI regression push
 
-- Edited `web/snake.js` + `web/style.css` only (hard refresh Pages / local `web/`)
-- No train / export / git push this turn
+```powershell
+# commit 6b8645c then:
+& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir1
+git push origin main   # 3b4a14d..6b8645c
+& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir-ds
+```
+
+- Pages: hard refresh https://saadamir1.github.io/rl-game-lab/
 
 ## 2026-11-28 — Free-space 1M + ONNX Pages
 
