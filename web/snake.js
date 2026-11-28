@@ -361,31 +361,53 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-function segPos(i, t) {
+/**
+ * Orthogonal draw path (tail → head). Body corners stay on grid cell
+ * centers; only the head tip and tail tip slide. Avoids diagonal “shear”
+ * at turns that independent per-joint lerp causes.
+ */
+function snakeDrawPoints(t) {
   const cur = state.snake;
   const prev = state.prevSnake;
-  // Map segment i on current snake to previous
-  if (!prev.length) return { x: cur[i][1], y: cur[i][0] };
-  if (cur.length === prev.length) {
-    const p = prev[i] || prev[prev.length - 1];
-    const c = cur[i];
-    return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+  const n = cur.length;
+  if (!n) return [];
+  if (!prev.length || t >= 1) {
+    return cur.map(([y, x]) => ({ x, y }));
   }
+
+  const pts = [];
   if (cur.length > prev.length) {
-    // grew: new head; body maps prev[j] → cur[j+1]
-    if (i === cur.length - 1) {
-      const p = prev[prev.length - 1];
-      const c = cur[i];
-      return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+    // Grew: tail fixed, body = prev cells, head slides out
+    for (let i = 0; i < prev.length; i++) {
+      pts.push({ x: prev[i][1], y: prev[i][0] });
     }
-    const p = prev[i] || prev[0];
-    const c = cur[i];
-    return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+    const ph = prev[prev.length - 1];
+    const ch = cur[n - 1];
+    pts.push({
+      x: lerp(ph[1], ch[1], t),
+      y: lerp(ph[0], ch[0], t),
+    });
+    return pts;
   }
-  // shrunk (normal move): prev had extra tail
-  const p = prev[i + 1] || prev[prev.length - 1];
-  const c = cur[i];
-  return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+
+  // Normal move (length same): retract old tail, hold body on cur grid, extend head
+  const oldTail = prev[0];
+  const newTail = cur[0];
+  pts.push({
+    x: lerp(oldTail[1], newTail[1], t),
+    y: lerp(oldTail[0], newTail[0], t),
+  });
+  // Fixed grid joints (skip duplicate of newTail)
+  for (let i = 0; i < n - 1; i++) {
+    pts.push({ x: cur[i][1], y: cur[i][0] });
+  }
+  const oldHead = prev[prev.length - 1];
+  const newHead = cur[n - 1];
+  pts.push({
+    x: lerp(oldHead[1], newHead[1], t),
+    y: lerp(oldHead[0], newHead[0], t),
+  });
+  return pts;
 }
 
 function drawApple(fx, fy, pulse) {
@@ -415,13 +437,19 @@ function drawSnake(t, now) {
   const n = state.snake.length;
   if (!n) return;
   const c = cell();
+  const gridPts = snakeDrawPoints(t);
+  // Deduplicate near-identical points (tail sits on first body cell at t=1)
   const pts = [];
-  for (let i = 0; i < n; i++) {
-    const { x, y } = segPos(i, t);
-    pts.push({ x: x * c + c / 2, y: y * c + c / 2 });
+  for (const p of gridPts) {
+    const px = p.x * c + c / 2;
+    const py = p.y * c + c / 2;
+    const last = pts[pts.length - 1];
+    if (last && Math.hypot(px - last.x, py - last.y) < 0.5) continue;
+    pts.push({ x: px, y: py });
   }
+  if (pts.length < 1) return;
 
-  // Connected body: thick rounded stroke (tail → head)
+  // Thick rounded stroke along orthogonal path only (no diagonal chords)
   const drawPath = () => {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
@@ -429,6 +457,7 @@ function drawSnake(t, now) {
   };
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  ctx.miterLimit = 2;
   ctx.strokeStyle = "#246b4c";
   ctx.lineWidth = c * 0.78;
   drawPath();

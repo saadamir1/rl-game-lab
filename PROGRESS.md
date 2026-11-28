@@ -4,6 +4,10 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Snake turn shear fix
+
+- Body corners stay on grid; only head + tail tips slide (no diagonal chord at turns)
+
 ## 2026-11-29 — Pages UI polish pass 2
 
 - High score bumps **live** on eat (not only on death) + localStorage
