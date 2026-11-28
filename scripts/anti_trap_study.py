@@ -240,7 +240,10 @@ def main() -> None:
     lines = [
         "# Anti-trap study (self-collision)",
         "",
-        f"Matched budget: **{args.timesteps:,}** steps × seeds `{args.seeds}`, held-out n={args.episodes}.",
+        (
+            f"Matched budget: **{args.timesteps:,}** steps × seeds `{args.seeds}`, "
+            f"held-out n={args.episodes}."
+        ),
         "",
         "| Variant | Mean apples ± stdev | Body death % | Mean steps | Keep? |",
         "|---------|---------------------|--------------|------------|-------|",

@@ -109,8 +109,8 @@ def main() -> None:
     lines = [
         "# Free-space long PPO (1M × 3 seeds)",
         "",
-        f"| Seed | Freespace mean | Greedy | Beats? |",
-        f"|------|----------------|--------|--------|",
+        "| Seed | Freespace mean | Greedy | Beats? |",
+        "|------|----------------|--------|--------|",
     ]
     for r in rows:
         lines.append(
@@ -120,7 +120,7 @@ def main() -> None:
     lines += [
         "",
         f"**Mean ± stdev:** {summary['rl_mean_of_means']:.2f} ± {summary['rl_stdev']:.2f}",
-        f"**Old vector 1M:** 20.9 ± 0.75",
+        "**Old vector 1M:** 20.9 ± 0.75",
         f"**Beats old?** {'yes' if summary['beats_old_vector_20_9'] else 'no'}",
         "",
     ]

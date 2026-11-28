@@ -49,9 +49,7 @@ def collect_deaths(
     obs_mode: str = "vector",
 ) -> dict:
     register_envs()
-    env = gym.make(
-        "Snake-v0", grid_size=grid_size, max_steps=max_steps, obs_mode=obs_mode
-    )
+    env = gym.make("Snake-v0", grid_size=grid_size, max_steps=max_steps, obs_mode=obs_mode)
     model, backend = _load(model_path)
     heat = np.zeros((grid_size, grid_size), dtype=np.float64)
     wall_hits = 0
@@ -111,9 +109,7 @@ def run_heatmap(
     out_png: Path | None = None,
     out_json: Path | None = None,
 ) -> dict:
-    data = collect_deaths(
-        model_path, episodes, grid_size, max_steps, seed, obs_mode=obs_mode
-    )
+    data = collect_deaths(model_path, episodes, grid_size, max_steps, seed, obs_mode=obs_mode)
     if out_json is not None:
         out_json.parent.mkdir(parents=True, exist_ok=True)
         out_json.write_text(json.dumps(data, indent=2), encoding="utf-8")

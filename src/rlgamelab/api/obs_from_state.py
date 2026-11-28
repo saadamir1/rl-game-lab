@@ -13,9 +13,7 @@ def _in_bounds(y: int, x: int, grid_size: int) -> bool:
     return 0 <= y < grid_size and 0 <= x < grid_size
 
 
-def _flood_count(
-    start: tuple[int, int], blocked: set[tuple[int, int]], grid_size: int
-) -> int:
+def _flood_count(start: tuple[int, int], blocked: set[tuple[int, int]], grid_size: int) -> int:
     if start in blocked or not _in_bounds(*start, grid_size):
         return 0
     seen = {start}
@@ -65,9 +63,7 @@ def _base_vector(
     ).astype(np.float32)
 
 
-def _free_space_per_action(
-    grid_size: int, snake: list[list[int]], food: list[int]
-) -> np.ndarray:
+def _free_space_per_action(grid_size: int, snake: list[list[int]], food: list[int]) -> np.ndarray:
     hy, hx = int(snake[-1][0]), int(snake[-1][1])
     body = [(int(y), int(x)) for y, x in snake]
     body_set = set(body)

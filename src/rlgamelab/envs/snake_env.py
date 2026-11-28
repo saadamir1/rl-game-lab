@@ -81,9 +81,7 @@ class SnakeEnv(gym.Env):
             self.observation_space = spaces.Box(low=0, high=255, shape=(g, g, 3), dtype=np.uint8)
         else:
             dim = _OBS_DIM[obs_mode]
-            self.observation_space = spaces.Box(
-                low=-1.0, high=1.0, shape=(dim,), dtype=np.float32
-            )
+            self.observation_space = spaces.Box(low=-1.0, high=1.0, shape=(dim,), dtype=np.float32)
 
         self._snake: deque[tuple[int, int]] = deque()
         self._direction: int = 1
@@ -233,9 +231,7 @@ class SnakeEnv(gym.Env):
             return -3.0
         return -1.0
 
-    def _shaping_reward(
-        self, old_dist: int, new_head: tuple[int, int], free_before: int
-    ) -> float:
+    def _shaping_reward(self, old_dist: int, new_head: tuple[int, int], free_before: int) -> float:
         if self.reward_mode in ("dense", "hunter"):
             scale = 0.25 if self.reward_mode == "hunter" else 0.1
             new_dist = self._manhattan(new_head, self._food)
@@ -260,9 +256,7 @@ class SnakeEnv(gym.Env):
     def _in_bounds(self, y: int, x: int) -> bool:
         return 0 <= y < self.grid_size and 0 <= x < self.grid_size
 
-    def _flood_count(
-        self, start: tuple[int, int], blocked: set[tuple[int, int]]
-    ) -> int:
+    def _flood_count(self, start: tuple[int, int], blocked: set[tuple[int, int]]) -> int:
         if start in blocked or not self._in_bounds(*start):
             return 0
         seen = {start}
@@ -333,7 +327,11 @@ class SnakeEnv(gym.Env):
         base = self._base_vector_obs()
         if self.obs_mode == "vector_fs":
             return np.concatenate(
-                [base, self._free_space_per_action(), np.array([self._tail_distance_frac()], dtype=np.float32)]
+                [
+                    base,
+                    self._free_space_per_action(),
+                    np.array([self._tail_distance_frac()], dtype=np.float32),
+                ]
             ).astype(np.float32)
         if self.obs_mode == "vector_body":
             return np.concatenate([base, self._body_distances()]).astype(np.float32)
