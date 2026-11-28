@@ -19,10 +19,11 @@ Numbered history. Keep short. Newest work continues the sequence.
 13. **2026-11-28** — Scratch DQN explained (seed overlap); honest ~16 vs greedy 17.7. Long PPO **1M** beats greedy **21.7 > 17.7**.
 14. **2026-11-28** — **3-seed OK:** 20.2 / 21.7 / 20.9 vs greedy 17.66 (all beat; mean 20.9±0.75).
 15. **2026-11-28** — **Phase 5 ONNX browser** shipped (`web/` + `snake_ppo.onnx`).
+16. **2026-11-28** — GitHub Pages live demo: https://saadamir1.github.io/rl-game-lab/
 
 ## In progress / next
 
-16. **Next (when asked)** — rest of Phase 5: dashboard, model zoo, API, human vs AI polish.
+17. **Next** — Phase 5 FastAPI (serve action from game state); then dashboard / model zoo.
 
 ## Guides from user (keep)
 

@@ -2,6 +2,13 @@
  * Browser Snake matching Python SnakeEnv vector obs (12-dim) + ONNX PPO.
  */
 
+// onnxruntime-web (classic script) → window.ort; pin WASM to CDN for Pages
+const ort = window.ort;
+if (ort?.env?.wasm) {
+  ort.env.wasm.wasmPaths =
+    "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/";
+}
+
 const GRID = 10;
 const MAX_STEPS = 300;
 const CELL = 40;

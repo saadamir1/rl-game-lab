@@ -2,6 +2,10 @@
 
 Static page: trained PPO Snake plays in the browser with **onnxruntime-web**.
 
+## Live
+
+https://saadamir1.github.io/rl-game-lab/
+
 ## Run locally
 
 ```powershell
