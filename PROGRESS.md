@@ -4,19 +4,22 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
-## 2026-11-28 — 3-seed check + Phase 5 ONNX browser
+## 2026-11-28 — GitHub Pages live demo
 
-**3-seed PPO (1M, held-out 50k, n=50)**
-- Seeds 7 / 42 / 123 → **20.2 / 21.7 / 20.86** vs greedy **17.66** — **all beat**.
-- Mean **20.9 ± 0.75**. Resume-safe with numbers.
-
-**Phase 5 (ONNX first)**
-- Export: `rlgamelab.export.onnx_export` (100% SB3 agreement smoke).
-- Browser: `web/` + onnxruntime-web CDN; Watch agent / Play yourself.
-- Local serve: `python -m http.server 8765 --directory web`.
+**Live:** https://saadamir1.github.io/rl-game-lab/
+- Actions workflow `.github/workflows/pages.yml` publishes `web/`
+- Verified: index/js/css/onnx all 200; browser Watch agent scored apples (status=agent)
 
 **Next**
-- Rest of Phase 5 when asked (dashboard, model zoo, API, human polish).
+- You: pin repo + resume/LinkedIn with live link (check private window + phone)
+- Then Phase 5 FastAPI when asked
+
+---
+
+## 2026-11-28 — 3-seed check + Phase 5 ONNX browser
+
+**3-seed PPO** — 20.9±0.75 vs greedy 17.66 (3/3 beat).
+**ONNX web** — `web/` + export; now on Pages above.
 
 ---
 
