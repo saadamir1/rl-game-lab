@@ -25,6 +25,9 @@ const OPP = { 0: 2, 1: 3, 2: 0, 3: 1 };
 const ACT_NAMES = ["up", "right", "down", "left"];
 const OBS_DIM = 17;
 const HS_KEY = "rlgl_snake_high";
+const THEME_KEY = "rlgl_snake_theme";
+const MUTE_KEY = "rlgl_snake_mute";
+const SS_KEY = "rlgl_snake_session";
 
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
@@ -42,6 +45,16 @@ const btnHuman = document.getElementById("btn-human");
 const btnPause = document.getElementById("btn-pause");
 const btnReset = document.getElementById("btn-reset");
 const btnAgain = document.getElementById("btn-again");
+const elTheme = document.getElementById("theme");
+const btnMute = document.getElementById("btn-mute");
+const btnShare = document.getElementById("btn-share");
+const elSsGames = document.getElementById("ss-games");
+const elSsBest = document.getElementById("ss-best");
+const elSsAvg = document.getElementById("ss-avg");
+const elSsWall = document.getElementById("ss-wall");
+const elSsBody = document.getElementById("ss-body");
+const elSsTimeout = document.getElementById("ss-timeout");
+const elSsLast = document.getElementById("ss-last");
 
 let session = null;
 let mode = "idle"; // idle | agent | human
@@ -74,6 +87,134 @@ let tipFlight = null;
 let probsUiAt = 0;
 let probsUiTimer = 0;
 let probsUiPending = null;
+let audioCtx = null;
+let muted = localStorage.getItem(MUTE_KEY) === "1";
+let confetti = [];
+let sessionMode = "idle";
+
+const sessionStats = loadSessionStats();
+
+function loadSessionStats() {
+  try {
+    const raw = sessionStorage.getItem(SS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    /* ignore */
+  }
+  return {
+    games: 0,
+    applesSum: 0,
+    best: 0,
+    wall: 0,
+    body: 0,
+    timeout: 0,
+    won: 0,
+    last: "",
+  };
+}
+
+function saveSessionStats() {
+  try {
+    sessionStorage.setItem(SS_KEY, JSON.stringify(sessionStats));
+  } catch {
+    /* ignore */
+  }
+}
+
+function renderSessionStats() {
+  if (!elSsGames) return;
+  elSsGames.textContent = String(sessionStats.games);
+  elSsBest.textContent = String(sessionStats.best);
+  elSsAvg.textContent =
+    sessionStats.games > 0
+      ? (sessionStats.applesSum / sessionStats.games).toFixed(1)
+      : "—";
+  elSsWall.textContent = String(sessionStats.wall);
+  elSsBody.textContent = String(sessionStats.body);
+  elSsTimeout.textContent = String(sessionStats.timeout);
+  if (elSsLast) elSsLast.textContent = sessionStats.last || "No games yet.";
+}
+
+function themeColor(name, fallback) {
+  const v = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  return v || fallback;
+}
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx?.state === "suspended") void audioCtx.resume();
+}
+
+function beep(freq, dur = 0.06, type = "sine", gain = 0.04) {
+  if (muted) return;
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.value = gain;
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  } catch {
+    /* ignore */
+  }
+}
+
+function spawnConfetti() {
+  const n = 28;
+  for (let i = 0; i < n; i++) {
+    confetti.push({
+      x: LOGICAL * (0.2 + Math.random() * 0.6),
+      y: LOGICAL * (0.15 + Math.random() * 0.2),
+      vx: (Math.random() - 0.5) * 4.5,
+      vy: -2 - Math.random() * 3.5,
+      life: 1,
+      hue: 90 + Math.random() * 80,
+    });
+  }
+}
+
+function drawConfetti() {
+  if (!confetti.length) return;
+  const next = [];
+  for (const p of confetti) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.12;
+    p.life -= 0.018;
+    if (p.life <= 0) continue;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = `hsl(${p.hue} 70% 60%)`;
+    ctx.fillRect(p.x, p.y, 3.5, 3.5);
+    next.push(p);
+  }
+  ctx.globalAlpha = 1;
+  confetti = next;
+}
+
+function applyTheme(name) {
+  const t = name === "forest" || name === "neon" ? name : "slate";
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem(THEME_KEY, t);
+  if (elTheme) elTheme.value = t;
+}
+
+function syncMuteBtn() {
+  if (!btnMute) return;
+  btnMute.textContent = muted ? "Sound off" : "Sound on";
+  btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
+}
 
 const state = {
   snake: [],
@@ -260,29 +401,24 @@ function vectorObs() {
     (fx - hx) / g,
     (fy - hy) / g,
     state.snake.length / (GRID * GRID),
-    Math.max(0, MAX_STEPS - state.steps) / MAX_STEPS,
+    Math.max(0, TRAIN_MAX_STEPS - Math.min(state.steps, TRAIN_MAX_STEPS)) /
+      TRAIN_MAX_STEPS,
     ...freeSpacePerAction(),
     tailDistanceFrac(),
   ]);
 }
 
-function isCollision(cell) {
-  const [y, x] = cell;
-  if (!inBounds(y, x)) return true;
-  return state.snake.some(([sy, sx]) => sy === y && sx === x);
-}
-
-function flushProbsUi(probs, chosen, muted) {
-  if (elProbs) elProbs.classList.toggle("muted", muted);
+function flushProbsUi(probs, chosen, mutedFlag) {
+  if (elProbs) elProbs.classList.toggle("muted", mutedFlag);
   for (let i = 0; i < 4; i++) {
     const name = ACT_NAMES[i];
-    const pct = muted ? 0 : Math.round(probs[i] * 100);
+    const pct = mutedFlag ? 0 : Math.round(probs[i] * 100);
     const bar = document.getElementById(`p-${name}`);
     const lab = document.getElementById(`pv-${name}`);
     const row = document.querySelector(`.prob-row[data-act="${name}"]`);
-    if (bar) bar.style.width = muted ? "0%" : `${Math.max(2, pct)}%`;
-    if (lab) lab.textContent = muted ? "—" : `${pct}%`;
-    if (row) row.classList.toggle("active", !muted && i === chosen);
+    if (bar) bar.style.width = mutedFlag ? "0%" : `${Math.max(2, pct)}%`;
+    if (lab) lab.textContent = mutedFlag ? "—" : `${pct}%`;
+    if (row) row.classList.toggle("active", !mutedFlag && i === chosen);
   }
 }
 
@@ -314,10 +450,35 @@ function setProbs(probs, chosen, { muted = false } = {}) {
 }
 
 function bumpHighScore() {
-  if (state.score <= highScore) return;
+  if (state.score <= highScore) return false;
   highScore = state.score;
   localStorage.setItem(HS_KEY, String(highScore));
   elHigh.textContent = String(highScore);
+  return true;
+}
+
+function recordSessionEnd(reason) {
+  sessionStats.games += 1;
+  sessionStats.applesSum += state.score;
+  sessionStats.best = Math.max(sessionStats.best, state.score);
+  if (reason === "wall") sessionStats.wall += 1;
+  else if (reason === "body") sessionStats.body += 1;
+  else if (reason === "time up") sessionStats.timeout += 1;
+  else if (reason === "won") sessionStats.won += 1;
+  const who = sessionMode === "agent" ? "Agent" : "You";
+  const how =
+    reason === "wall"
+      ? "hit a wall"
+      : reason === "body"
+        ? "hit the body"
+        : reason === "time up"
+          ? "timed out"
+          : reason === "won"
+            ? "cleared the board"
+            : "finished";
+  sessionStats.last = `${who}: ${state.score} apples · ${how}`;
+  saveSessionStats();
+  renderSessionStats();
 }
 
 function endGame(reason) {
@@ -325,7 +486,8 @@ function endGame(reason) {
   state.endReason = reason;
   playing = false;
   elStatus.textContent = reason;
-  bumpHighScore();
+  const isNewHs = bumpHighScore();
+  recordSessionEnd(reason);
   shakeUntil = performance.now() + 380;
   canvas.classList.remove("shake");
   void canvas.offsetWidth;
@@ -335,8 +497,27 @@ function endGame(reason) {
       ? "Board cleared!"
       : reason === "time up"
         ? "Time up"
-        : "Game over";
+        : reason === "wall"
+          ? "Hit wall"
+          : reason === "body"
+            ? "Hit body"
+            : "Game over";
   showOverlay(`${label} · ${state.score} apples`);
+  if (reason === "won") beep(660, 0.1, "triangle", 0.05);
+  else if (reason === "time up") beep(220, 0.12, "sine", 0.035);
+  else beep(140, 0.14, "sawtooth", 0.03);
+  if (isNewHs) {
+    spawnConfetti();
+    beep(523, 0.08, "sine", 0.045);
+    setTimeout(() => beep(659, 0.1, "sine", 0.045), 90);
+  }
+}
+
+function collisionKind(cell) {
+  const [y, x] = cell;
+  if (!inBounds(y, x)) return "wall";
+  if (state.snake.some(([sy, sx]) => sy === y && sx === x)) return "body";
+  return null;
 }
 
 function logicStep(action) {
@@ -348,8 +529,9 @@ function logicStep(action) {
   const head = [hy + dy, hx + dx];
   state.steps += 1;
 
-  if (isCollision(head)) {
-    endGame("dead");
+  const hit = collisionKind(head);
+  if (hit) {
+    endGame(hit);
     return;
   }
 
@@ -357,9 +539,14 @@ function logicStep(action) {
   if (head[0] === state.food[0] && head[1] === state.food[1]) {
     state.score += 1;
     elScore.textContent = String(state.score);
-    bumpHighScore();
+    const isNewHs = bumpHighScore();
     eatBurst = 1;
     eatAt = [head[0], head[1]];
+    beep(480 + Math.min(8, state.score) * 12, 0.05, "sine", 0.035);
+    if (isNewHs) {
+      spawnConfetti();
+      beep(620, 0.08, "triangle", 0.04);
+    }
     if (state.snake.length >= GRID * GRID) {
       endGame("won");
     } else {
@@ -636,7 +823,7 @@ function drawSnake(t, now) {
 
 function draw(now) {
   const c = cell();
-  ctx.fillStyle = "#121820";
+  ctx.fillStyle = themeColor("--board", "#121820");
   ctx.fillRect(0, 0, LOGICAL, LOGICAL);
 
   // subtle grid
@@ -656,9 +843,9 @@ function draw(now) {
   const pulse = now / 220;
   drawApple(state.food[1], state.food[0], pulse);
   drawSnake(t, now);
+  drawConfetti();
 
   if (now < shakeUntil) {
-    // flash veil on death
     ctx.fillStyle = "rgba(228, 93, 93, 0.08)";
     ctx.fillRect(0, 0, LOGICAL, LOGICAL);
   }
@@ -771,9 +958,12 @@ async function refreshAgentTip() {
 
 function setMode(next, statusText) {
   mode = next;
+  sessionMode = next;
   paused = false;
   playing = false;
   countdownEnds = performance.now() + 1500;
+  ensureAudio();
+  beep(320, 0.04, "sine", 0.025);
   btnPause.textContent = "Pause";
   resetGame();
   if (elProbsTitle) {
@@ -871,7 +1061,43 @@ canvas.addEventListener(
 
 window.addEventListener("resize", setupHiDPI);
 
+if (elTheme) {
+  elTheme.addEventListener("change", () => applyTheme(elTheme.value));
+}
+if (btnMute) {
+  btnMute.addEventListener("click", () => {
+    muted = !muted;
+    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+    syncMuteBtn();
+    if (!muted) {
+      ensureAudio();
+      beep(400, 0.05, "sine", 0.03);
+    }
+  });
+}
+if (btnShare) {
+  btnShare.addEventListener("click", async () => {
+    const text = `Snake ONNX · high score ${highScore} · free-space PPO (RL Game Lab)`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "RL Game Lab Snake", text });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        btnShare.textContent = "Copied";
+        setTimeout(() => {
+          btnShare.textContent = "Share score";
+        }, 1200);
+      }
+    } catch {
+      /* user cancel / deny */
+    }
+  });
+}
+
 async function boot() {
+  applyTheme(localStorage.getItem(THEME_KEY) || "slate");
+  syncMuteBtn();
+  renderSessionStats();
   setupHiDPI();
   elStatus.textContent = "loading model…";
   startLoop();

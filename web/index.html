@@ -1,22 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="slate">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>RL Game Lab — Snake ONNX demo</title>
+    <meta
+      name="description"
+      content="Play Snake against a frozen free-space PPO agent in the browser via ONNX."
+    />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
   <body>
     <main class="wrap">
-      <header>
-        <h1>Snake · ONNX agent</h1>
-        <p class="sub">
-          Free-space PPO (anti-trap) in the browser via
-          <a href="https://onnxruntime.ai/docs/tutorials/web/">onnxruntime-web</a>
-          — no Python install.
-        </p>
+      <header class="top">
+        <div class="top-text">
+          <h1>Snake · ONNX agent</h1>
+          <p class="sub">
+            Free-space PPO (anti-trap) in the browser via
+            <a href="https://onnxruntime.ai/docs/tutorials/web/">onnxruntime-web</a>
+            — no Python install.
+          </p>
+        </div>
+        <div class="top-tools" aria-label="Display options">
+          <label class="tool">
+            <span>Theme</span>
+            <select id="theme" aria-label="Color theme">
+              <option value="slate">Slate</option>
+              <option value="forest">Forest</option>
+              <option value="neon">Neon</option>
+            </select>
+          </label>
+          <button id="btn-mute" type="button" class="tool-btn" title="Toggle sound" aria-pressed="false">
+            Sound on
+          </button>
+          <button id="btn-share" type="button" class="tool-btn" title="Copy or share high score">
+            Share score
+          </button>
+        </div>
       </header>
 
       <section class="board-row">
@@ -61,8 +83,65 @@
         </aside>
       </section>
 
+      <section class="insight-row" aria-label="Session and training insights">
+        <article class="insight-card">
+          <h2>This session</h2>
+          <p class="insight-lead">Live browser stats only — not model training.</p>
+          <ul class="insight-stats">
+            <li><span>Games</span><strong id="ss-games">0</strong></li>
+            <li><span>Best</span><strong id="ss-best">0</strong></li>
+            <li><span>Avg apples</span><strong id="ss-avg">—</strong></li>
+            <li><span>Wall deaths</span><strong id="ss-wall">0</strong></li>
+            <li><span>Body deaths</span><strong id="ss-body">0</strong></li>
+            <li><span>Timeouts</span><strong id="ss-timeout">0</strong></li>
+          </ul>
+          <p class="insight-foot" id="ss-last">No games yet.</p>
+        </article>
+
+        <article class="insight-card">
+          <h2>Offline training</h2>
+          <p class="insight-lead">
+            <strong>Frozen policy.</strong> The agent does <em>not</em> learn from human or
+            agent play in this tab. Training happened earlier on GPU/CPU; this page only runs
+            the exported ONNX weights.
+          </p>
+          <div class="train-kpis" title="Holdout eval — free-space PPO 1M (3 seeds)">
+            <div><span>Train steps</span><strong>1M</strong></div>
+            <div><span>Eval mean</span><strong>30.0 ± 0.73</strong></div>
+            <div><span>Greedy baseline</span><strong>17.7</strong></div>
+          </div>
+          <figure class="curve" aria-label="Offline learning curve">
+            <svg viewBox="0 0 320 120" role="img">
+              <title>Mean apples rose from random ~0.4 to free-space PPO ~30</title>
+              <line class="curve-grid" x1="36" y1="16" x2="36" y2="96" />
+              <line class="curve-grid" x1="36" y1="96" x2="304" y2="96" />
+              <line class="curve-base" x1="36" y1="52" x2="304" y2="52" stroke-dasharray="4 3" />
+              <text class="curve-label" x="308" y="50" text-anchor="end">greedy 17.7</text>
+              <polyline
+                class="curve-line"
+                fill="none"
+                stroke-width="2.5"
+                points="36,92 100,48 180,42 304,18"
+              />
+              <circle class="curve-dot" cx="36" cy="92" r="3.5" />
+              <circle class="curve-dot" cx="100" cy="48" r="3.5" />
+              <circle class="curve-dot" cx="180" cy="42" r="3.5" />
+              <circle class="curve-dot" cx="304" cy="18" r="3.5" />
+              <text class="curve-label" x="36" y="110" text-anchor="middle">random</text>
+              <text class="curve-label" x="100" y="110" text-anchor="middle">early PPO</text>
+              <text class="curve-label" x="180" y="110" text-anchor="middle">vector 1M</text>
+              <text class="curve-label" x="304" y="110" text-anchor="end">freespace</text>
+            </svg>
+            <figcaption>
+              Offline milestones (mean apples). Marker on the right is this Pages model.
+            </figcaption>
+          </figure>
+        </article>
+      </section>
+
       <footer>
         <a href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
+        · RL portfolio demo · train ≠ play
       </footer>
     </main>
     <script type="module" src="snake.js"></script>

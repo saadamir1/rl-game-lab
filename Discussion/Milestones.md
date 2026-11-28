@@ -29,7 +29,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 20. **2026-11-28** — **Free-space 1M:** **30.0 ± 0.73** vs old vector 20.9 ± 0.75 (3/3 beat greedy). Pages ONNX = 17-dim freespace agent.
 21. **2026-11-29** — **Smooth Pages UI:** RAF + eased motion, rounded snake, apple pulse, death/overlay, speed/pause, prob bars, HiDPI + swipe.
 22. **2026-11-29** — UI fix: live high score, connected body, human “agent would play” probs, 3s ready, panel align.
-23. **Next** — Short write-up, then park. Optional: GitHub Release; separate NLP/RAG later.
+23. **2026-11-29** — Demo polish: tight board, themes, mute/SFX, session stats, honest offline-train card + curve, share, confetti. **No live learning** (frozen ONNX).
+24. **Next** — Short write-up, then park. Later optional: checkpoint A/B ONNX; imitation offline.
 
 ## Guides from user (keep)
 

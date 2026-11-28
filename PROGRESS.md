@@ -4,6 +4,14 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Demo insights + fun chrome (professional)
+
+- Tight board card (no stretch empty chrome)
+- Themes (slate / forest / neon), WebAudio SFX + mute, share score, HS confetti
+- Session stats (games / best / avg / wall·body·timeout) — browser only
+- Offline training card: frozen-policy note + real 1M / 30.0±0.73 / greedy 17.7 + static curve
+- **Not** live RL in the browser
+
 ## 2026-11-29 — High-speed smooth (agent + human)
 
 - Single-flight ONNX (no stacked wasm); agent period floors to measured inference time
