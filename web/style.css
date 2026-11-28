@@ -489,11 +489,19 @@ button:disabled {
   width: 0%;
   background: linear-gradient(90deg, var(--accent-dim), var(--accent));
   border-radius: inherit;
-  /* no width transition — % text and bar must match instantly */
+  /* Smooth fill — --prob-ms scales with game speed (slower = longer glide) */
+  transition:
+    width var(--prob-ms, 320ms) cubic-bezier(0.33, 1, 0.68, 1),
+    background 0.25s ease;
+  will-change: width;
 }
 
 .prob-row.active .bar i {
   background: linear-gradient(90deg, #a88620, var(--warn));
+}
+
+.probs.muted .bar i {
+  transition-duration: 0.2s;
 }
 
 /* Always under the board — hide only on real desktop mouse setups */

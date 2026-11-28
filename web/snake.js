@@ -554,7 +554,15 @@ function vectorObs() {
   ]);
 }
 
+/** Bar morph time tracks step period — slow speed → longer, flowy easing. */
+function syncProbEase() {
+  if (!elProbs) return;
+  const ms = Math.round(Math.min(520, Math.max(160, tickMs() * 0.78)));
+  elProbs.style.setProperty("--prob-ms", `${ms}ms`);
+}
+
 function flushProbsUi(probs, chosen, mutedFlag) {
+  syncProbEase();
   if (elProbs) elProbs.classList.toggle("muted", mutedFlag);
   document.querySelectorAll(".top-move").forEach((n) => n.remove());
   for (let i = 0; i < 4; i++) {
@@ -563,7 +571,7 @@ function flushProbsUi(probs, chosen, mutedFlag) {
     const bar = document.getElementById(`p-${name}`);
     const lab = document.getElementById(`pv-${name}`);
     const row = document.querySelector(`.prob-row[data-act="${name}"]`);
-    // Exact match to label — never floor 0% to 2%, never CSS-lag the width
+    // Target width = exact %; CSS eases the fill so it does not snap
     if (bar) bar.style.width = mutedFlag ? "0%" : `${pct}%`;
     if (lab) lab.textContent = mutedFlag ? "—" : `${pct}%`;
     if (row) row.classList.toggle("active", !mutedFlag && i === chosen);
@@ -1345,6 +1353,10 @@ if (elTouchPad) {
     const act = Number(btn.getAttribute("data-dir"));
     if (Number.isFinite(act)) queueHumanAction(act);
   });
+}
+
+if (elSpeed) {
+  elSpeed.addEventListener("input", () => syncProbEase());
 }
 
 window.addEventListener("resize", setupHiDPI);
