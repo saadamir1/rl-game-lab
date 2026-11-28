@@ -18,14 +18,14 @@
         <div class="top-text">
           <h1>Snake · ONNX agent</h1>
           <p class="sub">
-            Free-space PPO (anti-trap) in the browser via
-            <a href="https://onnxruntime.ai/docs/tutorials/web/">onnxruntime-web</a>
-            — no Python install.
+            Free-space PPO in the browser via
+            <a href="https://onnxruntime.ai/docs/tutorials/web/">ONNX</a>
+            — frozen policy, no install.
           </p>
         </div>
         <div class="top-tools" aria-label="Display options">
-          <label class="tool">
-            <span>Theme</span>
+          <label class="tool" title="Page theme">
+            <span class="ico" aria-hidden="true">◐</span>
             <select id="theme" aria-label="Color theme">
               <option value="slate">Slate</option>
               <option value="forest">Forest</option>
@@ -33,10 +33,10 @@
             </select>
           </label>
           <button id="btn-mute" type="button" class="tool-btn" title="Toggle sound" aria-pressed="false">
-            Sound on
+            <span class="ico" aria-hidden="true">♪</span> Sound
           </button>
-          <button id="btn-share" type="button" class="tool-btn" title="Copy or share high score">
-            Share score
+          <button id="btn-share" type="button" class="tool-btn" title="Share high score">
+            <span class="ico" aria-hidden="true">↗</span> Share
           </button>
         </div>
       </header>
@@ -46,53 +46,83 @@
           <canvas id="board" width="400" height="400" aria-label="Snake board"></canvas>
           <div id="overlay" class="overlay hidden" aria-live="polite">
             <p id="overlay-msg">Game over</p>
-            <button id="btn-again" class="primary" type="button">Play again</button>
+            <p id="overlay-sub" class="overlay-sub"></p>
+            <button id="btn-again" class="primary" type="button">▶ Play again</button>
           </div>
         </div>
 
         <aside class="panel">
+          <div class="status-row">
+            <span id="status-badge" class="status-badge status-badge--idle">Idle</span>
+          </div>
+
           <div class="stat"><span>Apples</span><strong id="score">0</strong></div>
-          <div class="stat"><span>High score</span><strong id="high">0</strong></div>
+          <div class="stat"><span>All-time high</span><strong id="high">0</strong></div>
           <div class="stat"><span>Steps</span><strong id="steps">0</strong></div>
-          <div class="stat"><span>Status</span><strong id="status">loading…</strong></div>
 
           <label class="slider-row" for="speed">
             <span>Speed</span>
             <input id="speed" type="range" min="1" max="10" value="5" />
           </label>
 
+          <div class="look-row">
+            <label class="tool grow">
+              <span>Skin</span>
+              <select id="skin" aria-label="Snake skin">
+                <option value="classic">Classic</option>
+                <option value="neon">Neon</option>
+                <option value="fire">Fire</option>
+                <option value="ocean">Ocean</option>
+                <option value="retro">Retro</option>
+                <option value="rainbow" id="opt-rainbow" disabled>Rainbow (20🍎)</option>
+              </select>
+            </label>
+            <label class="tool grow">
+              <span>Head</span>
+              <select id="head-style" aria-label="Head style">
+                <option value="eyes">Eyes</option>
+                <option value="shades">Shades</option>
+                <option value="hat">Hat</option>
+              </select>
+            </label>
+          </div>
+
           <div class="controls">
-            <button id="btn-agent" class="primary" type="button">Watch agent</button>
-            <button id="btn-human" type="button">Play yourself</button>
-            <button id="btn-pause" type="button">Pause</button>
-            <button id="btn-reset" type="button">Reset</button>
+            <button id="btn-agent" class="primary" type="button">▶ Watch agent</button>
+            <button id="btn-human" type="button">🎮 Play yourself</button>
+            <button id="btn-pause" type="button">⏸ Pause</button>
+            <button id="btn-reset" type="button">↺ Reset</button>
           </div>
 
           <div id="probs" class="probs muted" aria-label="Action probabilities">
             <div class="probs-title" id="probs-title">Agent would play</div>
-            <div class="prob-row" data-act="up"><span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em></div>
-            <div class="prob-row" data-act="right"><span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em></div>
-            <div class="prob-row" data-act="down"><span>Down</span><div class="bar"><i id="p-down"></i></div><em id="pv-down">—</em></div>
-            <div class="prob-row" data-act="left"><span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em></div>
+            <div class="prob-row" data-act="up">
+              <span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em>
+            </div>
+            <div class="prob-row" data-act="right">
+              <span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em>
+            </div>
+            <div class="prob-row" data-act="down">
+              <span>Down</span><div class="bar"><i id="p-down"></i></div><em id="pv-down">—</em>
+            </div>
+            <div class="prob-row" data-act="left">
+              <span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em>
+            </div>
           </div>
 
-          <p class="hint">
-            Agent: policy picks each tick.<br />
-            Human: arrows / WASD or swipe on phone.
-          </p>
+          <p class="hint">Arrows / WASD or swipe · Agent policy is frozen (no live learning)</p>
         </aside>
       </section>
 
       <section class="insight-row" aria-label="Session and training insights">
         <article class="insight-card">
           <h2>This session</h2>
-          <p class="insight-lead">Live browser stats only — not model training.</p>
           <ul class="insight-stats">
             <li><span>Games</span><strong id="ss-games">0</strong></li>
-            <li><span>Best</span><strong id="ss-best">0</strong></li>
+            <li><span>Session best</span><strong id="ss-best">0</strong></li>
             <li><span>Avg apples</span><strong id="ss-avg">—</strong></li>
-            <li><span>Wall deaths</span><strong id="ss-wall">0</strong></li>
-            <li><span>Body deaths</span><strong id="ss-body">0</strong></li>
+            <li><span>Wall</span><strong id="ss-wall">0</strong></li>
+            <li><span>Body</span><strong id="ss-body">0</strong></li>
             <li><span>Timeouts</span><strong id="ss-timeout">0</strong></li>
           </ul>
           <p class="insight-foot" id="ss-last">No games yet.</p>
@@ -100,48 +130,56 @@
 
         <article class="insight-card">
           <h2>Offline training</h2>
-          <p class="insight-lead">
-            <strong>Frozen policy.</strong> The agent does <em>not</em> learn from human or
-            agent play in this tab. Training happened earlier on GPU/CPU; this page only runs
-            the exported ONNX weights.
+          <p class="insight-lead one-line">
+            Trained once offline · <strong>frozen</strong> in this tab (train ≠ play)
           </p>
-          <div class="train-kpis" title="Holdout eval — free-space PPO 1M (3 seeds)">
-            <div><span>Train steps</span><strong>1M</strong></div>
-            <div><span>Eval mean</span><strong>30.0 ± 0.73</strong></div>
-            <div><span>Greedy baseline</span><strong>17.7</strong></div>
+          <div class="train-kpis">
+            <div><span>Steps</span><strong>1M</strong></div>
+            <div><span>Mean apples</span><strong>30.0</strong></div>
+            <div><span>vs greedy</span><strong>+12</strong></div>
           </div>
           <figure class="curve" aria-label="Offline learning curve">
-            <svg viewBox="0 0 320 120" role="img">
-              <title>Mean apples rose from random ~0.4 to free-space PPO ~30</title>
-              <line class="curve-grid" x1="36" y1="16" x2="36" y2="96" />
-              <line class="curve-grid" x1="36" y1="96" x2="304" y2="96" />
-              <line class="curve-base" x1="36" y1="52" x2="304" y2="52" stroke-dasharray="4 3" />
-              <text class="curve-label" x="308" y="50" text-anchor="end">greedy 17.7</text>
+            <svg viewBox="0 0 320 130" role="img">
+              <title>Mean apples: random to free-space PPO</title>
+              <!-- y ticks: 0, 15, 30 -->
+              <line class="curve-grid" x1="40" y1="12" x2="40" y2="100" />
+              <line class="curve-grid" x1="40" y1="100" x2="308" y2="100" />
+              <line class="curve-grid faint" x1="40" y1="56" x2="308" y2="56" />
+              <line class="curve-grid faint" x1="40" y1="12" x2="308" y2="12" />
+              <text class="curve-label" x="36" y="104" text-anchor="end">0</text>
+              <text class="curve-label" x="36" y="60" text-anchor="end">15</text>
+              <text class="curve-label" x="36" y="16" text-anchor="end">30</text>
+              <line class="curve-base" x1="40" y1="48" x2="308" y2="48" stroke-dasharray="4 3" />
+              <text class="curve-label" x="306" y="46" text-anchor="end">greedy</text>
               <polyline
                 class="curve-line"
                 fill="none"
                 stroke-width="2.5"
-                points="36,92 100,48 180,42 304,18"
+                points="40,98 110,46 190,40 300,14"
               />
-              <circle class="curve-dot" cx="36" cy="92" r="3.5" />
-              <circle class="curve-dot" cx="100" cy="48" r="3.5" />
-              <circle class="curve-dot" cx="180" cy="42" r="3.5" />
-              <circle class="curve-dot" cx="304" cy="18" r="3.5" />
-              <text class="curve-label" x="36" y="110" text-anchor="middle">random</text>
-              <text class="curve-label" x="100" y="110" text-anchor="middle">early PPO</text>
-              <text class="curve-label" x="180" y="110" text-anchor="middle">vector 1M</text>
-              <text class="curve-label" x="304" y="110" text-anchor="end">freespace</text>
+              <circle class="curve-dot" cx="40" cy="98" r="3.2" />
+              <circle class="curve-dot" cx="110" cy="46" r="3.2" />
+              <circle class="curve-dot" cx="190" cy="40" r="3.2" />
+              <circle class="curve-dot" cx="300" cy="14" r="3.2" />
+              <text class="curve-label" x="40" y="118" text-anchor="middle">start</text>
+              <text class="curve-label" x="110" y="118" text-anchor="middle">early</text>
+              <text class="curve-label" x="190" y="118" text-anchor="middle">1M</text>
+              <text class="curve-label" x="300" y="118" text-anchor="middle">now</text>
             </svg>
-            <figcaption>
-              Offline milestones (mean apples). Marker on the right is this Pages model.
-            </figcaption>
           </figure>
         </article>
       </section>
 
-      <footer>
-        <a href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
-        · RL portfolio demo · train ≠ play
+      <footer class="site-foot">
+        <a class="gh" href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
+        <a
+          class="star"
+          href="https://github.com/saadamir1/rl-game-lab"
+          target="_blank"
+          rel="noopener"
+          >★ Star</a
+        >
+        <span class="built">Built by Saad</span>
       </footer>
     </main>
     <script type="module" src="snake.js"></script>

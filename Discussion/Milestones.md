@@ -30,7 +30,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 21. **2026-11-29** — **Smooth Pages UI:** RAF + eased motion, rounded snake, apple pulse, death/overlay, speed/pause, prob bars, HiDPI + swipe.
 22. **2026-11-29** — UI fix: live high score, connected body, human “agent would play” probs, 3s ready, panel align.
 23. **2026-11-29** — Demo polish: tight board, themes, mute/SFX, session stats, honest offline-train card + curve, share, confetti. **No live learning** (frozen ONNX).
-24. **Next** — Short write-up, then park. Later optional: checkpoint A/B ONNX; imitation offline.
+24. **2026-11-29** — **UI chapter closed:** final cosmetics (skins/fruits/FX/badge/align/footer). Next = short write-up, then park.
+25. **Next** — Write-up → park. Later optional: checkpoint A/B ONNX; imitation offline.
 
 ## Guides from user (keep)
 

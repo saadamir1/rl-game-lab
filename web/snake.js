@@ -28,15 +28,29 @@ const HS_KEY = "rlgl_snake_high";
 const THEME_KEY = "rlgl_snake_theme";
 const MUTE_KEY = "rlgl_snake_mute";
 const SS_KEY = "rlgl_snake_session";
+const SKIN_KEY = "rlgl_snake_skin";
+const HEAD_KEY = "rlgl_snake_head";
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const FRUIT_KINDS = ["apple", "cherry", "orange", "berry"];
+const SKIN_META = {
+  classic: { h: 150, s: 55, l: 46 },
+  neon: { h: 165, s: 85, l: 52 },
+  fire: { h: 18, s: 88, l: 50 },
+  ocean: { h: 200, s: 70, l: 48 },
+  retro: { h: 95, s: 40, l: 42 },
+  rainbow: { h: 0, s: 75, l: 50 },
+};
 
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
 const elScore = document.getElementById("score");
 const elHigh = document.getElementById("high");
 const elSteps = document.getElementById("steps");
-const elStatus = document.getElementById("status");
+const elBadge = document.getElementById("status-badge");
 const elOverlay = document.getElementById("overlay");
 const elOverlayMsg = document.getElementById("overlay-msg");
+const elOverlaySub = document.getElementById("overlay-sub");
 const elSpeed = document.getElementById("speed");
 const elProbs = document.getElementById("probs");
 const elProbsTitle = document.getElementById("probs-title");
@@ -46,6 +60,9 @@ const btnPause = document.getElementById("btn-pause");
 const btnReset = document.getElementById("btn-reset");
 const btnAgain = document.getElementById("btn-again");
 const elTheme = document.getElementById("theme");
+const elSkin = document.getElementById("skin");
+const elHeadStyle = document.getElementById("head-style");
+const elOptRainbow = document.getElementById("opt-rainbow");
 const btnMute = document.getElementById("btn-mute");
 const btnShare = document.getElementById("btn-share");
 const elSsGames = document.getElementById("ss-games");
@@ -90,9 +107,72 @@ let probsUiPending = null;
 let audioCtx = null;
 let muted = localStorage.getItem(MUTE_KEY) === "1";
 let confetti = [];
+let eatBits = [];
+let trail = [];
 let sessionMode = "idle";
+let fruitKind = "apple";
+let fruitPop = 0;
+let deathFade = 0;
+let tongueT = 0;
+let dispScore = 0;
+let dispHigh = highScore;
+let skinId = localStorage.getItem(SKIN_KEY) || "classic";
+let headStyle = localStorage.getItem(HEAD_KEY) || "eyes";
 
 const sessionStats = loadSessionStats();
+
+function setStatus(kind, label) {
+  if (!elBadge) return;
+  elBadge.className = `status-badge status-badge--${kind}`;
+  elBadge.textContent = label;
+}
+
+function unlockSkins() {
+  const unlocked = highScore >= 20 || sessionStats.best >= 20;
+  if (elOptRainbow) elOptRainbow.disabled = !unlocked;
+  if (unlocked && elOptRainbow) elOptRainbow.textContent = "Rainbow";
+}
+
+function skinHueBase() {
+  if (skinId === "rainbow") return (state.score * 18) % 360;
+  const meta = SKIN_META[skinId] || SKIN_META.classic;
+  return (meta.h + state.score * 7) % 360;
+}
+
+function segColor(i, n, alpha = 1) {
+  const meta = SKIN_META[skinId] || SKIN_META.classic;
+  const t = n <= 1 ? 0 : i / (n - 1);
+  let h = skinHueBase();
+  if (skinId === "rainbow") h = (h + t * 120) % 360;
+  // Agent runs slightly brighter so human vs agent is easy to tell
+  const s = Math.min(95, meta.s + (mode === "agent" ? 10 : 0));
+  const l = meta.l - (1 - t) * 16 + (mode === "agent" ? 4 : 0);
+  return `hsla(${h} ${s}% ${l}% / ${alpha})`;
+}
+
+function animateCounters() {
+  if (reduceMotion) {
+    dispScore = state.score;
+    dispHigh = highScore;
+  } else {
+    dispScore += (state.score - dispScore) * 0.28;
+    dispHigh += (highScore - dispHigh) * 0.28;
+    if (Math.abs(dispScore - state.score) < 0.05) dispScore = state.score;
+    if (Math.abs(dispHigh - highScore) < 0.05) dispHigh = highScore;
+  }
+  if (elScore) {
+    const next = String(Math.round(dispScore));
+    if (elScore.textContent !== next) {
+      elScore.textContent = next;
+      if (!reduceMotion) {
+        elScore.classList.remove("pop");
+        void elScore.offsetWidth;
+        elScore.classList.add("pop");
+      }
+    }
+  }
+  if (elHigh) elHigh.textContent = String(Math.round(dispHigh));
+}
 
 function loadSessionStats() {
   try {
@@ -277,6 +357,9 @@ function spawnFood() {
   state.food = free.length
     ? free[randInt(free.length)]
     : state.snake[state.snake.length - 1];
+  // Cosmetic only — score/obs still treat every fruit as one apple
+  fruitKind = Math.random() < 0.08 ? "golden" : FRUIT_KINDS[randInt(FRUIT_KINDS.length)];
+  fruitPop = reduceMotion ? 0 : 1;
 }
 
 function cloneSnake(s) {
@@ -287,8 +370,9 @@ function hideOverlay() {
   elOverlay.classList.add("hidden");
 }
 
-function showOverlay(msg) {
+function showOverlay(msg, sub = "") {
   elOverlayMsg.textContent = msg;
+  if (elOverlaySub) elOverlaySub.textContent = sub;
   elOverlay.classList.remove("hidden");
 }
 
@@ -308,17 +392,21 @@ function resetGame() {
   phase = 0;
   eatBurst = 0;
   eatAt = null;
+  deathFade = 0;
+  trail = [];
+  eatBits = [];
+  fruitPop = 0;
   prefetchPromise = null;
   prefetchDone = undefined;
   prefetchGen += 1;
   tipFlight = null;
   dirQueue = [];
   paused = false;
-  btnPause.textContent = "Pause";
+  btnPause.textContent = "⏸ Pause";
   hideOverlay();
   canvas.classList.remove("shake");
-  elScore.textContent = "0";
-  elSteps.textContent = "0";
+  dispScore = 0;
+  if (elSteps) elSteps.textContent = "0";
   spawnFood();
   setProbs([0.25, 0.25, 0.25, 0.25], -1);
 }
@@ -410,6 +498,7 @@ function vectorObs() {
 
 function flushProbsUi(probs, chosen, mutedFlag) {
   if (elProbs) elProbs.classList.toggle("muted", mutedFlag);
+  document.querySelectorAll(".top-move").forEach((n) => n.remove());
   for (let i = 0; i < 4; i++) {
     const name = ACT_NAMES[i];
     const pct = mutedFlag ? 0 : Math.round(probs[i] * 100);
@@ -419,6 +508,15 @@ function flushProbsUi(probs, chosen, mutedFlag) {
     if (bar) bar.style.width = mutedFlag ? "0%" : `${Math.max(2, pct)}%`;
     if (lab) lab.textContent = mutedFlag ? "—" : `${pct}%`;
     if (row) row.classList.toggle("active", !mutedFlag && i === chosen);
+  }
+  if (!mutedFlag && chosen >= 0) {
+    const row = document.querySelector(`.prob-row[data-act="${ACT_NAMES[chosen]}"]`);
+    if (row) {
+      const badge = document.createElement("span");
+      badge.className = "top-move";
+      badge.textContent = "Top move";
+      row.appendChild(badge);
+    }
   }
 }
 
@@ -453,7 +551,7 @@ function bumpHighScore() {
   if (state.score <= highScore) return false;
   highScore = state.score;
   localStorage.setItem(HS_KEY, String(highScore));
-  elHigh.textContent = String(highScore);
+  unlockSkins();
   return true;
 }
 
@@ -485,13 +583,16 @@ function endGame(reason) {
   state.alive = false;
   state.endReason = reason;
   playing = false;
-  elStatus.textContent = reason;
+  deathFade = reduceMotion ? 0 : 1;
+  setStatus("dead", reason === "won" ? "Cleared" : "Dead");
   const isNewHs = bumpHighScore();
   recordSessionEnd(reason);
-  shakeUntil = performance.now() + 380;
-  canvas.classList.remove("shake");
-  void canvas.offsetWidth;
-  canvas.classList.add("shake");
+  if (!reduceMotion) {
+    shakeUntil = performance.now() + 380;
+    canvas.classList.remove("shake");
+    void canvas.offsetWidth;
+    canvas.classList.add("shake");
+  }
   const label =
     reason === "won"
       ? "Board cleared!"
@@ -502,7 +603,7 @@ function endGame(reason) {
           : reason === "body"
             ? "Hit body"
             : "Game over";
-  showOverlay(`${label} · ${state.score} apples`);
+  showOverlay(label, `${state.score} apples · Play again`);
   if (reason === "won") beep(660, 0.1, "triangle", 0.05);
   else if (reason === "time up") beep(220, 0.12, "sine", 0.035);
   else beep(140, 0.14, "sawtooth", 0.03);
@@ -543,6 +644,7 @@ function logicStep(action) {
     eatBurst = 1;
     eatAt = [head[0], head[1]];
     beep(480 + Math.min(8, state.score) * 12, 0.05, "sine", 0.035);
+    spawnEatBits(head[1], head[0], fruitKind === "golden");
     if (isNewHs) {
       spawnConfetti();
       beep(620, 0.08, "triangle", 0.04);
@@ -712,27 +814,80 @@ function snakeDrawPoints(t) {
   return pts;
 }
 
+function spawnEatBits(fx, fy, golden) {
+  if (reduceMotion) return;
+  const c = cell();
+  const cx = fx * c + c / 2;
+  const cy = fy * c + c / 2;
+  const n = golden ? 18 : 10;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 1.2 + Math.random() * 2.4;
+    eatBits.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 1,
+      golden,
+    });
+  }
+}
+
+function drawEatBits() {
+  const next = [];
+  for (const p of eatBits) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= reduceMotion ? 1 : 0.045;
+    if (p.life <= 0) continue;
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.golden ? "#f0d56a" : "#e45d5d";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    next.push(p);
+  }
+  ctx.globalAlpha = 1;
+  eatBits = next;
+}
+
 function drawApple(fx, fy, pulse) {
   const c = cell();
   const cx = fx * c + c / 2;
   const cy = fy * c + c / 2;
-  const r = (c * 0.32) * (1 + 0.08 * Math.sin(pulse));
+  const pop = fruitPop > 0 ? 0.15 * fruitPop : 0;
+  const wobble = reduceMotion ? 0 : Math.sin(pulse) * 0.08;
+  const r = c * (0.3 + pop) * (1 + wobble * 0.5);
+  const colors = {
+    apple: "#e45d5d",
+    cherry: "#d63b5c",
+    orange: "#e89a3a",
+    berry: "#7b5cff",
+    golden: "#f0d56a",
+  };
+  if (fruitKind === "golden" && !reduceMotion) {
+    ctx.beginPath();
+    ctx.fillStyle = "rgba(240, 213, 106, 0.22)";
+    ctx.arc(cx, cy, r * 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.beginPath();
-  ctx.fillStyle = "#e45d5d";
+  ctx.fillStyle = colors[fruitKind] || colors.apple;
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
-  // leaf
   ctx.beginPath();
   ctx.fillStyle = "#3dbe8c";
-  ctx.ellipse(cx + r * 0.25, cy - r * 0.85, r * 0.35, r * 0.2, -0.5, 0, Math.PI * 2);
+  const leafA = reduceMotion ? -0.5 : -0.5 + Math.sin(pulse * 0.7) * 0.25;
+  ctx.ellipse(cx + r * 0.25, cy - r * 0.85, r * 0.35, r * 0.2, leafA, 0, Math.PI * 2);
   ctx.fill();
-  // stem
   ctx.strokeStyle = "#6b4a2e";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cx, cy - r * 0.55);
   ctx.lineTo(cx + r * 0.15, cy - r * 1.05);
   ctx.stroke();
+  if (fruitPop > 0) fruitPop = Math.max(0, fruitPop - 0.08);
 }
 
 function drawSnake(t, now) {
@@ -740,7 +895,6 @@ function drawSnake(t, now) {
   if (!n) return;
   const c = cell();
   const gridPts = snakeDrawPoints(t);
-  // Deduplicate near-identical points (tail sits on first body cell at t=1)
   const pts = [];
   for (const p of gridPts) {
     const px = p.x * c + c / 2;
@@ -751,62 +905,94 @@ function drawSnake(t, now) {
   }
   if (pts.length < 1) return;
 
-  // Orthogonal path with quadratic fillets at turns (flows at high speed)
-  const drawPath = () => {
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    if (pts.length === 2) {
-      ctx.lineTo(pts[1].x, pts[1].y);
-      return;
-    }
-    for (let i = 1; i < pts.length - 1; i++) {
-      const a = pts[i - 1];
-      const b = pts[i];
-      const cpt = pts[i + 1];
-      const d1 = Math.hypot(b.x - a.x, b.y - a.y);
-      const d2 = Math.hypot(cpt.x - b.x, cpt.y - b.y);
-      const fillet = Math.min(c * 0.42, d1 * 0.5, d2 * 0.5);
-      const g1 = d1 > 1e-6 ? fillet / d1 : 0;
-      const g2 = d2 > 1e-6 ? fillet / d2 : 0;
-      const p1 = { x: b.x - (b.x - a.x) * g1, y: b.y - (b.y - a.y) * g1 };
-      const p2 = { x: b.x + (cpt.x - b.x) * g2, y: b.y + (cpt.y - b.y) * g2 };
-      ctx.lineTo(p1.x, p1.y);
-      ctx.quadraticCurveTo(b.x, b.y, p2.x, p2.y);
-    }
-    ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-  };
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "#246b4c";
-  ctx.lineWidth = c * 0.78;
-  drawPath();
-  ctx.stroke();
-  ctx.strokeStyle = "#3dbe8c";
-  ctx.lineWidth = c * 0.52;
-  drawPath();
-  ctx.stroke();
+  const fade = state.alive ? 1 : Math.max(0, deathFade);
+  if (!state.alive && deathFade > 0) {
+    deathFade = Math.max(0, deathFade - (reduceMotion ? 1 : 0.03));
+  }
 
-  // Head disc + eyes
   const head = pts[pts.length - 1];
+  if (state.alive && !reduceMotion) {
+    trail.push({ x: head.x, y: head.y, life: 1 });
+    if (trail.length > 14) trail.shift();
+  }
+  if (!reduceMotion) {
+    const tr = [];
+    for (const p of trail) {
+      p.life -= 0.06;
+      if (p.life <= 0) continue;
+      ctx.beginPath();
+      ctx.fillStyle = segColor(pts.length - 1, pts.length, 0.15 * p.life * fade);
+      ctx.arc(p.x, p.y, c * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      tr.push(p);
+    }
+    trail = tr;
+  }
+
+  // Segment discs with tail fade (reads clearer than a single flat stroke)
+  for (let i = 0; i < pts.length; i++) {
+    const along = i / Math.max(1, pts.length - 1);
+    const rad = c * (0.28 + along * 0.14);
+    const alpha = fade * (0.55 + along * 0.45);
+    if (!state.alive) {
+      // segment-by-segment dissolve from tail
+      const thresh = 1 - deathFade;
+      if (along < thresh - 0.08) continue;
+    }
+    ctx.beginPath();
+    ctx.fillStyle = segColor(i, pts.length, alpha);
+    ctx.arc(pts[i].x, pts[i].y, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Soft head glow
+  if (fade > 0.2 && !reduceMotion) {
+    ctx.beginPath();
+    ctx.fillStyle = segColor(pts.length - 1, pts.length, 0.22 * fade);
+    ctx.arc(head.x, head.y, c * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.beginPath();
-  ctx.fillStyle = "#4ad29a";
+  ctx.fillStyle = segColor(pts.length - 1, pts.length, fade);
   ctx.arc(head.x, head.y, c * 0.4, 0, Math.PI * 2);
   ctx.fill();
+
   const [dy, dx] = DIRS[state.direction];
   const ex = head.x + dx * c * 0.12;
   const ey = head.y + dy * c * 0.12;
   const ox = -dy * c * 0.14;
   const oy = dx * c * 0.14;
-  ctx.fillStyle = "#0f1419";
-  ctx.beginPath();
-  ctx.arc(ex + ox, ey + oy, c * 0.07, 0, Math.PI * 2);
-  ctx.arc(ex - ox, ey - oy, c * 0.07, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath();
-  ctx.arc(ex + ox + dx * 1.5, ey + oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
-  ctx.arc(ex - ox + dx * 1.5, ey - oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
-  ctx.fill();
+
+  if (headStyle === "shades") {
+    ctx.fillStyle = `rgba(15,20,25,${0.9 * fade})`;
+    ctx.fillRect(ex - c * 0.2, ey - c * 0.08, c * 0.4, c * 0.12);
+  } else if (headStyle === "hat") {
+    ctx.fillStyle = `rgba(40,30,20,${fade})`;
+    ctx.fillRect(head.x - c * 0.22, head.y - c * 0.48, c * 0.44, c * 0.12);
+    ctx.fillRect(head.x - c * 0.14, head.y - c * 0.62, c * 0.28, c * 0.16);
+  } else {
+    ctx.fillStyle = `rgba(15,20,25,${fade})`;
+    ctx.beginPath();
+    ctx.arc(ex + ox, ey + oy, c * 0.07, 0, Math.PI * 2);
+    ctx.arc(ex - ox, ey - oy, c * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(255,255,255,${fade})`;
+    ctx.beginPath();
+    ctx.arc(ex + ox + dx * 1.5, ey + oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
+    ctx.arc(ex - ox + dx * 1.5, ey - oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Occasional tongue flick
+  tongueT += 0.02;
+  if (state.alive && fade > 0.5 && Math.sin(tongueT) > 0.92) {
+    ctx.strokeStyle = `rgba(230,80,90,${fade})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(head.x + dx * c * 0.35, head.y + dy * c * 0.35);
+    ctx.lineTo(head.x + dx * c * 0.55, head.y + dy * c * 0.55);
+    ctx.stroke();
+  }
 
   if (eatBurst > 0 && eatAt) {
     const [eby, ebx] = eatAt;
@@ -823,27 +1009,29 @@ function drawSnake(t, now) {
 
 function draw(now) {
   const c = cell();
-  ctx.fillStyle = themeColor("--board", "#121820");
+  const board = themeColor("--board", "#121820");
+  ctx.fillStyle = board;
   ctx.fillRect(0, 0, LOGICAL, LOGICAL);
 
-  // subtle grid
-  ctx.strokeStyle = "rgba(28, 38, 48, 0.9)";
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= GRID; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * c, 0);
-    ctx.lineTo(i * c, LOGICAL);
-    ctx.moveTo(0, i * c);
-    ctx.lineTo(LOGICAL, i * c);
-    ctx.stroke();
+  // Subtle checkerboard
+  const a = themeColor("--line", "#2a3542");
+  for (let y = 0; y < GRID; y++) {
+    for (let x = 0; x < GRID; x++) {
+      if ((x + y) % 2 === 0) continue;
+      ctx.fillStyle = a;
+      ctx.globalAlpha = 0.22;
+      ctx.fillRect(x * c, y * c, c, c);
+    }
   }
+  ctx.globalAlpha = 1;
 
-  // Hold at end of slide while an agent step is awaiting ONNX
   const t = tickBusy ? 1 : Math.min(1, Math.max(0, phase));
   const pulse = now / 220;
   drawApple(state.food[1], state.food[0], pulse);
   drawSnake(t, now);
+  drawEatBits();
   drawConfetti();
+  animateCounters();
 
   if (now < shakeUntil) {
     ctx.fillStyle = "rgba(228, 93, 93, 0.08)";
@@ -885,7 +1073,7 @@ function agentStep() {
     })
     .catch((err) => {
       console.error(err);
-      elStatus.textContent = "error";
+      setStatus("dead", "Error");
       mode = "idle";
       playing = false;
     })
@@ -903,17 +1091,18 @@ function frame(ts) {
   if (countdownEnds && mode !== "idle" && state.alive) {
     if (ts < countdownEnds) {
       const left = Math.max(1, Math.ceil((countdownEnds - ts) / 1000));
-      showOverlay(`Get ready… ${left}`);
+      showOverlay(String(left), "Get ready");
       btnAgain.classList.add("hidden");
       playing = false;
+      setStatus(mode === "agent" ? "agent" : "human", "Ready");
     } else {
       countdownEnds = 0;
       playing = true;
       hideOverlay();
       btnAgain.classList.remove("hidden");
-      elStatus.textContent = mode;
       phase = 0;
       dirQueue = [];
+      setStatus(mode === "agent" ? "agent" : "human", mode === "agent" ? "LIVE · Agent" : "LIVE · You");
       if (mode === "agent") kickPrefetch();
     }
   }
@@ -961,18 +1150,18 @@ function setMode(next, statusText) {
   sessionMode = next;
   paused = false;
   playing = false;
-  countdownEnds = performance.now() + 1500;
+  countdownEnds = performance.now() + 3000;
   ensureAudio();
   beep(320, 0.04, "sine", 0.025);
-  btnPause.textContent = "Pause";
+  btnPause.textContent = "⏸ Pause";
   resetGame();
   if (elProbsTitle) {
     elProbsTitle.textContent =
       next === "human" ? "Agent would play" : "Agent action probs";
   }
   setProbs([0, 0, 0, 0], -1, { muted: true });
-  elStatus.textContent = "get ready";
-  showOverlay("Get ready… 2");
+  setStatus(next === "agent" ? "agent" : "human", "Ready");
+  showOverlay("3", "Get ready");
   btnAgain.classList.add("hidden");
   startLoop();
   void refreshAgentTip();
@@ -983,8 +1172,9 @@ btnHuman.addEventListener("click", () => setMode("human", "human"));
 btnPause.addEventListener("click", () => {
   if (mode === "idle" || !state.alive || countdownEnds) return;
   paused = !paused;
-  btnPause.textContent = paused ? "Resume" : "Pause";
-  elStatus.textContent = paused ? "paused" : mode;
+  btnPause.textContent = paused ? "▶ Resume" : "⏸ Pause";
+  if (paused) setStatus("paused", "Paused");
+  else setStatus(mode === "agent" ? "agent" : "human", mode === "agent" ? "LIVE · Agent" : "LIVE · You");
 });
 btnReset.addEventListener("click", () => {
   const keep = mode === "idle" ? "agent" : mode;
@@ -1064,6 +1254,22 @@ window.addEventListener("resize", setupHiDPI);
 if (elTheme) {
   elTheme.addEventListener("change", () => applyTheme(elTheme.value));
 }
+if (elSkin) {
+  elSkin.addEventListener("change", () => {
+    if (elSkin.value === "rainbow" && elOptRainbow?.disabled) {
+      elSkin.value = skinId;
+      return;
+    }
+    skinId = elSkin.value;
+    localStorage.setItem(SKIN_KEY, skinId);
+  });
+}
+if (elHeadStyle) {
+  elHeadStyle.addEventListener("change", () => {
+    headStyle = elHeadStyle.value;
+    localStorage.setItem(HEAD_KEY, headStyle);
+  });
+}
 if (btnMute) {
   btnMute.addEventListener("click", () => {
     muted = !muted;
@@ -1099,7 +1305,10 @@ async function boot() {
   syncMuteBtn();
   renderSessionStats();
   setupHiDPI();
-  elStatus.textContent = "loading model…";
+  setStatus("idle", "Loading");
+  unlockSkins();
+  if (elSkin && SKIN_META[skinId]) elSkin.value = skinId;
+  if (elHeadStyle) elHeadStyle.value = headStyle;
   startLoop();
   resetGame();
   draw(performance.now());
@@ -1107,12 +1316,12 @@ async function boot() {
     session = await ort.InferenceSession.create("./models/snake_ppo.onnx", {
       executionProviders: ["wasm"],
     });
-    elStatus.textContent = "ready — press Watch agent";
+    setStatus("idle", "Ready");
     btnAgent.disabled = false;
     btnHuman.disabled = false;
   } catch (err) {
     console.error(err);
-    elStatus.textContent = "model missing — run export";
+    setStatus("dead", "Model missing");
     btnAgent.disabled = true;
   }
 }

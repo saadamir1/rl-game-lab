@@ -4,6 +4,14 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Final cosmetic pass (UI chapter close)
+
+- Board↔panel stretch align; simpler offline card (y ticks, less prose)
+- Tail fade, head glow, trail, eat particles, fruit kinds + rare golden (cosmetic)
+- Death fade, 3-2-1 ready, status badge, button icons, Top move, counters
+- Skins + head styles (rainbow unlock @20); reduce-motion respected
+- Footer: GitHub · Star · Built by Saad — **logic/ONNX unchanged**
+
 ## 2026-11-29 — Demo insights + fun chrome (professional)
 
 - Tight board card (no stretch empty chrome)
