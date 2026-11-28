@@ -45,11 +45,15 @@ let mode = "idle"; // idle | agent | human
 let paused = false;
 let playing = false; // false during ready countdown
 let countdownEnds = 0;
-let humanAction = null;
+/** Human turn queue (max 2) — industry input buffer; reject vs last queued. */
+let dirQueue = [];
 let rafId = 0;
 let lastTs = 0;
-let tickAcc = 0;
-let animT = 1; // 0..1 within current logic tick
+/**
+ * Fixed-step phase in [0, 1): progress of the current cell slide.
+ * On step: keep remainder (phase -= 1) so speed stays constant — no hitch/jerk.
+ */
+let phase = 0;
 let tickBusy = false;
 let shakeUntil = 0;
 let eatBurst = 0;
@@ -58,9 +62,6 @@ let highScore = Number(localStorage.getItem(HS_KEY) || 0);
 let lastProbs = [0.25, 0.25, 0.25, 0.25];
 /** Prefetched ONNX result so agent ticks never stall the RAF loop. */
 let prefetch = null; // null | Promise<{action,probs}|null>
-let grewLastTick = false;
-/** >1 finishes the current slide faster after a turn key (no teleport). */
-let moveBoost = 1;
 
 const state = {
   snake: [],
@@ -79,15 +80,18 @@ function cell() {
   return LOGICAL / GRID;
 }
 
-/** Constant-speed ease — ease-in-out made eats feel sticky at the end of a tick. */
-function moveEase(t) {
-  return t;
-}
-
 function tickMs() {
-  // speed 1..10 → ~280ms .. ~55ms
+  // speed 1..10 → ~280ms .. ~55ms — constant; never change mid-slide
   const s = Number(elSpeed.value) || 5;
   return 300 - (s - 1) * 27;
+}
+
+function lastQueuedDir() {
+  return dirQueue.length ? dirQueue[dirQueue.length - 1] : state.direction;
+}
+
+function consumeHumanDir() {
+  return dirQueue.length ? dirQueue.shift() : state.direction;
 }
 
 function setupHiDPI() {
@@ -142,14 +146,11 @@ function resetGame() {
   state.score = 0;
   state.alive = true;
   state.endReason = "";
-  animT = 1;
-  tickAcc = 0;
+  phase = 0;
   eatBurst = 0;
   eatAt = null;
-  grewLastTick = false;
-  moveBoost = 1;
   prefetch = null;
-  humanAction = null;
+  dirQueue = [];
   paused = false;
   btnPause.textContent = "Pause";
   hideOverlay();
@@ -299,7 +300,6 @@ function logicStep(action) {
   const [dy, dx] = DIRS[state.direction];
   const head = [hy + dy, hx + dx];
   state.steps += 1;
-  animT = 0;
 
   if (isCollision(head)) {
     endGame("dead");
@@ -307,11 +307,7 @@ function logicStep(action) {
   }
 
   state.snake.push(head);
-  let grew = false;
-  grewLastTick = false;
   if (head[0] === state.food[0] && head[1] === state.food[1]) {
-    grew = true;
-    grewLastTick = true;
     state.score += 1;
     elScore.textContent = String(state.score);
     bumpHighScore();
@@ -328,11 +324,6 @@ function logicStep(action) {
 
   if (state.alive && state.steps >= MAX_STEPS) {
     endGame("time up");
-  }
-
-  // Align prev length for lerp (grew: prev shorter by one at head only)
-  if (grew && state.prevSnake.length === state.snake.length - 1) {
-    // head appears; keep prev as-is — draw handles length mismatch
   }
 
   elSteps.textContent = String(state.steps);
@@ -555,7 +546,8 @@ function draw(now) {
     ctx.stroke();
   }
 
-  const t = moveEase(Math.min(1, animT));
+  // Hold at end of slide while an agent step is awaiting ONNX
+  const t = tickBusy ? 1 : Math.min(1, Math.max(0, phase));
   const pulse = now / 220;
   drawApple(state.food[1], state.food[0], pulse);
   drawSnake(t, now);
@@ -567,25 +559,24 @@ function draw(now) {
   }
 }
 
-async function maybeLogicTick() {
-  if (!state.alive || paused || !playing || mode === "idle" || tickBusy) return;
+function humanStep() {
+  if (elProbsTitle) elProbsTitle.textContent = "Agent would play";
+  tipProbsAsync();
+  logicStep(consumeHumanDir());
+}
+
+async function agentStep() {
+  if (tickBusy || !session) return;
   tickBusy = true;
   try {
-    let action;
-    if (mode === "agent") {
-      if (!session) return;
-      if (elProbsTitle) elProbsTitle.textContent = "Agent action probs";
-      action = await takeAgentAction();
-    } else {
-      action = humanAction == null ? state.direction : humanAction;
-      humanAction = null;
-      if (elProbsTitle) elProbsTitle.textContent = "Agent would play";
-      // Don't block the move on ONNX — tip bars update in the background
-      tipProbsAsync();
-    }
+    if (elProbsTitle) elProbsTitle.textContent = "Agent action probs";
+    const action = await takeAgentAction();
+    if (!state.alive || mode !== "agent") return;
     logicStep(action);
-    // Prefetch next agent decision during the upcoming move animation
-    if (mode === "agent" && state.alive) kickPrefetch();
+    // Consume the step that triggered us; keep sub-frame remainder
+    if (phase >= 1) phase -= 1;
+    else phase = 0;
+    if (state.alive) kickPrefetch();
   } catch (err) {
     console.error(err);
     elStatus.textContent = "error";
@@ -602,7 +593,6 @@ function frame(ts) {
   const dt = Math.min(50, ts - lastTs);
   lastTs = ts;
 
-  // Ready countdown (3s) before ticks start
   if (countdownEnds && mode !== "idle" && state.alive) {
     if (ts < countdownEnds) {
       const left = Math.max(1, Math.ceil((countdownEnds - ts) / 1000));
@@ -615,23 +605,27 @@ function frame(ts) {
       hideOverlay();
       btnAgain.classList.remove("hidden");
       elStatus.textContent = mode;
-      tickAcc = 0;
-      animT = 1;
-      grewLastTick = false;
+      phase = 0;
+      dirQueue = [];
       if (mode === "agent") kickPrefetch();
     }
   }
 
-  if (state.alive && playing && !paused && mode !== "idle") {
-    tickAcc += dt;
-    // Grow: slightly faster. Turn key: soft boost (never snap animT → 1).
-    let period = grewLastTick ? tickMs() * 0.72 : tickMs();
-    period /= Math.max(1, moveBoost);
-    animT = Math.min(1, animT + dt / period);
-    if (tickAcc >= period && animT >= 0.98 && !tickBusy) {
-      tickAcc = 0;
-      moveBoost = 1;
-      maybeLogicTick();
+  // Fixed timestep + remainder keep (industry). Constant cell speed. No boost/snap.
+  if (state.alive && playing && !paused && mode !== "idle" && !tickBusy) {
+    const period = tickMs();
+    phase += dt / period;
+    while (phase >= 1 && state.alive && playing && !paused && !tickBusy) {
+      if (mode === "human") {
+        phase -= 1;
+        humanStep();
+      } else if (mode === "agent") {
+        // Hold visual at end of slide (t=1) until ONNX returns; then phase -= 1
+        void agentStep();
+        break;
+      } else {
+        break;
+      }
     }
   }
 
@@ -692,19 +686,21 @@ btnAgain.addEventListener("click", () => {
 });
 
 /**
- * Queue a human turn for the next logic tick.
- * Soft-boosts the rest of the current slide (2.2×) — no snap/jerk.
- * 180° reverse ignored (classic Snake).
+ * Buffer a turn (max 2). Compare reverse vs last queued dir — not only
+ * current facing — so quick up-then-left works (Aurelia / browser-Snake pattern).
+ * Never changes speed or snaps the slide.
  */
 function queueHumanAction(act) {
-  if (act === OPP[state.direction]) return;
-  humanAction = act;
   if (mode === "idle") {
     setMode("human", "human");
-    return;
+    // fall through after mode starts (countdown); queue for after ready
   }
-  if (mode !== "human" || !playing || paused || !state.alive) return;
-  if (act !== state.direction) moveBoost = Math.max(moveBoost, 2.2);
+  if (mode !== "human" && mode !== "idle") return;
+  const last = lastQueuedDir();
+  if (act === OPP[last]) return;
+  if (act === last) return;
+  if (dirQueue.length >= 2) return;
+  dirQueue.push(act);
 }
 
 window.addEventListener("keydown", (e) => {

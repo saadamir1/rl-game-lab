@@ -4,9 +4,11 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
-## 2026-11-29 — Human turn responsiveness
+## 2026-11-29 — Pro movement loop (no jerk)
 
-- Turn key soft-boosts current slide (~2.2×) — no snap-to-end jerk; still applies next tick
+- Fixed-timestep `phase` with remainder keep; constant cell speed (no turn boost / snap)
+- Human turn queue max 2 (reject vs last queued); input never changes slide speed
+- Human steps sync; agent holds t=1 only while ONNX awaits
 
 ## 2026-11-29 — Eat hitch + favicon
 
