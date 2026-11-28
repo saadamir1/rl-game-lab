@@ -25,7 +25,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 
 ## In progress / next
 
-19. **Next (when asked)** — Public API host, or more Phase 6 picks (self-play / imitation / adaptive difficulty).
+19. **2026-11-28** — **Anti-trap study done:** freespace obs wins (+2.8 apples, body deaths 93%→79%). Dropped bodydist / mask / trap-penalty / high-γ. Personalities real on behavior (safe timeouts vs aggressive self-collide).
+20. **Next** — Smooth Pages demo UI, short write-up, then park this repo. Optional: GitHub Release for zips; separate NLP/RAG later.
 
 ## Guides from user (keep)
 

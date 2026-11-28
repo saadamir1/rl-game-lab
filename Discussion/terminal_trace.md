@@ -2,6 +2,16 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-11-28 — Anti-trap study resume + finish
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\pip.exe install "sb3-contrib>=2.3.0,<3.0.0"   # MaskablePPO
+.\.venv\Scripts\python.exe scripts\compare_personality_behavior.py
+.\.venv\Scripts\python.exe scripts\anti_trap_study.py --timesteps 200000 --seeds 7 42 123
+# reuses finished zips; freespace winner 22.72±0.59 vs baseline 19.88±2.82
+```
+
 ## 2026-11-28 — Phase 6 train + heatmap + push
 
 ```powershell

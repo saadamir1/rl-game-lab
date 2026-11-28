@@ -96,3 +96,18 @@ models:
     sb3_path: models/ppo_snake_hunter/agent_best.zip
     tags: [snake, ppo, personality, hunter]
     default: false
+
+  - id: antitrap_freespace
+    name: Anti-trap freespace PPO (200k study winner)
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector_fs
+    total_timesteps: 200_000
+    mean_score_heldout: 22.72
+    multi_seed_stdev: 0.59
+    seeds: [7, 42, 123]
+    sb3_path: models/antitrap_freespace_s42/agent_best.zip
+    tags: [snake, ppo, antitrap, freespace]
+    default: false

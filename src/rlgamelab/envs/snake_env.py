@@ -2,16 +2,15 @@
 Snake as a Gymnasium environment.
 
 Observation modes:
-  - vector (default): 12-dim features for MLP
+  - vector (default): 12-dim features for MLP (Pages / ONNX demo)
+  - vector_fs: vector + flood-fill free space per move + tail distance
+  - vector_body: vector + directional distance to nearest body
   - grid: (H, W, 3) channels body/head/food for CNN
 
 Reward modes:
   - sparse (default): +1 food, -1 death
-  - dense: sparse + small progress toward food
-  - survival: sparse + tiny alive bonus each step
-  - aggressive: big food, mild death (risk-seeking personality)
-  - safe: mild food, harsh death + alive bonus (cautious personality)
-  - hunter: strong progress shaping toward food (food-obsessed personality)
+  - dense / survival / aggressive / safe / hunter — see Phase 6
+  - anti_trap: sparse + penalty when a move shrinks reachable space below length
 """
 
 from __future__ import annotations
@@ -31,8 +30,21 @@ _DIRS: tuple[tuple[int, int], ...] = (
     (0, -1),
 )
 _OPPOSITE = {0: 2, 1: 3, 2: 0, 3: 1}
-_REWARD_MODES = ("sparse", "dense", "survival", "aggressive", "safe", "hunter")
-_OBS_MODES = ("vector", "grid")
+_REWARD_MODES = (
+    "sparse",
+    "dense",
+    "survival",
+    "aggressive",
+    "safe",
+    "hunter",
+    "anti_trap",
+)
+_OBS_MODES = ("vector", "vector_fs", "vector_body", "grid")
+_OBS_DIM = {
+    "vector": 12,
+    "vector_fs": 17,  # 12 + 4 free-space fractions + 1 tail distance
+    "vector_body": 16,  # 12 + 4 body distances
+}
 
 
 class SnakeEnv(gym.Env):
@@ -64,12 +76,14 @@ class SnakeEnv(gym.Env):
         self.obs_mode = obs_mode
 
         self.action_space = spaces.Discrete(4)
-        if obs_mode == "vector":
-            self.observation_space = spaces.Box(low=-1.0, high=1.0, shape=(12,), dtype=np.float32)
-        else:
-            # uint8 HxWxC — required by SB3 VecTransposeImage / CnnPolicy
+        if obs_mode == "grid":
             g = self.grid_size
             self.observation_space = spaces.Box(low=0, high=255, shape=(g, g, 3), dtype=np.uint8)
+        else:
+            dim = _OBS_DIM[obs_mode]
+            self.observation_space = spaces.Box(
+                low=-1.0, high=1.0, shape=(dim,), dtype=np.float32
+            )
 
         self._snake: deque[tuple[int, int]] = deque()
         self._direction: int = 1
@@ -109,6 +123,7 @@ class SnakeEnv(gym.Env):
 
         hy, hx = self._snake[-1]
         old_dist = self._manhattan((hy, hx), self._food)
+        free_before = self._reachable_from_head()
         dy, dx = _DIRS[self._direction]
         new_head = (hy + dy, hx + dx)
 
@@ -133,7 +148,7 @@ class SnakeEnv(gym.Env):
                     self._spawn_food()
             else:
                 self._snake.popleft()
-                reward += self._shaping_reward(old_dist, new_head)
+                reward += self._shaping_reward(old_dist, new_head, free_before)
 
             if not terminated and self._steps >= self.max_steps:
                 truncated = True
@@ -151,6 +166,25 @@ class SnakeEnv(gym.Env):
         if self.render_mode == "human":
             self._render_human()
         return obs, float(reward), terminated, truncated, info
+
+    def action_masks(self) -> NDArray[np.bool_]:
+        """True = legal (not instant wall/body death). Used by MaskablePPO."""
+        hy, hx = self._snake[-1]
+        body = set(self._snake)
+        masks = np.ones(4, dtype=np.bool_)
+        for i, (dy, dx) in enumerate(_DIRS):
+            ny, nx = hy + dy, hx + dx
+            if ny < 0 or ny >= self.grid_size or nx < 0 or nx >= self.grid_size:
+                masks[i] = False
+            elif (ny, nx) in body:
+                # Moving onto current tail is OK if we are not growing this step
+                # (tail vacates). Instant body hit otherwise.
+                if (ny, nx) != self._snake[0] or (ny, nx) == self._food:
+                    masks[i] = False
+        # Always leave at least one action (env still handles collisions)
+        if not masks.any():
+            masks[:] = True
+        return masks
 
     def render(self) -> str | NDArray[np.uint8] | None:
         if self.render_mode == "ansi" or self.render_mode is None:
@@ -199,25 +233,113 @@ class SnakeEnv(gym.Env):
             return -3.0
         return -1.0
 
-    def _shaping_reward(self, old_dist: int, new_head: tuple[int, int]) -> float:
+    def _shaping_reward(
+        self, old_dist: int, new_head: tuple[int, int], free_before: int
+    ) -> float:
         if self.reward_mode in ("dense", "hunter"):
             scale = 0.25 if self.reward_mode == "hunter" else 0.1
             new_dist = self._manhattan(new_head, self._food)
             return scale * (old_dist - new_dist)
         if self.reward_mode in ("survival", "safe"):
             return 0.01 if self.reward_mode == "safe" else 0.001
+        if self.reward_mode == "anti_trap":
+            free_after = self._reachable_from_head()
+            length = len(self._snake)
+            # Penalize moves that leave less free space than the snake needs
+            if free_after < length:
+                return -0.05
+            if free_after < free_before and free_after < length + 2:
+                return -0.02
+            return 0.0
         return 0.0
 
     @staticmethod
     def _manhattan(a: tuple[int, int], b: tuple[int, int]) -> int:
         return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
+    def _in_bounds(self, y: int, x: int) -> bool:
+        return 0 <= y < self.grid_size and 0 <= x < self.grid_size
+
+    def _flood_count(
+        self, start: tuple[int, int], blocked: set[tuple[int, int]]
+    ) -> int:
+        if start in blocked or not self._in_bounds(*start):
+            return 0
+        seen = {start}
+        q: deque[tuple[int, int]] = deque([start])
+        while q:
+            y, x = q.popleft()
+            for dy, dx in _DIRS:
+                ny, nx = y + dy, x + dx
+                nxt = (ny, nx)
+                if not self._in_bounds(ny, nx) or nxt in blocked or nxt in seen:
+                    continue
+                seen.add(nxt)
+                q.append(nxt)
+        return len(seen)
+
+    def _reachable_from_head(self) -> int:
+        body = set(self._snake)
+        return self._flood_count(self._snake[-1], body - {self._snake[-1]})
+
+    def _free_space_per_action(self) -> NDArray[np.float32]:
+        """Reachable empty cells after taking each action (tail advances if not food)."""
+        hy, hx = self._snake[-1]
+        body = list(self._snake)
+        body_set = set(body)
+        cells = float(self.grid_size * self.grid_size) or 1.0
+        out = np.zeros(4, dtype=np.float32)
+        for i, (dy, dx) in enumerate(_DIRS):
+            ny, nx = hy + dy, hx + dx
+            nxt = (ny, nx)
+            if not self._in_bounds(ny, nx) or nxt in body_set:
+                out[i] = 0.0
+                continue
+            # Simulate: add head; drop tail unless eating
+            new_body = set(body)
+            new_body.add(nxt)
+            if nxt != self._food:
+                new_body.discard(body[0])
+            # Head cell is free for flood start
+            blocked = new_body - {nxt}
+            out[i] = self._flood_count(nxt, blocked) / cells
+        return out
+
+    def _tail_distance_frac(self) -> float:
+        g = float(self.grid_size - 1) or 1.0
+        return self._manhattan(self._snake[-1], self._snake[0]) / (2.0 * g)
+
+    def _body_distances(self) -> NDArray[np.float32]:
+        """Normalized steps to nearest body/wall in each cardinal direction."""
+        hy, hx = self._snake[-1]
+        body = set(self._snake)
+        g = float(self.grid_size) or 1.0
+        out = np.zeros(4, dtype=np.float32)
+        for i, (dy, dx) in enumerate(_DIRS):
+            dist = 0
+            y, x = hy, hx
+            while True:
+                y += dy
+                x += dx
+                dist += 1
+                if not self._in_bounds(y, x) or (y, x) in body:
+                    break
+            out[i] = dist / g
+        return out
+
     def _get_obs(self) -> NDArray[np.float32]:
         if self.obs_mode == "grid":
             return self._grid_obs()
-        return self._vector_obs()
+        base = self._base_vector_obs()
+        if self.obs_mode == "vector_fs":
+            return np.concatenate(
+                [base, self._free_space_per_action(), np.array([self._tail_distance_frac()], dtype=np.float32)]
+            ).astype(np.float32)
+        if self.obs_mode == "vector_body":
+            return np.concatenate([base, self._body_distances()]).astype(np.float32)
+        return base
 
-    def _vector_obs(self) -> NDArray[np.float32]:
+    def _base_vector_obs(self) -> NDArray[np.float32]:
         hy, hx = self._snake[-1]
         body = set(self._snake)
         danger = np.zeros(4, dtype=np.float32)
@@ -254,6 +376,10 @@ class SnakeEnv(gym.Env):
         return img
 
     def _info(self) -> dict[str, Any]:
+        hy, hx = self._snake[-1]
+        body = list(self._snake)[:-1]
+        min_body = min((self._manhattan((hy, hx), b) for b in body), default=0)
+        min_wall = min(hy, hx, self.grid_size - 1 - hy, self.grid_size - 1 - hx)
         return {
             "score": self._score,
             "length": len(self._snake),
@@ -263,6 +389,9 @@ class SnakeEnv(gym.Env):
             "direction": self._direction,
             "reward_mode": self.reward_mode,
             "obs_mode": self.obs_mode,
+            "min_body_dist": min_body,
+            "min_wall_dist": min_wall,
+            "free_space": self._reachable_from_head(),
         }
 
     def _grid_str(self) -> str:

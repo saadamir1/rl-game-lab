@@ -46,6 +46,7 @@ No install. Watch the trained PPO or play yourself (arrows / WASD).
 | 4 RL depth | Done — [phase4 report](docs/phase4/REPORT.md) |
 | 5 Product | **Done** — [Pages demo](https://saadamir1.github.io/rl-game-lab/) · API · dashboard · model zoo · [leaderboard](docs/phase5/leaderboard.md) |
 | 6 Creative extras | **Done** — personalities · explain API · death heatmap · [phase6 notes](docs/phase6/README.md) |
+| Anti-trap depth | **Done** — freespace obs wins ([study](docs/phase6/anti_trap_study.md): 22.7 vs 19.9 apples @ 200k) |
 
 ## Setup
 
@@ -106,6 +107,18 @@ python -m rlgamelab.evaluation.death_heatmap --episodes 100
 | aggressive | 4.88 |
 
 Death heatmap (long PPO, 100 eps): mostly **body** collisions (78) vs wall (18). Asset: `assets/death_heatmap.png`. Notes: [`docs/phase6/README.md`](docs/phase6/README.md).
+
+### Anti-trap (what worked)
+
+Self-collisions were ~78–93% of deaths. Controlled A/B (200k × 3 seeds): only **flood-fill free-space observation** helped.
+
+| Change | Mean apples | Keep? |
+|--------|-------------|-------|
+| matched baseline | 19.88 ± 2.82 | — |
+| free-space + tail dist | **22.72 ± 0.59** | yes |
+| body distances / MaskablePPO / trap penalty / high γ | ≤20.2 | no |
+
+Details: [`docs/phase6/anti_trap_study.md`](docs/phase6/anti_trap_study.md). Train: `configs/ppo_snake_freespace.yaml`.
 
 ### Leaderboard (held-out seed 50k, n=30)
 

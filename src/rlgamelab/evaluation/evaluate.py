@@ -26,7 +26,14 @@ logger = logging.getLogger(__name__)
 
 def _load_sb3(path: Path):
     last_err: Exception | None = None
-    for cls in (PPO, DQN, A2C):
+    loaders: list[Any] = [PPO, DQN, A2C]
+    try:
+        from sb3_contrib import MaskablePPO
+
+        loaders.insert(0, MaskablePPO)
+    except ImportError:
+        pass
+    for cls in loaders:
         try:
             return cls.load(str(path))
         except Exception as exc:  # noqa: BLE001

@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "label": "aggressive",
+      "backend": "PPO",
+      "obs_mode": "vector",
+      "reward_mode": "sparse",
+      "episodes": 50,
+      "mean_score": 6.6,
+      "max_score": 18.0,
+      "mean_steps": 81.44,
+      "mean_wall_proximity": 1.7015900788326688,
+      "mean_body_proximity": 1.0,
+      "mean_free_space": 94.05287733890441,
+      "death_body_pct": 80.0,
+      "death_wall_pct": 14.0,
+      "death_timeout_pct": 6.0,
+      "deaths": {
+        "body": 40,
+        "wall": 7,
+        "timeout": 3
+      }
+    },
+    {
+      "label": "safe",
+      "backend": "PPO",
+      "obs_mode": "vector",
+      "reward_mode": "sparse",
+      "episodes": 50,
+      "mean_score": 5.32,
+      "max_score": 15.0,
+      "mean_steps": 290.84,
+      "mean_wall_proximity": 1.792746411050507,
+      "mean_body_proximity": 1.0,
+      "mean_free_space": 95.79285322048842,
+      "death_body_pct": 2.0,
+      "death_wall_pct": 10.0,
+      "death_timeout_pct": 88.0,
+      "deaths": {
+        "body": 1,
+        "wall": 5,
+        "timeout": 44
+      }
+    },
+    {
+      "label": "hunter",
+      "backend": "PPO",
+      "obs_mode": "vector",
+      "reward_mode": "sparse",
+      "episodes": 50,
+      "mean_score": 9.46,
+      "max_score": 19.0,
+      "mean_steps": 66.74,
+      "mean_wall_proximity": 1.8539936377063362,
+      "mean_body_proximity": 1.0,
+      "mean_free_space": 92.57541016968528,
+      "death_body_pct": 96.0,
+      "death_wall_pct": 4.0,
+      "death_timeout_pct": 0.0,
+      "deaths": {
+        "body": 48,
+        "wall": 2,
+        "timeout": 0
+      }
+    },
+    {
+      "label": "long_ppo",
+      "backend": "PPO",
+      "obs_mode": "vector",
+      "reward_mode": "sparse",
+      "episodes": 50,
+      "mean_score": 21.7,
+      "max_score": 34.0,
+      "mean_steps": 167.7,
+      "mean_wall_proximity": 1.5108496326089331,
+      "mean_body_proximity": 1.0,
+      "mean_free_space": 81.34208675622763,
+      "death_body_pct": 76.0,
+      "death_wall_pct": 20.0,
+      "death_timeout_pct": 4.0,
+      "deaths": {
+        "body": 38,
+        "wall": 10,
+        "timeout": 2
+      }
+    }
+  ]
+}

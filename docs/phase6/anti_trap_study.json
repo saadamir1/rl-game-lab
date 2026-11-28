@@ -1,0 +1,862 @@
+{
+  "protocol": {
+    "timesteps": 200000,
+    "seeds": [
+      7,
+      42,
+      123
+    ],
+    "eval_episodes": 50,
+    "eval_seed": 50000,
+    "note": "Eval apples under sparse reward for fair compare"
+  },
+  "rows": [
+    {
+      "variant": "baseline",
+      "desc": "matched-budget PPO (vector sparse)",
+      "timesteps": 200000,
+      "seeds": [
+        7,
+        42,
+        123
+      ],
+      "mean_apples": 19.88,
+      "stdev_apples": 2.8219851168990946,
+      "mean_body_death_pct": 92.66666666666667,
+      "mean_steps": 155.58666666666667,
+      "seed_rows": [
+        {
+          "label": "baseline_s7",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 16.82,
+          "max_score": 35.0,
+          "mean_steps": 127.78,
+          "mean_wall_proximity": 1.7872799922499494,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 86.4435730944073,
+          "death_body_pct": 90.0,
+          "death_wall_pct": 10.0,
+          "death_timeout_pct": 0.0,
+          "deaths": {
+            "body": 45,
+            "wall": 5,
+            "timeout": 0
+          },
+          "train_reward_mode": "sparse",
+          "seed": 7,
+          "variant": "baseline"
+        },
+        {
+          "label": "baseline_s42",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 22.38,
+          "max_score": 35.0,
+          "mean_steps": 180.24,
+          "mean_wall_proximity": 1.5966792383013328,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 81.76727139938869,
+          "death_body_pct": 94.0,
+          "death_wall_pct": 4.0,
+          "death_timeout_pct": 2.0,
+          "deaths": {
+            "body": 47,
+            "wall": 2,
+            "timeout": 1
+          },
+          "train_reward_mode": "sparse",
+          "seed": 42,
+          "variant": "baseline"
+        },
+        {
+          "label": "baseline_s123",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 20.44,
+          "max_score": 30.0,
+          "mean_steps": 158.74,
+          "mean_wall_proximity": 1.6068054463745942,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 83.18058225749537,
+          "death_body_pct": 94.0,
+          "death_wall_pct": 6.0,
+          "death_timeout_pct": 0.0,
+          "deaths": {
+            "body": 47,
+            "wall": 3,
+            "timeout": 0
+          },
+          "train_reward_mode": "sparse",
+          "seed": 123,
+          "variant": "baseline"
+        }
+      ]
+    },
+    {
+      "variant": "freespace",
+      "desc": "obs vector_fs (flood fill + tail dist)",
+      "timesteps": 200000,
+      "seeds": [
+        7,
+        42,
+        123
+      ],
+      "mean_apples": 22.72,
+      "stdev_apples": 0.5861740355901127,
+      "mean_body_death_pct": 79.33333333333333,
+      "mean_steps": 188.15333333333334,
+      "seed_rows": [
+        {
+          "label": "freespace_s7",
+          "backend": "PPO",
+          "obs_mode": "vector_fs",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 23.38,
+          "max_score": 36.0,
+          "mean_steps": 193.7,
+          "mean_wall_proximity": 1.6644574246016062,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 80.8566097374489,
+          "death_body_pct": 76.0,
+          "death_wall_pct": 16.0,
+          "death_timeout_pct": 8.0,
+          "deaths": {
+            "body": 38,
+            "wall": 8,
+            "timeout": 4
+          },
+          "train_reward_mode": "sparse",
+          "seed": 7,
+          "variant": "freespace"
+        },
+        {
+          "label": "freespace_s42",
+          "backend": "PPO",
+          "obs_mode": "vector_fs",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 22.52,
+          "max_score": 34.0,
+          "mean_steps": 190.4,
+          "mean_wall_proximity": 1.695882339742696,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 81.64050912764152,
+          "death_body_pct": 78.0,
+          "death_wall_pct": 12.0,
+          "death_timeout_pct": 10.0,
+          "deaths": {
+            "body": 39,
+            "wall": 6,
+            "timeout": 5
+          },
+          "train_reward_mode": "sparse",
+          "seed": 42,
+          "variant": "freespace"
+        },
+        {
+          "label": "freespace_s123",
+          "backend": "PPO",
+          "obs_mode": "vector_fs",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 22.26,
+          "max_score": 38.0,
+          "mean_steps": 180.36,
+          "mean_wall_proximity": 1.6549793818165706,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 82.1185482727519,
+          "death_body_pct": 84.0,
+          "death_wall_pct": 12.0,
+          "death_timeout_pct": 4.0,
+          "deaths": {
+            "body": 42,
+            "wall": 6,
+            "timeout": 2
+          },
+          "train_reward_mode": "sparse",
+          "seed": 123,
+          "variant": "freespace"
+        }
+      ]
+    },
+    {
+      "variant": "bodydist",
+      "desc": "obs vector_body (directional body distance)",
+      "timesteps": 200000,
+      "seeds": [
+        7,
+        42,
+        123
+      ],
+      "mean_apples": 18.14,
+      "stdev_apples": 3.2515227202035666,
+      "mean_body_death_pct": 78.0,
+      "mean_steps": 148.52666666666667,
+      "seed_rows": [
+        {
+          "label": "bodydist_s7",
+          "backend": "PPO",
+          "obs_mode": "vector_body",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 21.86,
+          "max_score": 35.0,
+          "mean_steps": 174.76,
+          "mean_wall_proximity": 1.6259108662942159,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 81.65304191520002,
+          "death_body_pct": 84.0,
+          "death_wall_pct": 10.0,
+          "death_timeout_pct": 6.0,
+          "deaths": {
+            "body": 42,
+            "wall": 5,
+            "timeout": 3
+          },
+          "train_reward_mode": "sparse",
+          "seed": 7,
+          "variant": "bodydist"
+        },
+        {
+          "label": "bodydist_s42",
+          "backend": "PPO",
+          "obs_mode": "vector_body",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 16.72,
+          "max_score": 29.0,
+          "mean_steps": 144.2,
+          "mean_wall_proximity": 1.6362494426595107,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 86.78577397152522,
+          "death_body_pct": 76.0,
+          "death_wall_pct": 20.0,
+          "death_timeout_pct": 4.0,
+          "deaths": {
+            "body": 38,
+            "wall": 10,
+            "timeout": 2
+          },
+          "train_reward_mode": "sparse",
+          "seed": 42,
+          "variant": "bodydist"
+        },
+        {
+          "label": "bodydist_s123",
+          "backend": "PPO",
+          "obs_mode": "vector_body",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 15.84,
+          "max_score": 33.0,
+          "mean_steps": 126.62,
+          "mean_wall_proximity": 1.6298874403886658,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 86.79125764318069,
+          "death_body_pct": 74.0,
+          "death_wall_pct": 26.0,
+          "death_timeout_pct": 0.0,
+          "deaths": {
+            "body": 37,
+            "wall": 13,
+            "timeout": 0
+          },
+          "train_reward_mode": "sparse",
+          "seed": 123,
+          "variant": "bodydist"
+        }
+      ]
+    },
+    {
+      "variant": "maskable",
+      "desc": "MaskablePPO action masking",
+      "timesteps": 200000,
+      "seeds": [
+        7,
+        42,
+        123
+      ],
+      "mean_apples": 18.113333333333333,
+      "stdev_apples": 1.9246125151139728,
+      "mean_body_death_pct": 80.0,
+      "mean_steps": 168.98,
+      "seed_rows": [
+        {
+          "label": "maskable_s7",
+          "backend": "MaskablePPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 15.92,
+          "max_score": 30.0,
+          "mean_steps": 158.48,
+          "mean_wall_proximity": 1.557123570308527,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 87.05893037829415,
+          "death_body_pct": 84.0,
+          "death_wall_pct": 12.0,
+          "death_timeout_pct": 4.0,
+          "deaths": {
+            "body": 42,
+            "wall": 6,
+            "timeout": 2
+          },
+          "train_reward_mode": "sparse",
+          "seed": 7,
+          "variant": "maskable"
+        },
+        {
+          "label": "maskable_s42",
+          "backend": "MaskablePPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 19.52,
+          "max_score": 32.0,
+          "mean_steps": 159.64,
+          "mean_wall_proximity": 1.6560086384293147,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 82.78367417672867,
+          "death_body_pct": 84.0,
+          "death_wall_pct": 14.0,
+          "death_timeout_pct": 2.0,
+          "deaths": {
+            "body": 42,
+            "wall": 7,
+            "timeout": 1
+          },
+          "train_reward_mode": "sparse",
+          "seed": 42,
+          "variant": "maskable"
+        },
+        {
+          "label": "maskable_s123",
+          "backend": "MaskablePPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 18.9,
+          "max_score": 31.0,
+          "mean_steps": 188.82,
+          "mean_wall_proximity": 1.688845335527507,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 83.5681925188783,
+          "death_body_pct": 72.0,
+          "death_wall_pct": 14.0,
+          "death_timeout_pct": 14.0,
+          "deaths": {
+            "body": 36,
+            "wall": 7,
+            "timeout": 7
+          },
+          "train_reward_mode": "sparse",
+          "seed": 123,
+          "variant": "maskable"
+        }
+      ]
+    },
+    {
+      "variant": "antitrap",
+      "desc": "anti_trap reward penalty",
+      "timesteps": 200000,
+      "seeds": [
+        7,
+        42,
+        123
+      ],
+      "mean_apples": 20.16,
+      "stdev_apples": 0.10583005244258338,
+      "mean_body_death_pct": 94.0,
+      "mean_steps": 156.15333333333334,
+      "seed_rows": [
+        {
+          "label": "antitrap_s7",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 20.24,
+          "max_score": 32.0,
+          "mean_steps": 156.74,
+          "mean_wall_proximity": 1.6828727712442266,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 82.8399926381137,
+          "death_body_pct": 96.0,
+          "death_wall_pct": 4.0,
+          "death_timeout_pct": 0.0,
+          "deaths": {
+            "body": 48,
+            "wall": 2,
+            "timeout": 0
+          },
+          "train_reward_mode": "anti_trap",
+          "seed": 7,
+          "variant": "antitrap"
+        },
+        {
+          "label": "antitrap_s42",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 20.2,
+          "max_score": 35.0,
+          "mean_steps": 158.04,
+          "mean_wall_proximity": 1.6565228768069202,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 82.91238286611186,
+          "death_body_pct": 88.0,
+          "death_wall_pct": 8.0,
+          "death_timeout_pct": 4.0,
+          "deaths": {
+            "body": 44,
+            "wall": 4,
+            "timeout": 2
+          },
+          "train_reward_mode": "anti_trap",
+          "seed": 42,
+          "variant": "antitrap"
+        },
+        {
+          "label": "antitrap_s123",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 20.04,
+          "max_score": 30.0,
+          "mean_steps": 153.68,
+          "mean_wall_proximity": 1.6828729373988005,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 83.35258393026581,
+          "death_body_pct": 98.0,
+          "death_wall_pct": 2.0,
+          "death_timeout_pct": 0.0,
+          "deaths": {
+            "body": 49,
+            "wall": 1,
+            "timeout": 0
+          },
+          "train_reward_mode": "anti_trap",
+          "seed": 123,
+          "variant": "antitrap"
+        }
+      ]
+    },
+    {
+      "variant": "high_gamma",
+      "desc": "gamma 0.995",
+      "timesteps": 200000,
+      "seeds": [
+        7,
+        42,
+        123
+      ],
+      "mean_apples": 18.94,
+      "stdev_apples": 1.6281277591147447,
+      "mean_body_death_pct": 92.0,
+      "mean_steps": 148.98000000000002,
+      "seed_rows": [
+        {
+          "label": "high_gamma_s7",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 20.82,
+          "max_score": 32.0,
+          "mean_steps": 163.62,
+          "mean_wall_proximity": 1.6551558663325858,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 82.96395408637598,
+          "death_body_pct": 90.0,
+          "death_wall_pct": 10.0,
+          "death_timeout_pct": 0.0,
+          "deaths": {
+            "body": 45,
+            "wall": 5,
+            "timeout": 0
+          },
+          "train_reward_mode": "sparse",
+          "seed": 7,
+          "variant": "high_gamma"
+        },
+        {
+          "label": "high_gamma_s42",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 18.0,
+          "max_score": 31.0,
+          "mean_steps": 143.02,
+          "mean_wall_proximity": 1.6579238373601068,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 84.72474874310912,
+          "death_body_pct": 90.0,
+          "death_wall_pct": 8.0,
+          "death_timeout_pct": 2.0,
+          "deaths": {
+            "body": 45,
+            "wall": 4,
+            "timeout": 1
+          },
+          "train_reward_mode": "sparse",
+          "seed": 42,
+          "variant": "high_gamma"
+        },
+        {
+          "label": "high_gamma_s123",
+          "backend": "PPO",
+          "obs_mode": "vector",
+          "reward_mode": "sparse",
+          "episodes": 50,
+          "mean_score": 18.0,
+          "max_score": 29.0,
+          "mean_steps": 140.3,
+          "mean_wall_proximity": 1.7203760775042856,
+          "mean_body_proximity": 1.0,
+          "mean_free_space": 85.23206987158213,
+          "death_body_pct": 96.0,
+          "death_wall_pct": 4.0,
+          "death_timeout_pct": 0.0,
+          "deaths": {
+            "body": 48,
+            "wall": 2,
+            "timeout": 0
+          },
+          "train_reward_mode": "sparse",
+          "seed": 123,
+          "variant": "high_gamma"
+        }
+      ]
+    }
+  ],
+  "heatmaps": {
+    "baseline": {
+      "episodes": 100,
+      "grid_size": 10,
+      "obs_mode": "vector",
+      "mean_score": 18.98,
+      "wall_or_oob_deaths": 6,
+      "body_deaths": 88,
+      "timeouts": 6,
+      "heatmap": [
+        [
+          1.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          2.0
+        ],
+        [
+          2.0,
+          2.0,
+          1.0,
+          1.0,
+          2.0,
+          3.0,
+          0.0,
+          0.0,
+          0.0,
+          2.0
+        ],
+        [
+          2.0,
+          1.0,
+          2.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          3.0,
+          2.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          2.0,
+          1.0,
+          2.0,
+          1.0,
+          2.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          2.0,
+          2.0,
+          1.0,
+          1.0,
+          1.0,
+          2.0,
+          3.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          3.0,
+          2.0,
+          1.0,
+          3.0,
+          3.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          3.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          2.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          2.0,
+          1.0
+        ],
+        [
+          1.0,
+          2.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "hottest_cells": [
+        {
+          "y": 6,
+          "x": 6,
+          "count": 3.0
+        },
+        {
+          "y": 7,
+          "x": 5,
+          "count": 3.0
+        },
+        {
+          "y": 6,
+          "x": 5,
+          "count": 3.0
+        },
+        {
+          "y": 6,
+          "x": 2,
+          "count": 3.0
+        },
+        {
+          "y": 1,
+          "x": 5,
+          "count": 3.0
+        }
+      ]
+    },
+    "best": {
+      "episodes": 100,
+      "grid_size": 10,
+      "obs_mode": "vector_fs",
+      "mean_score": 21.59,
+      "wall_or_oob_deaths": 12,
+      "body_deaths": 85,
+      "timeouts": 3,
+      "heatmap": [
+        [
+          4.0,
+          0.0,
+          0.0,
+          2.0,
+          0.0,
+          3.0,
+          0.0,
+          3.0,
+          0.0,
+          2.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          3.0
+        ],
+        [
+          1.0,
+          1.0,
+          2.0,
+          2.0,
+          0.0,
+          2.0,
+          3.0,
+          2.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          4.0,
+          1.0,
+          0.0,
+          3.0,
+          0.0,
+          2.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          2.0,
+          0.0,
+          1.0,
+          1.0,
+          2.0,
+          1.0,
+          3.0,
+          2.0,
+          2.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0,
+          0.0,
+          2.0,
+          0.0,
+          1.0,
+          1.0,
+          4.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          4.0,
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0,
+          2.0,
+          2.0,
+          2.0,
+          1.0,
+          0.0,
+          3.0,
+          0.0,
+          2.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          2.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          2.0
+        ]
+      ],
+      "hottest_cells": [
+        {
+          "y": 6,
+          "x": 7,
+          "count": 4.0
+        },
+        {
+          "y": 0,
+          "x": 0,
+          "count": 4.0
+        },
+        {
+          "y": 3,
+          "x": 1,
+          "count": 4.0
+        },
+        {
+          "y": 5,
+          "x": 7,
+          "count": 4.0
+        },
+        {
+          "y": 0,
+          "x": 7,
+          "count": 3.0
+        }
+      ]
+    },
+    "best_variant": "freespace"
+  }
+}

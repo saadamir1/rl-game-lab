@@ -4,6 +4,27 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Anti-trap study (self-collision fix)
+
+**Protocol:** 200k steps × seeds 7/42/123, held-out n=50, one change at a time.
+
+| Variant | Apples | Body death % | Keep |
+|---------|--------|--------------|------|
+| baseline | 19.88±2.82 | 93% | — |
+| **freespace (flood fill + tail)** | **22.72±0.59** | **79%** | **yes** |
+| bodydist | 18.14±3.25 | 78% | no |
+| MaskablePPO | 18.11±1.92 | 80% | no |
+| anti_trap reward | 20.16±0.11 | 94% | no |
+| γ=0.995 | 18.94±1.63 | 92% | no |
+
+**Also:** personalities — safe ≠ aggressive (safe timeouts 88%; aggressive body-dies 80%). Scores alone hid that.
+
+**Docs:** `docs/phase6/anti_trap_study.md`, `personality_behavior.md`. Config: `configs/ppo_snake_freespace.yaml`.
+
+**Next:** smooth Pages UI, then write-up / stop feature sprawl. Optional: GitHub Release for model zips.
+
+---
+
 ## 2026-11-28 — Phase 6 complete (personalities + explain + death heatmap)
 
 **Shipped**

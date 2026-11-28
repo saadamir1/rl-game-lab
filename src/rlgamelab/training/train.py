@@ -31,7 +31,33 @@ from rlgamelab.utils.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
 
-_ALGOS = {"PPO": PPO, "DQN": DQN, "A2C": A2C}
+_ALGOS: dict[str, Any] = {"PPO": PPO, "DQN": DQN, "A2C": A2C}
+try:
+    from sb3_contrib import MaskablePPO
+    from sb3_contrib.common.maskable.callbacks import MaskableEvalCallback
+    from sb3_contrib.common.wrappers import ActionMasker
+
+    _ALGOS["MASKABLEPPO"] = MaskablePPO
+    _HAS_MASKABLE = True
+except ImportError:  # pragma: no cover
+    MaskablePPO = None  # type: ignore[misc, assignment]
+    MaskableEvalCallback = None  # type: ignore[misc, assignment]
+    ActionMasker = None  # type: ignore[misc, assignment]
+    _HAS_MASKABLE = False
+
+
+def _snake_action_mask_fn(env: gym.Env) -> Any:
+    # gym.make unwrap: ActionMasker calls on the wrapped env
+    base = env
+    while hasattr(base, "env"):
+        if hasattr(base, "action_masks"):
+            break
+        base = base.env  # type: ignore[attr-defined]
+    if hasattr(base, "unwrapped") and hasattr(base.unwrapped, "action_masks"):
+        return base.unwrapped.action_masks()
+    if hasattr(base, "action_masks"):
+        return base.action_masks()  # type: ignore[no-any-return]
+    raise RuntimeError("Env does not expose action_masks()")
 
 
 def make_env_fn(
@@ -39,10 +65,15 @@ def make_env_fn(
     env_kwargs: dict[str, Any],
     seed: int,
     rank: int,
+    use_action_mask: bool = False,
 ) -> Callable[[], gym.Env]:
     def _thunk() -> gym.Env:
         register_envs()
         env = gym.make(env_id, **env_kwargs)
+        if use_action_mask:
+            if not _HAS_MASKABLE or ActionMasker is None:
+                raise RuntimeError("MaskablePPO requires sb3-contrib (pip install sb3-contrib)")
+            env = ActionMasker(env, _snake_action_mask_fn)
         env = Monitor(env)
         env.reset(seed=seed + rank)
         return env
@@ -57,8 +88,12 @@ def build_vec_env(
     n_envs: int,
     kind: str,
     image_obs: bool,
+    use_action_mask: bool = False,
 ) -> VecEnv:
-    fns = [make_env_fn(env_id, env_kwargs, seed, i) for i in range(n_envs)]
+    fns = [
+        make_env_fn(env_id, env_kwargs, seed, i, use_action_mask=use_action_mask)
+        for i in range(n_envs)
+    ]
     if kind == "subproc" and n_envs > 1:
         venv: VecEnv = SubprocVecEnv(fns)
     else:
@@ -77,7 +112,7 @@ def _algo_kwargs(
         "device": device,
         "tensorboard_log": tb,
     }
-    if name == "PPO":
+    if name in ("PPO", "MASKABLEPPO"):
         return {
             **common,
             "learning_rate": float(section.get("learning_rate", 3e-4)),
@@ -115,10 +150,17 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
     algo_name = str(merged.get("algorithm", "PPO")).upper()
     if algo_name not in _ALGOS:
         raise ValueError(f"algorithm must be one of {list(_ALGOS)} , got {algo_name}")
+    if algo_name == "MASKABLEPPO" and not _HAS_MASKABLE:
+        raise RuntimeError("Install sb3-contrib for MaskablePPO")
     algo_cls = _ALGOS[algo_name]
-    algo_section = merged.get(algo_name.lower(), {})
+    # YAML key: ppo / maskableppo / dqn / a2c
+    section_key = "ppo" if algo_name == "MASKABLEPPO" else algo_name.lower()
+    algo_section = merged.get(section_key, {})
     if not isinstance(algo_section, dict):
         algo_section = {}
+    # Allow nested maskableppo: block too
+    if algo_name == "MASKABLEPPO" and isinstance(merged.get("maskableppo"), dict):
+        algo_section = {**algo_section, **merged["maskableppo"]}
 
     seed = int(merged.get("seed", 42))
     device_pref: DeviceChoice = merged.get("device", "auto")  # type: ignore[assignment]
@@ -131,6 +173,7 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
             env_kwargs[key] = env_cfg[key]
 
     image_obs = str(env_kwargs.get("obs_mode", "vector")) == "grid"
+    use_action_mask = algo_name == "MASKABLEPPO"
     policy = str(merged.get("policy", "CnnPolicy" if image_obs else "MlpPolicy"))
 
     total_timesteps = int(merged.get("total_timesteps", 100_000))
@@ -167,10 +210,21 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
         }
     )
 
-    train_env = build_vec_env(env_id, env_kwargs, seed, n_envs, vec_kind, image_obs)
-    eval_env = build_vec_env(env_id, env_kwargs, seed + 10_000, 1, "dummy", image_obs)
+    train_env = build_vec_env(
+        env_id, env_kwargs, seed, n_envs, vec_kind, image_obs, use_action_mask=use_action_mask
+    )
+    eval_env = build_vec_env(
+        env_id,
+        env_kwargs,
+        seed + 10_000,
+        1,
+        "dummy",
+        image_obs,
+        use_action_mask=use_action_mask,
+    )
 
-    kwargs = _algo_kwargs(algo_name, algo_section, device, seed, str(tb_dir))
+    kwargs_section = algo_section
+    kwargs = _algo_kwargs(algo_name, kwargs_section, device, seed, str(tb_dir))
     if image_obs and "Cnn" in policy:
         # NatureCNN kernels don't fit 8x8 boards — use SmallCNN
         kwargs["policy_kwargs"] = {
@@ -186,7 +240,8 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
         save_path=str(models_dir / "checkpoints"),
         name_prefix="agent",
     )
-    eval_cb = EvalCallback(
+    eval_cb_cls = MaskableEvalCallback if use_action_mask and MaskableEvalCallback else EvalCallback
+    eval_cb = eval_cb_cls(
         eval_env,
         best_model_save_path=str(models_dir / "best"),
         log_path=str(models_dir / "eval"),

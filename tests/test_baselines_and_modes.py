@@ -9,7 +9,7 @@ from rlgamelab.envs.snake_env import SnakeEnv
 
 
 def test_reward_modes_and_grid_obs() -> None:
-    for mode in ("sparse", "dense", "survival", "aggressive", "safe", "hunter"):
+    for mode in ("sparse", "dense", "survival", "aggressive", "safe", "hunter", "anti_trap"):
         env = SnakeEnv(grid_size=8, max_steps=20, reward_mode=mode)
         obs, _ = env.reset(seed=0)
         assert obs.shape == (12,)
@@ -21,6 +21,18 @@ def test_reward_modes_and_grid_obs() -> None:
     assert obs.dtype == np.uint8
     assert env.observation_space.contains(obs)
     env.close()
+
+    fs = SnakeEnv(grid_size=8, max_steps=20, obs_mode="vector_fs")
+    obs, _ = fs.reset(seed=0)
+    assert obs.shape == (17,)
+    assert fs.action_masks().shape == (4,)
+    assert fs.action_masks().dtype == np.bool_
+    fs.close()
+
+    body = SnakeEnv(grid_size=8, max_steps=20, obs_mode="vector_body")
+    obs, _ = body.reset(seed=0)
+    assert obs.shape == (16,)
+    body.close()
 
 
 def test_greedy_baseline_runs() -> None:
