@@ -4,6 +4,14 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Top-move + connected snake + 1.5s ready (regression)
+
+- Cosmetics commit reintroduced old bugs; undo those only
+- Top-move chip next to direction label (not absolute over %)
+- Connected tapered stroke body (not beads)
+- Get-ready **1.5s** again (`055a5aa`) — not 3s / 3-2-1
+- Locked in Milestones so future UI packs do not overwrite
+
 ## 2026-11-29 — Final cosmetic pass (UI chapter close)
 
 - Board↔panel stretch align; simpler offline card (y ticks, less prose)

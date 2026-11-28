@@ -31,13 +31,19 @@ Numbered history. Keep short. Newest work continues the sequence.
 22. **2026-11-29** — UI fix: live high score, connected body, human “agent would play” probs, 3s ready, panel align.
 23. **2026-11-29** — Demo polish: tight board, themes, mute/SFX, session stats, honest offline-train card + curve, share, confetti. **No live learning** (frozen ONNX).
 24. **2026-11-29** — **UI chapter closed:** final cosmetics (skins/fruits/FX/badge/align/footer). Next = short write-up, then park.
-25. **Next** — Write-up → park. Later optional: checkpoint A/B ONNX; imitation offline.
+25. **2026-11-29** — **UI regression fix:** Top-move badge inline (no % overlap); connected snake body restored (cosmetics had reintroduced beads).
+26. **2026-11-29** — Restored **1.5s** get-ready (cosmetics had put 3s / 3-2-1 back).
+27. **Next** — Write-up → park. Later optional: checkpoint A/B ONNX; imitation offline.
 
 ## Guides from user (keep)
 
 - This repo = personal portfolio only. Do not touch other work GitHub accounts/repos from this project.
 - Project folder = **`D:\MYAPPS\rl-game-lab`** (moved off Desktop because C: was full).
 - Prefer D: for caches/temps/venvs — keep C: light.
+- **Do not regress locked UI fixes** when shipping cosmetics / Claude packs:
+  1. Connected snake body (not separate beads)
+  2. Get-ready = **1.5s** (2→1), not 3s / 3-2-1
+  3. Top-move chip inline next to direction label — never absolute over `%`
 - Work phase-by-phase; do not jump ahead until asked.
 - Learn-while-building: brief RL explanations when introducing concepts.
 - Dual-login / tool-path tips: gitignored `local/gh-and-machine.md` only.

@@ -2,6 +2,11 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-11-29 — Top-move + snake body fix (no terminal)
+
+- Edited `web/snake.js` + `web/style.css` only (hard refresh Pages / local `web/`)
+- No train / export / git push this turn
+
 ## 2026-11-28 — Free-space 1M + ONNX Pages
 
 ```powershell

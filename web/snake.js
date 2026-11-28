@@ -511,11 +511,12 @@ function flushProbsUi(probs, chosen, mutedFlag) {
   }
   if (!mutedFlag && chosen >= 0) {
     const row = document.querySelector(`.prob-row[data-act="${ACT_NAMES[chosen]}"]`);
-    if (row) {
-      const badge = document.createElement("span");
+    const label = row?.querySelector(":scope > span");
+    if (label) {
+      const badge = document.createElement("i");
       badge.className = "top-move";
-      badge.textContent = "Top move";
-      row.appendChild(badge);
+      badge.textContent = "top";
+      label.appendChild(badge);
     }
   }
 }
@@ -921,40 +922,51 @@ function drawSnake(t, now) {
       p.life -= 0.06;
       if (p.life <= 0) continue;
       ctx.beginPath();
-      ctx.fillStyle = segColor(pts.length - 1, pts.length, 0.15 * p.life * fade);
-      ctx.arc(p.x, p.y, c * 0.18, 0, Math.PI * 2);
+      ctx.fillStyle = segColor(pts.length - 1, pts.length, 0.12 * p.life * fade);
+      ctx.arc(p.x, p.y, c * 0.16, 0, Math.PI * 2);
       ctx.fill();
       tr.push(p);
     }
     trail = tr;
   }
 
-  // Segment discs with tail fade (reads clearer than a single flat stroke)
-  for (let i = 0; i < pts.length; i++) {
-    const along = i / Math.max(1, pts.length - 1);
-    const rad = c * (0.28 + along * 0.14);
-    const alpha = fade * (0.55 + along * 0.45);
-    if (!state.alive) {
-      // segment-by-segment dissolve from tail
-      const thresh = 1 - deathFade;
-      if (along < thresh - 0.08) continue;
+  // Connected thick path (not beads) — tapered by overlapping round segments
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const deathCut = !state.alive ? 1 - deathFade : 0;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i < pts.length; i++) {
+      const along = i / (pts.length - 1);
+      if (along < deathCut - 0.05) continue;
+      const a = pts[i - 1];
+      const b = pts[i];
+      const w =
+        pass === 0
+          ? c * (0.42 + along * 0.28)
+          : c * (0.28 + along * 0.2);
+      ctx.beginPath();
+      ctx.strokeStyle = segColor(
+        i,
+        pts.length,
+        fade * (pass === 0 ? 0.55 : 1),
+      );
+      ctx.lineWidth = w;
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.fillStyle = segColor(i, pts.length, alpha);
-    ctx.arc(pts[i].x, pts[i].y, rad, 0, Math.PI * 2);
-    ctx.fill();
   }
 
-  // Soft head glow
+  // Soft head glow + head disc
   if (fade > 0.2 && !reduceMotion) {
     ctx.beginPath();
     ctx.fillStyle = segColor(pts.length - 1, pts.length, 0.22 * fade);
-    ctx.arc(head.x, head.y, c * 0.62, 0, Math.PI * 2);
+    ctx.arc(head.x, head.y, c * 0.58, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.beginPath();
   ctx.fillStyle = segColor(pts.length - 1, pts.length, fade);
-  ctx.arc(head.x, head.y, c * 0.4, 0, Math.PI * 2);
+  ctx.arc(head.x, head.y, c * 0.38, 0, Math.PI * 2);
   ctx.fill();
 
   const [dy, dx] = DIRS[state.direction];
@@ -1150,7 +1162,8 @@ function setMode(next, statusText) {
   sessionMode = next;
   paused = false;
   playing = false;
-  countdownEnds = performance.now() + 3000;
+  // Locked: 1.5s ready (055a5aa) — do not put 3s / 3-2-1 back
+  countdownEnds = performance.now() + 1500;
   ensureAudio();
   beep(320, 0.04, "sine", 0.025);
   btnPause.textContent = "⏸ Pause";
@@ -1161,7 +1174,7 @@ function setMode(next, statusText) {
   }
   setProbs([0, 0, 0, 0], -1, { muted: true });
   setStatus(next === "agent" ? "agent" : "human", "Ready");
-  showOverlay("3", "Get ready");
+  showOverlay("2", "Get ready");
   btnAgain.classList.add("hidden");
   startLoop();
   void refreshAgentTip();

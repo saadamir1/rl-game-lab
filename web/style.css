@@ -407,32 +407,34 @@ button:disabled {
 }
 
 .prob-row {
-  position: relative;
   display: grid;
-  grid-template-columns: 3.2rem 1fr 2.4rem;
+  grid-template-columns: 5.6rem 1fr 2.6rem;
   align-items: center;
   gap: 0.4rem;
   margin: 0.26rem 0;
   font-size: 0.8rem;
 }
 
+.prob-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: var(--muted);
+  min-width: 0;
+}
+
 .top-move {
-  position: absolute;
-  right: 0;
-  top: -0.55rem;
-  font-size: 0.62rem;
+  flex: 0 0 auto;
+  font-style: normal;
+  font-size: 0.58rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #1a1408;
   background: var(--warn);
   border-radius: 4px;
-  padding: 0.08rem 0.3rem;
-  pointer-events: none;
-}
-
-.prob-row span {
-  color: var(--muted);
+  padding: 0.06rem 0.28rem;
+  line-height: 1.2;
 }
 
 .prob-row em {
