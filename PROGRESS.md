@@ -4,6 +4,10 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Human turn responsiveness
+
+- Queued left/right (etc.) finishes the current slide early so the turn isn’t delayed a full tick
+
 ## 2026-11-29 — Eat hitch + favicon
 
 - Don’t drop a tick while ONNX is busy; prefetch agent action; human tip probs non-blocking

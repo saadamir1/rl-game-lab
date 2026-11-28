@@ -686,6 +686,26 @@ btnAgain.addEventListener("click", () => {
   setMode(keep, keep);
 });
 
+/**
+ * Queue a human turn. Valid turns apply on the next logic tick ASAP
+ * (finish current slide early) so wall escapes don’t wait a full step.
+ * 180° reverse is ignored — same as classic Snake.
+ */
+function queueHumanAction(act) {
+  if (act === OPP[state.direction]) return;
+  humanAction = act;
+  if (mode === "idle") {
+    setMode("human", "human");
+    return;
+  }
+  if (mode !== "human" || !playing || paused || !state.alive) return;
+  // Turn pending: don’t wait out the rest of the move animation
+  if (act !== state.direction) {
+    animT = 1;
+    tickAcc = Math.max(tickAcc, tickMs());
+  }
+}
+
 window.addEventListener("keydown", (e) => {
   const map = {
     ArrowUp: 0,
@@ -704,8 +724,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (map[e.code] !== undefined) {
     e.preventDefault();
-    humanAction = map[e.code];
-    if (mode === "idle") setMode("human", "human");
+    queueHumanAction(map[e.code]);
   }
 });
 
@@ -728,9 +747,7 @@ canvas.addEventListener(
     const dx = t.clientX - touchX;
     const dy = t.clientY - touchY;
     if (Math.hypot(dx, dy) < 24) return;
-    if (Math.abs(dx) > Math.abs(dy)) humanAction = dx > 0 ? 1 : 3;
-    else humanAction = dy > 0 ? 2 : 0;
-    if (mode === "idle") setMode("human", "human");
+    queueHumanAction(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);
   },
   { passive: true },
 );
