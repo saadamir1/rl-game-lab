@@ -533,6 +533,11 @@ button:disabled {
   }
 }
 
+/* Agent / idle — no turn pad (human mode only) */
+.touch-pad.touch-pad--off {
+  display: none !important;
+}
+
 .hint {
   margin: 0.85rem 0 0;
   color: var(--muted);

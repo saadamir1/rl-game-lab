@@ -1213,6 +1213,13 @@ async function refreshAgentTip() {
   else setProbs([0, 0, 0, 0], -1, { muted: true });
 }
 
+function syncTouchPad() {
+  const pad = document.getElementById("touch-pad");
+  if (!pad) return;
+  // Turn pad only while you play — hide in agent mode (and idle)
+  pad.classList.toggle("touch-pad--off", mode !== "human");
+}
+
 function setMode(next, statusText) {
   mode = next;
   sessionMode = next;
@@ -1232,6 +1239,7 @@ function setMode(next, statusText) {
   setStatus(next === "agent" ? "agent" : "human", "Ready");
   showOverlay("2", "Get ready");
   btnAgain.classList.add("hidden");
+  syncTouchPad();
   startLoop();
   void refreshAgentTip();
 }
@@ -1329,6 +1337,7 @@ canvas.addEventListener(
 
 const elTouchPad = document.getElementById("touch-pad");
 if (elTouchPad) {
+  elTouchPad.classList.add("touch-pad--off"); // idle until Play yourself
   elTouchPad.addEventListener("pointerdown", (e) => {
     const btn = e.target.closest("button[data-dir]");
     if (!btn) return;
