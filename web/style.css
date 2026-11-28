@@ -476,9 +476,9 @@ button:disabled {
   background: linear-gradient(90deg, #a88620, var(--warn));
 }
 
-/* Under the board on phones — big thumb targets (≈48px+) */
+/* Always under the board — hide only on real desktop mouse setups */
 .touch-pad {
-  display: none;
+  display: grid;
   grid-template-columns: repeat(3, minmax(3.1rem, 1fr));
   grid-template-rows: repeat(3, minmax(3.1rem, 1fr));
   width: min(100%, 14rem);
@@ -527,9 +527,9 @@ button:disabled {
   transform: scale(0.96);
 }
 
-@media (max-width: 720px), (hover: none), (pointer: coarse) {
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .touch-pad {
-    display: grid;
+    display: none;
   }
 }
 
