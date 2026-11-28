@@ -22,14 +22,14 @@ logger = logging.getLogger(__name__)
 
 
 class OnnxablePPOPolicy(th.nn.Module):
-    """Wrap SB3 policy → discrete action indices (deterministic argmax)."""
+    """Wrap SB3 policy → action softmax probs (browser takes argmax)."""
 
     def __init__(self, policy: th.nn.Module) -> None:
         super().__init__()
         self.policy = policy
 
     def forward(self, observation: th.Tensor) -> th.Tensor:
-        # features → action logits → argmax
+        # features → action logits → softmax probs [batch, 4]
         features = self.policy.extract_features(observation)
         if self.policy.share_features_extractor:
             latent_pi, _latent_vf = self.policy.mlp_extractor(features)
@@ -37,7 +37,7 @@ class OnnxablePPOPolicy(th.nn.Module):
             pi_features, _vf_features = features  # type: ignore[misc]
             latent_pi = self.policy.mlp_extractor.forward_actor(pi_features)
         logits = self.policy.action_net(latent_pi)
-        return th.argmax(logits, dim=1).to(th.int64)
+        return th.softmax(logits, dim=1)
 
 
 def export_ppo_onnx(
@@ -58,8 +58,8 @@ def export_ppo_onnx(
         str(out_path),
         opset_version=opset,
         input_names=["obs"],
-        output_names=["action"],
-        dynamic_axes={"obs": {0: "batch"}, "action": {0: "batch"}},
+        output_names=["probs"],
+        dynamic_axes={"obs": {0: "batch"}, "probs": {0: "batch"}},
         dynamo=False,
     )
     # Sidecar metadata for the web demo
@@ -69,6 +69,7 @@ def export_ppo_onnx(
         "obs_dim": obs_dim,
         "obs_mode": obs_mode,
         "n_actions": 4,
+        "output": "softmax_probs",
         "grid_size": 10,
         "max_steps": 300,
         "action_meanings": ["up", "right", "down", "left"],
@@ -94,8 +95,13 @@ def smoke_compare(model_path: Path, onnx_path: Path, n: int = 32, seed: int = 0)
     for _ in range(n):
         obs = rng.uniform(-1, 1, size=(obs_dim,)).astype(np.float32)
         sb3_act, _ = model.predict(obs, deterministic=True)
-        onnx_act = sess.run(None, {"obs": obs[None, :]})[0]
-        if int(sb3_act) == int(onnx_act[0]):
+        onnx_out = sess.run(None, {"obs": obs[None, :]})[0]
+        # Softmax probs [1,4] or legacy scalar action
+        if getattr(onnx_out, "ndim", 1) == 2 and onnx_out.shape[-1] == 4:
+            onnx_act = int(np.argmax(onnx_out[0]))
+        else:
+            onnx_act = int(onnx_out[0])
+        if int(sb3_act) == onnx_act:
             match += 1
     frac = match / n
     logger.info("ONNX vs SB3 agreement: %.0f%% (%s/%s) dim=%s", 100 * frac, match, n, obs_dim)

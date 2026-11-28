@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>RL Game Lab — Snake ONNX demo</title>
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
@@ -12,26 +12,50 @@
       <header>
         <h1>Snake · ONNX agent</h1>
         <p class="sub">
-          Free-space PPO (anti-trap) runs in your browser via
+          Free-space PPO (anti-trap) in the browser via
           <a href="https://onnxruntime.ai/docs/tutorials/web/">onnxruntime-web</a>
           — no Python install.
         </p>
       </header>
 
       <section class="board-row">
-        <canvas id="board" width="400" height="400" aria-label="Snake board"></canvas>
+        <div class="board-wrap">
+          <canvas id="board" width="400" height="400" aria-label="Snake board"></canvas>
+          <div id="overlay" class="overlay hidden" aria-live="polite">
+            <p id="overlay-msg">Game over</p>
+            <button id="btn-again" class="primary" type="button">Play again</button>
+          </div>
+        </div>
+
         <aside class="panel">
-          <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+          <div class="stat"><span>Apples</span><strong id="score">0</strong></div>
+          <div class="stat"><span>High score</span><strong id="high">0</strong></div>
           <div class="stat"><span>Steps</span><strong id="steps">0</strong></div>
           <div class="stat"><span>Status</span><strong id="status">loading…</strong></div>
+
+          <label class="slider-row" for="speed">
+            <span>Speed</span>
+            <input id="speed" type="range" min="1" max="10" value="5" />
+          </label>
+
           <div class="controls">
             <button id="btn-agent" class="primary" type="button">Watch agent</button>
             <button id="btn-human" type="button">Play yourself</button>
+            <button id="btn-pause" type="button">Pause</button>
             <button id="btn-reset" type="button">Reset</button>
           </div>
+
+          <div class="probs" aria-label="Action probabilities">
+            <div class="probs-title">Agent action probs</div>
+            <div class="prob-row" data-act="up"><span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em></div>
+            <div class="prob-row" data-act="right"><span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em></div>
+            <div class="prob-row" data-act="down"><span>Down</span><div class="bar"><i id="p-down"></i></div><em id="pv-down">—</em></div>
+            <div class="prob-row" data-act="left"><span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em></div>
+          </div>
+
           <p class="hint">
-            Agent mode: policy picks every move.<br />
-            Human: arrows / WASD.
+            Agent: policy picks each tick.<br />
+            Human: arrows / WASD or swipe on phone.
           </p>
         </aside>
       </section>

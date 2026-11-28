@@ -73,7 +73,27 @@ class ModelServer:
         sess = self._onnx[model_id]
         inp = obs.astype(np.float32)[None, :]
         out = sess.run(None, {"obs": inp})[0]
+        # Softmax probs [1,4] (new) or scalar action (legacy)
+        if getattr(out, "ndim", 1) == 2 and out.shape[-1] == 4:
+            return int(np.argmax(out[0]))
         return int(out[0])
+
+    def _onnx_probs(self, model_id: str, path: Path, obs: np.ndarray) -> tuple[int, list[float]]:
+        if model_id not in self._onnx:
+            import onnxruntime as ort
+
+            self._onnx[model_id] = ort.InferenceSession(
+                str(path), providers=["CPUExecutionProvider"]
+            )
+        sess = self._onnx[model_id]
+        out = sess.run(None, {"obs": obs.astype(np.float32)[None, :]})[0]
+        if getattr(out, "ndim", 1) == 2 and out.shape[-1] == 4:
+            probs = [float(x) for x in out[0].tolist()]
+            return int(np.argmax(probs)), probs
+        action = int(out[0])
+        probs = [0.0, 0.0, 0.0, 0.0]
+        probs[action] = 1.0
+        return action, probs
 
     def explain(
         self,
@@ -85,10 +105,8 @@ class ModelServer:
         avail = zoo.available()
         if avail["sb3"] and zoo.sb3_path is not None:
             return self._explain_sb3(zoo.id, zoo.sb3_path, obs)
-        # ONNX export is argmax-only — one-hot explanation
-        action = self._predict_onnx(zoo.id, zoo.onnx_path, obs)  # type: ignore[arg-type]
-        probs = [0.0, 0.0, 0.0, 0.0]
-        probs[action] = 1.0
+        action, probs = self._onnx_probs(zoo.id, zoo.onnx_path, obs)  # type: ignore[arg-type]
+        soft = abs(sum(probs) - 1.0) < 1e-3 and max(probs) < 0.999
         return {
             "action": action,
             "action_name": ACTION_NAMES[action],
@@ -96,7 +114,7 @@ class ModelServer:
             "value": None,
             "model_id": zoo.id,
             "backend": "onnx",
-            "note": "ONNX export is argmax-only; probs are one-hot. Use an SB3 zip for soft probs.",
+            "note": None if soft else "Legacy ONNX argmax export; probs are one-hot.",
         }
 
     def _explain_sb3(self, model_id: str, path: Path, obs: np.ndarray) -> dict[str, Any]:

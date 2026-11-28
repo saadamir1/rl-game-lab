@@ -1,9 +1,8 @@
 /**
- * Browser Snake matching Python SnakeEnv vector_fs obs (17-dim) + ONNX PPO.
- * 12 base features + 4 flood-fill free-space fractions + 1 tail distance.
+ * Smooth Pages Snake demo — free-space PPO (17-dim) via ONNX.
+ * Game logic tick stays discrete; rendering uses RAF + eased interpolation.
  */
 
-// onnxruntime-web (classic script) → window.ort; pin WASM to CDN for Pages
 const ort = window.ort;
 if (ort?.env?.wasm) {
   ort.env.wasm.wasmPaths =
@@ -12,7 +11,7 @@ if (ort?.env?.wasm) {
 
 const GRID = 10;
 const MAX_STEPS = 300;
-const CELL = 40;
+const LOGICAL = 400; // CSS-independent canvas logical size
 const DIRS = [
   [-1, 0],
   [0, 1],
@@ -20,29 +19,75 @@ const DIRS = [
   [0, -1],
 ];
 const OPP = { 0: 2, 1: 3, 2: 0, 3: 1 };
+const ACT_NAMES = ["up", "right", "down", "left"];
+const OBS_DIM = 17;
+const HS_KEY = "rlgl_snake_high";
 
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
 const elScore = document.getElementById("score");
+const elHigh = document.getElementById("high");
 const elSteps = document.getElementById("steps");
 const elStatus = document.getElementById("status");
+const elOverlay = document.getElementById("overlay");
+const elOverlayMsg = document.getElementById("overlay-msg");
+const elSpeed = document.getElementById("speed");
 const btnAgent = document.getElementById("btn-agent");
 const btnHuman = document.getElementById("btn-human");
+const btnPause = document.getElementById("btn-pause");
 const btnReset = document.getElementById("btn-reset");
+const btnAgain = document.getElementById("btn-again");
 
 let session = null;
-let mode = "agent"; // agent | human | dead
-let timer = null;
+let mode = "idle"; // idle | agent | human
+let paused = false;
 let humanAction = null;
+let rafId = 0;
+let lastTs = 0;
+let tickAcc = 0;
+let animT = 1; // 0..1 within current logic tick
+let tickBusy = false;
+let shakeUntil = 0;
+let eatBurst = 0;
+let eatAt = null;
+let highScore = Number(localStorage.getItem(HS_KEY) || 0);
+let lastProbs = [0.25, 0.25, 0.25, 0.25];
 
 const state = {
   snake: [],
+  prevSnake: [],
   direction: 1,
   food: [0, 0],
   steps: 0,
   score: 0,
   alive: true,
+  endReason: "",
 };
+
+elHigh.textContent = String(highScore);
+
+function cell() {
+  return LOGICAL / GRID;
+}
+
+function easeInOut(t) {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+function tickMs() {
+  // speed 1..10 → ~280ms .. ~55ms
+  const s = Number(elSpeed.value) || 5;
+  return 300 - (s - 1) * 27;
+}
+
+function setupHiDPI() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(LOGICAL * dpr);
+  canvas.height = Math.round(LOGICAL * dpr);
+  canvas.style.width = "100%";
+  canvas.style.height = "auto";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
 function randInt(n) {
   return Math.floor(Math.random() * n);
@@ -56,11 +101,22 @@ function spawnFood() {
       if (!occupied.has(`${y},${x}`)) free.push([y, x]);
     }
   }
-  if (!free.length) {
-    state.food = state.snake[state.snake.length - 1];
-    return;
-  }
-  state.food = free[randInt(free.length)];
+  state.food = free.length
+    ? free[randInt(free.length)]
+    : state.snake[state.snake.length - 1];
+}
+
+function cloneSnake(s) {
+  return s.map(([y, x]) => [y, x]);
+}
+
+function hideOverlay() {
+  elOverlay.classList.add("hidden");
+}
+
+function showOverlay(msg) {
+  elOverlayMsg.textContent = msg;
+  elOverlay.classList.remove("hidden");
 }
 
 function resetGame() {
@@ -70,18 +126,26 @@ function resetGame() {
     [mid, mid],
     [mid, mid + 1],
   ];
+  state.prevSnake = cloneSnake(state.snake);
   state.direction = 1;
   state.steps = 0;
   state.score = 0;
   state.alive = true;
-  spawnFood();
+  state.endReason = "";
+  animT = 1;
+  tickAcc = 0;
+  eatBurst = 0;
+  eatAt = null;
   humanAction = null;
+  paused = false;
+  btnPause.textContent = "Pause";
+  hideOverlay();
+  canvas.classList.remove("shake");
   elScore.textContent = "0";
   elSteps.textContent = "0";
-  draw();
+  spawnFood();
+  setProbs([0.25, 0.25, 0.25, 0.25], -1);
 }
-
-const OBS_DIM = 17;
 
 function inBounds(y, x) {
   return y >= 0 && y < GRID && x >= 0 && x < GRID;
@@ -106,7 +170,6 @@ function floodCount(startY, startX, blocked) {
   return seen.size;
 }
 
-/** Free-space fraction after taking each action (matches SnakeEnv._free_space_per_action). */
 function freeSpacePerAction() {
   const [hy, hx] = state.snake[state.snake.length - 1];
   const body = state.snake.map(([y, x]) => [y, x]);
@@ -129,7 +192,7 @@ function freeSpacePerAction() {
       const [ty, tx] = body[0];
       newBody.delete(`${ty},${tx}`);
     }
-    newBody.delete(nxtKey); // head cell free for flood start
+    newBody.delete(nxtKey);
     out[i] = floodCount(ny, nx, newBody) / cells;
   }
   return out;
@@ -142,7 +205,6 @@ function tailDistanceFrac() {
   return (Math.abs(hy - ty) + Math.abs(hx - tx)) / (2 * g);
 }
 
-/** Same 17-dim features as Python SnakeEnv obs_mode=vector_fs */
 function vectorObs() {
   const [hy, hx] = state.snake[state.snake.length - 1];
   const body = new Set(state.snake.map(([y, x]) => `${y},${x}`));
@@ -151,25 +213,19 @@ function vectorObs() {
     const [dy, dx] = DIRS[i];
     const ny = hy + dy;
     const nx = hx + dx;
-    if (ny < 0 || ny >= GRID || nx < 0 || nx >= GRID || body.has(`${ny},${nx}`)) {
-      danger[i] = 1;
-    }
+    if (!inBounds(ny, nx) || body.has(`${ny},${nx}`)) danger[i] = 1;
   }
   const direction = new Float32Array(4);
   direction[state.direction] = 1;
   const [fy, fx] = state.food;
   const g = GRID - 1 || 1;
-  const foodDx = (fx - hx) / g;
-  const foodDy = (fy - hy) / g;
-  const lengthFrac = state.snake.length / (GRID * GRID);
-  const stepsLeft = Math.max(0, MAX_STEPS - state.steps) / MAX_STEPS;
   return Float32Array.from([
     ...danger,
     ...direction,
-    foodDx,
-    foodDy,
-    lengthFrac,
-    stepsLeft,
+    (fx - hx) / g,
+    (fy - hy) / g,
+    state.snake.length / (GRID * GRID),
+    Math.max(0, MAX_STEPS - state.steps) / MAX_STEPS,
     ...freeSpacePerAction(),
     tailDistanceFrac(),
   ]);
@@ -177,34 +233,71 @@ function vectorObs() {
 
 function isCollision(cell) {
   const [y, x] = cell;
-  if (y < 0 || y >= GRID || x < 0 || x >= GRID) return true;
+  if (!inBounds(y, x)) return true;
   return state.snake.some(([sy, sx]) => sy === y && sx === x);
 }
 
-function step(action) {
+function setProbs(probs, chosen) {
+  lastProbs = probs;
+  for (let i = 0; i < 4; i++) {
+    const name = ACT_NAMES[i];
+    const pct = Math.round(probs[i] * 100);
+    const bar = document.getElementById(`p-${name}`);
+    const lab = document.getElementById(`pv-${name}`);
+    const row = document.querySelector(`.prob-row[data-act="${name}"]`);
+    if (bar) bar.style.width = `${Math.max(2, pct)}%`;
+    if (lab) lab.textContent = `${pct}%`;
+    if (row) row.classList.toggle("active", i === chosen);
+  }
+}
+
+function endGame(reason) {
+  state.alive = false;
+  state.endReason = reason;
+  elStatus.textContent = reason;
+  if (state.score > highScore) {
+    highScore = state.score;
+    localStorage.setItem(HS_KEY, String(highScore));
+    elHigh.textContent = String(highScore);
+  }
+  shakeUntil = performance.now() + 380;
+  canvas.classList.remove("shake");
+  void canvas.offsetWidth;
+  canvas.classList.add("shake");
+  const label =
+    reason === "won"
+      ? "Board cleared!"
+      : reason === "time up"
+        ? "Time up"
+        : "Game over";
+  showOverlay(`${label} · ${state.score} apples`);
+}
+
+function logicStep(action) {
   if (!state.alive) return;
+  state.prevSnake = cloneSnake(state.snake);
   if (action !== OPP[state.direction]) state.direction = action;
   const [hy, hx] = state.snake[state.snake.length - 1];
   const [dy, dx] = DIRS[state.direction];
   const head = [hy + dy, hx + dx];
   state.steps += 1;
+  animT = 0;
 
   if (isCollision(head)) {
-    state.alive = false;
-    elStatus.textContent = "dead";
-    stopLoop();
-    draw();
+    endGame("dead");
     return;
   }
 
   state.snake.push(head);
+  let grew = false;
   if (head[0] === state.food[0] && head[1] === state.food[1]) {
+    grew = true;
     state.score += 1;
     elScore.textContent = String(state.score);
+    eatBurst = 1;
+    eatAt = [head[0], head[1]];
     if (state.snake.length >= GRID * GRID) {
-      state.alive = false;
-      elStatus.textContent = "won";
-      stopLoop();
+      endGame("won");
     } else {
       spawnFood();
     }
@@ -213,91 +306,251 @@ function step(action) {
   }
 
   if (state.alive && state.steps >= MAX_STEPS) {
-    state.alive = false;
-    elStatus.textContent = "time up";
-    stopLoop();
+    endGame("time up");
+  }
+
+  // Align prev length for lerp (grew: prev shorter by one at head only)
+  if (grew && state.prevSnake.length === state.snake.length - 1) {
+    // head appears; keep prev as-is — draw handles length mismatch
   }
 
   elSteps.textContent = String(state.steps);
-  draw();
 }
 
-function draw() {
-  ctx.fillStyle = "#121820";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  // grid
-  ctx.strokeStyle = "#1c2630";
-  for (let i = 0; i <= GRID; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * CELL, 0);
-    ctx.lineTo(i * CELL, GRID * CELL);
-    ctx.moveTo(0, i * CELL);
-    ctx.lineTo(GRID * CELL, i * CELL);
-    ctx.stroke();
-  }
-  const [fy, fx] = state.food;
-  ctx.fillStyle = "#e45d5d";
-  ctx.fillRect(fx * CELL + 2, fy * CELL + 2, CELL - 4, CELL - 4);
-  state.snake.forEach(([y, x], i) => {
-    ctx.fillStyle = i === state.snake.length - 1 ? "#3dbe8c" : "#2a8f66";
-    ctx.fillRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4);
-  });
-}
-
-async function agentAction() {
+async function agentDecide() {
   const obs = vectorObs();
   const tensor = new ort.Tensor("float32", obs, [1, OBS_DIM]);
   const out = await session.run({ obs: tensor });
   const key = Object.keys(out)[0];
-  return Number(out[key].data[0]);
+  const data = Array.from(out[key].data);
+  let action;
+  let probs;
+  if (data.length === 4) {
+    probs = data;
+    action = probs.indexOf(Math.max(...probs));
+  } else {
+    action = Number(data[0]);
+    probs = [0, 0, 0, 0];
+    probs[action] = 1;
+  }
+  setProbs(probs, action);
+  return action;
 }
 
-function stopLoop() {
-  if (timer) {
-    clearInterval(timer);
-    timer = null;
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function segPos(i, t) {
+  const cur = state.snake;
+  const prev = state.prevSnake;
+  // Map segment i on current snake to previous
+  if (!prev.length) return { x: cur[i][1], y: cur[i][0] };
+  if (cur.length === prev.length) {
+    const p = prev[i] || prev[prev.length - 1];
+    const c = cur[i];
+    return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+  }
+  if (cur.length > prev.length) {
+    // grew: new head; body maps prev[j] → cur[j+1]
+    if (i === cur.length - 1) {
+      const p = prev[prev.length - 1];
+      const c = cur[i];
+      return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+    }
+    const p = prev[i] || prev[0];
+    const c = cur[i];
+    return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+  }
+  // shrunk (normal move): prev had extra tail
+  const p = prev[i + 1] || prev[prev.length - 1];
+  const c = cur[i];
+  return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
+}
+
+function drawRoundedSeg(x, y, r, color) {
+  const c = cell();
+  const cx = x * c + c / 2;
+  const cy = y * c + c / 2;
+  ctx.beginPath();
+  ctx.fillStyle = color;
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawApple(fx, fy, pulse) {
+  const c = cell();
+  const cx = fx * c + c / 2;
+  const cy = fy * c + c / 2;
+  const r = (c * 0.32) * (1 + 0.08 * Math.sin(pulse));
+  ctx.beginPath();
+  ctx.fillStyle = "#e45d5d";
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  // leaf
+  ctx.beginPath();
+  ctx.fillStyle = "#3dbe8c";
+  ctx.ellipse(cx + r * 0.25, cy - r * 0.85, r * 0.35, r * 0.2, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  // stem
+  ctx.strokeStyle = "#6b4a2e";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r * 0.55);
+  ctx.lineTo(cx + r * 0.15, cy - r * 1.05);
+  ctx.stroke();
+}
+
+function drawSnake(t, now) {
+  const n = state.snake.length;
+  const c = cell();
+  for (let i = 0; i < n; i++) {
+    const { x, y } = segPos(i, t);
+    const along = i / Math.max(1, n - 1);
+    const isHead = i === n - 1;
+    const radius = isHead
+      ? c * 0.42
+      : c * (0.38 - 0.12 * (1 - along)); // taper toward tail
+    const color = isHead ? "#4ad29a" : `rgb(${35 + along * 40}, ${130 + along * 40}, ${90})`;
+    drawRoundedSeg(x, y, Math.max(c * 0.22, radius), color);
+
+    if (isHead) {
+      const [dy, dx] = DIRS[state.direction];
+      const cx = x * c + c / 2;
+      const cy = y * c + c / 2;
+      const ex = cx + dx * c * 0.12;
+      const ey = cy + dy * c * 0.12;
+      const ox = -dy * c * 0.14;
+      const oy = dx * c * 0.14;
+      ctx.fillStyle = "#0f1419";
+      ctx.beginPath();
+      ctx.arc(ex + ox, ey + oy, c * 0.07, 0, Math.PI * 2);
+      ctx.arc(ex - ox, ey - oy, c * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(ex + ox + dx * 1.5, ey + oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
+      ctx.arc(ex - ox + dx * 1.5, ey - oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (eatBurst > 0 && eatAt) {
+    const [ey, ex] = eatAt;
+    const cx = ex * c + c / 2;
+    const cy = ey * c + c / 2;
+    ctx.strokeStyle = `rgba(228, 93, 93, ${eatBurst})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, c * (0.3 + (1 - eatBurst) * 0.5), 0, Math.PI * 2);
+    ctx.stroke();
+    eatBurst = Math.max(0, eatBurst - 0.04);
   }
 }
 
-function startLoop() {
-  stopLoop();
-  timer = setInterval(async () => {
-    if (!state.alive) return;
-    try {
-      if (mode === "agent") {
-        const a = await agentAction();
-        step(a);
-      } else if (mode === "human") {
-        const a = humanAction == null ? state.direction : humanAction;
-        humanAction = null;
-        step(a);
-      }
-    } catch (err) {
-      console.error(err);
-      elStatus.textContent = "error";
-      stopLoop();
-    }
-  }, 120);
+function draw(now) {
+  const c = cell();
+  ctx.fillStyle = "#121820";
+  ctx.fillRect(0, 0, LOGICAL, LOGICAL);
+
+  // subtle grid
+  ctx.strokeStyle = "rgba(28, 38, 48, 0.9)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= GRID; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * c, 0);
+    ctx.lineTo(i * c, LOGICAL);
+    ctx.moveTo(0, i * c);
+    ctx.lineTo(LOGICAL, i * c);
+    ctx.stroke();
+  }
+
+  const t = easeInOut(Math.min(1, animT));
+  const pulse = now / 220;
+  drawApple(state.food[1], state.food[0], pulse);
+  drawSnake(t, now);
+
+  if (now < shakeUntil) {
+    // flash veil on death
+    ctx.fillStyle = "rgba(228, 93, 93, 0.08)";
+    ctx.fillRect(0, 0, LOGICAL, LOGICAL);
+  }
 }
 
-btnAgent.addEventListener("click", () => {
-  mode = "agent";
-  resetGame();
-  elStatus.textContent = "agent";
-  startLoop();
-});
+async function maybeLogicTick() {
+  if (!state.alive || paused || mode === "idle" || tickBusy) return;
+  tickBusy = true;
+  try {
+    let action;
+    if (mode === "agent") {
+      if (!session) return;
+      action = await agentDecide();
+    } else {
+      action = humanAction == null ? state.direction : humanAction;
+      humanAction = null;
+      setProbs(lastProbs, action);
+    }
+    logicStep(action);
+  } catch (err) {
+    console.error(err);
+    elStatus.textContent = "error";
+    mode = "idle";
+  } finally {
+    tickBusy = false;
+  }
+}
 
-btnHuman.addEventListener("click", () => {
-  mode = "human";
-  resetGame();
-  elStatus.textContent = "human";
-  startLoop();
-});
+function frame(ts) {
+  rafId = requestAnimationFrame(frame);
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(50, ts - lastTs);
+  lastTs = ts;
 
+  if (state.alive && !paused && mode !== "idle") {
+    tickAcc += dt;
+    const period = tickMs();
+    // Advance animation within the tick
+    animT = Math.min(1, animT + dt / period);
+    if (tickAcc >= period && animT >= 0.98) {
+      tickAcc = 0;
+      maybeLogicTick();
+    }
+  }
+
+  draw(ts);
+}
+
+function startLoop() {
+  if (!rafId) {
+    lastTs = 0;
+    rafId = requestAnimationFrame(frame);
+  }
+}
+
+function setMode(next, statusText) {
+  mode = next;
+  paused = false;
+  btnPause.textContent = "Pause";
+  resetGame();
+  elStatus.textContent = statusText;
+  startLoop();
+}
+
+btnAgent.addEventListener("click", () => setMode("agent", "agent"));
+btnHuman.addEventListener("click", () => setMode("human", "human"));
+btnPause.addEventListener("click", () => {
+  if (mode === "idle" || !state.alive) return;
+  paused = !paused;
+  btnPause.textContent = paused ? "Resume" : "Pause";
+  elStatus.textContent = paused ? "paused" : mode;
+});
 btnReset.addEventListener("click", () => {
-  resetGame();
-  elStatus.textContent = mode;
-  if (!timer) startLoop();
+  const keep = mode === "idle" ? "agent" : mode;
+  setMode(keep, keep);
+});
+btnAgain.addEventListener("click", () => {
+  const keep = mode === "idle" ? "agent" : mode;
+  setMode(keep, keep);
 });
 
 window.addEventListener("keydown", (e) => {
@@ -311,22 +564,59 @@ window.addEventListener("keydown", (e) => {
     ArrowLeft: 3,
     KeyA: 3,
   };
+  if (e.code === "Space") {
+    e.preventDefault();
+    btnPause.click();
+    return;
+  }
   if (map[e.code] !== undefined) {
     e.preventDefault();
     humanAction = map[e.code];
+    if (mode === "idle") setMode("human", "human");
   }
 });
 
+// Swipe controls (mobile)
+let touchX = 0;
+let touchY = 0;
+canvas.addEventListener(
+  "touchstart",
+  (e) => {
+    const t = e.changedTouches[0];
+    touchX = t.clientX;
+    touchY = t.clientY;
+  },
+  { passive: true },
+);
+canvas.addEventListener(
+  "touchend",
+  (e) => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchX;
+    const dy = t.clientY - touchY;
+    if (Math.hypot(dx, dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) humanAction = dx > 0 ? 1 : 3;
+    else humanAction = dy > 0 ? 2 : 0;
+    if (mode === "idle") setMode("human", "human");
+  },
+  { passive: true },
+);
+
+window.addEventListener("resize", setupHiDPI);
+
 async function boot() {
+  setupHiDPI();
   elStatus.textContent = "loading model…";
+  startLoop();
+  resetGame();
+  draw(performance.now());
   try {
     session = await ort.InferenceSession.create("./models/snake_ppo.onnx", {
       executionProviders: ["wasm"],
     });
-    elStatus.textContent = "ready";
+    elStatus.textContent = "ready — press Watch agent";
     btnAgent.disabled = false;
     btnHuman.disabled = false;
-    resetGame();
   } catch (err) {
     console.error(err);
     elStatus.textContent = "model missing — run export";
@@ -335,4 +625,5 @@ async function boot() {
 }
 
 btnAgent.disabled = true;
+btnHuman.disabled = true;
 boot();

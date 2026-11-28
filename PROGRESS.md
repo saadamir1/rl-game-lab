@@ -4,6 +4,19 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Smooth Pages demo UI
+
+**Shipped (static `web/`)**
+- RAF render loop; logic tick decoupled; eased segment interpolation
+- Rounded snake + directional eyes + tapered tail; pulsing apple + eat burst
+- Death shake + play-again overlay; speed slider; pause; high score (localStorage)
+- Softmax action-prob bars from ONNX (re-export); HiDPI canvas; swipe controls
+- Game / obs / PPO logic unchanged
+
+**Next:** short write-up (death → 5 fixes → freespace), then park.
+
+---
+
 ## 2026-11-28 — Free-space 1M resume number + Pages update
 
 **1M × seeds 7/42/123 (vector_fs)**

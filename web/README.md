@@ -22,5 +22,6 @@ Open http://127.0.0.1:8765/
 ## Notes
 
 - Observation = **17-dim** `vector_fs` (12 base + 4 flood-fill free-space + tail distance).
-- Model file: `web/models/snake_ppo.onnx` (free-space 1M PPO after anti-trap study).
-- Human mode uses arrow keys / WASD.
+- Model file: `web/models/snake_ppo.onnx` — outputs **softmax probs** (browser argmax + bars).
+- Smooth UI: RAF + eased motion, rounded snake, apple pulse, speed/pause, swipe, HiDPI.
+- Human: arrows / WASD / swipe.

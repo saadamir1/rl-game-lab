@@ -3,6 +3,7 @@
   "obs_dim": 17,
   "obs_mode": "vector_fs",
   "n_actions": 4,
+  "output": "softmax_probs",
   "grid_size": 10,
   "max_steps": 300,
   "action_meanings": [
