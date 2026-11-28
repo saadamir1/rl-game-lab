@@ -4,15 +4,25 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Phase 5 complete (API + dashboard + zoo + suite)
+
+**Shipped**
+- FastAPI: `/health`, `/v1/models`, `/v1/predict` (state or 12-dim obs); ONNX backend works without local SB3 zips
+- Dashboard at `/` — watch agent via API + human vs AI same-seed replay
+- Model zoo: `model_zoo/catalog.yaml`
+- Benchmark suite → `docs/phase5/leaderboard.md` (long PPO 22.07 > greedy 17.00)
+- 20 pytest green
+
+**Run:** `python -m rlgamelab.api.app` → http://127.0.0.1:8000/
+
+**Next**
+- Optional: public API host; Phase 6 when asked
+
+---
+
 ## 2026-11-28 — GitHub Pages live demo
 
 **Live:** https://saadamir1.github.io/rl-game-lab/
-- Actions workflow `.github/workflows/pages.yml` publishes `web/`
-- Verified: index/js/css/onnx all 200; browser Watch agent scored apples (status=agent)
-
-**Next**
-- You: pin repo + resume/LinkedIn with live link (check private window + phone)
-- Then Phase 5 FastAPI when asked
 
 ---
 

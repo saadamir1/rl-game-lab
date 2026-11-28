@@ -1,0 +1,56 @@
+# Model zoo — metadata for trained agents (paths relative to repo root)
+version: 1
+models:
+  - id: ppo_snake_long
+    name: PPO Snake long (1M)
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector
+    total_timesteps: 1_000_000
+    mean_score_heldout: 21.7
+    greedy_baseline: 17.66
+    multi_seed_mean: 20.9
+    multi_seed_stdev: 0.75
+    seeds: [7, 42, 123]
+    sb3_path: models/ppo_snake_long/agent_best.zip
+    onnx_path: web/models/snake_ppo.onnx
+    tags: [snake, ppo, showcase]
+    default: true
+
+  - id: ppo_snake_quick
+    name: PPO Snake quick (40k)
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 12
+    max_steps: 400
+    obs_mode: vector
+    total_timesteps: 40_000
+    sb3_path: models/ppo_snake_quick/ppo_snake_best.zip
+    tags: [snake, ppo, quick]
+    default: false
+
+  - id: phase4_ppo
+    name: Phase-4 PPO (20k compare)
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector
+    total_timesteps: 20_000
+    sb3_path: models/phase4_ppo_snake/agent_best.zip
+    tags: [snake, ppo, phase4]
+    default: false
+
+  - id: phase4_dqn
+    name: Phase-4 DQN (20k compare)
+    algorithm: DQN
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector
+    total_timesteps: 20_000
+    sb3_path: models/phase4_dqn_snake/agent_best.zip
+    tags: [snake, dqn, phase4]
+    default: false

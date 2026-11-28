@@ -20,10 +20,11 @@ Numbered history. Keep short. Newest work continues the sequence.
 14. **2026-11-28** — **3-seed OK:** 20.2 / 21.7 / 20.9 vs greedy 17.66 (all beat; mean 20.9±0.75).
 15. **2026-11-28** — **Phase 5 ONNX browser** shipped (`web/` + `snake_ppo.onnx`).
 16. **2026-11-28** — GitHub Pages live demo: https://saadamir1.github.io/rl-game-lab/
+17. **2026-11-28** — **Phase 5 done:** FastAPI `/v1/predict`, dashboard, model zoo, benchmark suite, human vs AI.
 
 ## In progress / next
 
-17. **Next** — Phase 5 FastAPI (serve action from game state); then dashboard / model zoo.
+18. **Next (when asked)** — Phase 6 fun picks, or polish/deploy API publicly.
 
 ## Guides from user (keep)
 

@@ -31,6 +31,15 @@ cd D:\MYAPPS\rl-game-lab
 
 Result: random mean_score 0.43 vs PPO 18.7 (max 30).
 
+### 2026-11-28 — Phase 5 API / dashboard / suite
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -m rlgamelab.evaluation.benchmark_suite --episodes 30
+.\.venv\Scripts\python.exe -m rlgamelab.api.app --port 8000
+# → http://127.0.0.1:8000/  and  /docs
+```
+
 ### 2026-11-28 — 3-seed + ONNX browser
 
 ```powershell

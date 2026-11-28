@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RL Game Lab — Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <h1>RL Game Lab</h1>
+        <p class="sub">
+          Dashboard · API-backed Snake ·
+          <a href="https://saadamir1.github.io/rl-game-lab/" target="_blank" rel="noreferrer"
+            >public ONNX demo</a
+          >
+        </p>
+      </header>
+
+      <section class="toolbar">
+        <label>
+          Model
+          <select id="model"></select>
+        </label>
+        <label>
+          Mode
+          <select id="mode">
+            <option value="agent">Watch agent (API)</option>
+            <option value="human">Human vs AI</option>
+          </select>
+        </label>
+        <button id="btn-start" class="primary" type="button">Start</button>
+        <button id="btn-reset" type="button">Reset</button>
+        <span id="api-status" class="pill">API…</span>
+      </section>
+
+      <section class="board-row">
+        <canvas id="board" width="400" height="400" aria-label="Snake board"></canvas>
+        <aside class="panel">
+          <h2>Live</h2>
+          <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+          <div class="stat"><span>Steps</span><strong id="steps">0</strong></div>
+          <div class="stat"><span>Status</span><strong id="status">idle</strong></div>
+          <div class="stat"><span>Backend</span><strong id="backend">—</strong></div>
+
+          <h2>Human vs AI</h2>
+          <div class="stat"><span>Your last</span><strong id="human-score">—</strong></div>
+          <div class="stat"><span>Agent (same seed)</span><strong id="agent-score">—</strong></div>
+          <p class="hint">
+            Human mode: arrows / WASD. On death, the agent replays the same seed via the API.
+          </p>
+
+          <h2>Model zoo</h2>
+          <ul id="zoo" class="zoo"></ul>
+        </aside>
+      </section>
+
+      <footer>
+        <code>GET /health</code> · <code>GET /v1/models</code> · <code>POST /v1/predict</code> ·
+        <a href="/docs">OpenAPI</a>
+      </footer>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

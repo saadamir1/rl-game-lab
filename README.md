@@ -44,7 +44,7 @@ No install. Watch the trained PPO or play yourself (arrows / WASD).
 | 2 Viewer / GIF / plots | Done |
 | 3 Engineering foundation | Done (CI, Docker, MLflow, vec envs, Maze + guide) |
 | 4 RL depth | Done — [phase4 report](docs/phase4/REPORT.md) |
-| 5 Product | **Live ONNX demo** on GitHub Pages; API / dashboard next |
+| 5 Product | **Done** — [Pages demo](https://saadamir1.github.io/rl-game-lab/) · API · dashboard · model zoo · [leaderboard](docs/phase5/leaderboard.md) |
 
 ## Setup
 
@@ -74,6 +74,32 @@ python -m rlgamelab.viewer.play --model models/ppo_snake_quick/ppo_snake_best.zi
 python -m rlgamelab.viewer.compare --early models/ppo_snake_quick/checkpoints/ppo_snake_10000_steps.zip --late models/ppo_snake_quick/ppo_snake_best.zip
 python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 10 --grid-size 12
 ```
+
+## API + dashboard (Phase 5)
+
+```powershell
+python -m rlgamelab.api.app
+# Dashboard:  http://127.0.0.1:8000/
+# OpenAPI:    http://127.0.0.1:8000/docs
+```
+
+```powershell
+# Predict from state
+curl -s -X POST http://127.0.0.1:8000/v1/predict -H "Content-Type: application/json" -d "{\"model_id\":\"ppo_snake_long\",\"state\":{\"grid_size\":10,\"snake\":[[5,4],[5,5],[5,6]],\"food\":[2,2],\"direction\":1,\"steps\":0,\"max_steps\":300}}"
+```
+
+Model zoo: [`model_zoo/catalog.yaml`](model_zoo/catalog.yaml). Benchmark: `python -m rlgamelab.evaluation.benchmark_suite`. Details: [`docs/phase5/README.md`](docs/phase5/README.md).
+
+### Leaderboard (held-out seed 50k, n=30)
+
+| Rank | Agent | Mean apples |
+|------|-------|-------------|
+| 1 | `ppo_snake_long` | **22.07** |
+| 2 | greedy | 17.00 |
+| 3 | `ppo_snake_quick` | 15.43 |
+| 4 | `phase4_ppo` | 8.00 |
+| 5 | `phase4_dqn` | 7.67 |
+| 6 | random | 0.17 |
 
 ## Browser demo (local / re-export)
 
