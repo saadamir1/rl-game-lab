@@ -108,7 +108,6 @@ let audioCtx = null;
 let muted = localStorage.getItem(MUTE_KEY) === "1";
 let confetti = [];
 let eatBits = [];
-let trail = [];
 let sessionMode = "idle";
 let fruitKind = "apple";
 let fruitPop = 0;
@@ -139,15 +138,76 @@ function skinHueBase() {
   return (meta.h + state.score * 7) % 360;
 }
 
-function segColor(i, n, alpha = 1) {
+/** Opaque skin color. t=0 tail → t=1 head. No alpha (avoids blotchy overlaps). */
+function skinTone(t, { outline = false, highlight = false } = {}) {
   const meta = SKIN_META[skinId] || SKIN_META.classic;
-  const t = n <= 1 ? 0 : i / (n - 1);
+  const u = Math.max(0, Math.min(1, t));
+  let h = skinHueBase();
+  if (skinId === "rainbow") h = (h + u * 120) % 360;
+  const s = Math.min(95, meta.s + (mode === "agent" ? 10 : 0));
+  let l = meta.l - (1 - u) * 14 + (mode === "agent" ? 4 : 0);
+  if (outline) l = Math.max(10, l - 24);
+  if (highlight) l = Math.min(78, l + 18);
+  return `hsl(${h} ${s}% ${l}%)`;
+}
+
+function segColor(i, n, alpha = 1) {
+  const t = n <= 1 ? 1 : i / (n - 1);
+  if (alpha >= 0.999) return skinTone(t);
+  const meta = SKIN_META[skinId] || SKIN_META.classic;
   let h = skinHueBase();
   if (skinId === "rainbow") h = (h + t * 120) % 360;
-  // Agent runs slightly brighter so human vs agent is easy to tell
   const s = Math.min(95, meta.s + (mode === "agent" ? 10 : 0));
-  const l = meta.l - (1 - t) * 16 + (mode === "agent" ? 4 : 0);
+  const l = meta.l - (1 - t) * 14 + (mode === "agent" ? 4 : 0);
   return `hsla(${h} ${s}% ${l}% / ${alpha})`;
+}
+
+/** Single continuous path through centers with rounded corners. */
+function buildSnakePath(pts, cornerR) {
+  const path = new Path2D();
+  if (pts.length < 2) return path;
+  path.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1];
+    const cur = pts[i];
+    const next = pts[i + 1];
+    const d1 = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+    const d2 = Math.hypot(next.x - cur.x, next.y - cur.y);
+    const r = Math.min(cornerR, d1 * 0.45, d2 * 0.45);
+    if (r < 0.5 || d1 < 1e-6 || d2 < 1e-6) {
+      path.lineTo(cur.x, cur.y);
+      continue;
+    }
+    const before = {
+      x: cur.x - ((cur.x - prev.x) / d1) * r,
+      y: cur.y - ((cur.y - prev.y) / d1) * r,
+    };
+    const after = {
+      x: cur.x + ((next.x - cur.x) / d2) * r,
+      y: cur.y + ((next.y - cur.y) / d2) * r,
+    };
+    path.lineTo(before.x, before.y);
+    path.quadraticCurveTo(cur.x, cur.y, after.x, after.y);
+  }
+  const last = pts[pts.length - 1];
+  path.lineTo(last.x, last.y);
+  return path;
+}
+
+function bodyGradient(pts, kind) {
+  const a = pts[0];
+  const b = pts[pts.length - 1];
+  const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+  if (skinId === "rainbow") {
+    g.addColorStop(0, skinTone(0, kind));
+    g.addColorStop(0.35, skinTone(0.35, kind));
+    g.addColorStop(0.7, skinTone(0.7, kind));
+    g.addColorStop(1, skinTone(1, kind));
+  } else {
+    g.addColorStop(0, skinTone(0, kind));
+    g.addColorStop(1, skinTone(1, kind));
+  }
+  return g;
 }
 
 function animateCounters() {
@@ -393,7 +453,6 @@ function resetGame() {
   eatBurst = 0;
   eatAt = null;
   deathFade = 0;
-  trail = [];
   eatBits = [];
   fruitPop = 0;
   prefetchPromise = null;
@@ -510,13 +569,12 @@ function flushProbsUi(probs, chosen, mutedFlag) {
     if (row) row.classList.toggle("active", !mutedFlag && i === chosen);
   }
   if (!mutedFlag && chosen >= 0) {
-    const row = document.querySelector(`.prob-row[data-act="${ACT_NAMES[chosen]}"]`);
-    const label = row?.querySelector(":scope > span");
-    if (label) {
+    const lab = document.getElementById(`pv-${ACT_NAMES[chosen]}`);
+    if (lab) {
       const badge = document.createElement("i");
       badge.className = "top-move";
       badge.textContent = "top";
-      label.appendChild(badge);
+      lab.appendChild(badge);
     }
   }
 }
@@ -910,63 +968,95 @@ function drawSnake(t, now) {
   if (!state.alive && deathFade > 0) {
     deathFade = Math.max(0, deathFade - (reduceMotion ? 1 : 0.03));
   }
+  if (fade <= 0.01) return;
 
   const head = pts[pts.length - 1];
-  if (state.alive && !reduceMotion) {
-    trail.push({ x: head.x, y: head.y, life: 1 });
-    if (trail.length > 14) trail.shift();
-  }
-  if (!reduceMotion) {
-    const tr = [];
-    for (const p of trail) {
-      p.life -= 0.06;
-      if (p.life <= 0) continue;
-      ctx.beginPath();
-      ctx.fillStyle = segColor(pts.length - 1, pts.length, 0.12 * p.life * fade);
-      ctx.arc(p.x, p.y, c * 0.16, 0, Math.PI * 2);
-      ctx.fill();
-      tr.push(p);
-    }
-    trail = tr;
-  }
+  const bodyW = c * 0.58;
+  const cornerR = c * 0.42;
 
-  // Connected thick path (not beads) — tapered by overlapping round segments
+  ctx.save();
+  ctx.globalAlpha = fade;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  const deathCut = !state.alive ? 1 - deathFade : 0;
-  for (let pass = 0; pass < 2; pass++) {
-    for (let i = 1; i < pts.length; i++) {
-      const along = i / (pts.length - 1);
-      if (along < deathCut - 0.05) continue;
-      const a = pts[i - 1];
-      const b = pts[i];
-      const w =
-        pass === 0
-          ? c * (0.42 + along * 0.28)
-          : c * (0.28 + along * 0.2);
+
+  // Constant-width trunk (skip first few pts — tapered separately)
+  const taperN = Math.min(4, Math.max(0, pts.length - 2));
+  const trunkPts = pts.length > taperN + 1 ? pts.slice(taperN) : pts;
+  const trunk = buildSnakePath(trunkPts, cornerR);
+
+  if (trunkPts.length >= 2) {
+    ctx.strokeStyle = bodyGradient(trunkPts, { outline: true });
+    ctx.lineWidth = bodyW + c * 0.14;
+    ctx.stroke(trunk);
+
+    ctx.strokeStyle = bodyGradient(trunkPts, {});
+    ctx.lineWidth = bodyW;
+    ctx.stroke(trunk);
+
+    ctx.strokeStyle = bodyGradient(trunkPts, { highlight: true });
+    ctx.lineWidth = Math.max(2, bodyW * 0.28);
+    ctx.stroke(trunk);
+
+    // Faint scale dashes along body
+    if (!reduceMotion && trunkPts.length >= 3) {
+      ctx.setLineDash([c * 0.22, c * 0.38]);
+      ctx.strokeStyle = skinTone(0.85, { highlight: true });
+      ctx.globalAlpha = fade * 0.35;
+      ctx.lineWidth = Math.max(1.2, bodyW * 0.12);
+      ctx.stroke(trunk);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = fade;
+    }
+  }
+
+  // Tail taper — last 3–4 segments only, opaque round strokes
+  if (taperN > 0 && pts.length >= 2) {
+    for (let i = 0; i < taperN; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const along = i / taperN;
+      const w = bodyW * (0.28 + along * 0.72);
+      const tt = i / Math.max(1, pts.length - 1);
       ctx.beginPath();
-      ctx.strokeStyle = segColor(
-        i,
-        pts.length,
-        fade * (pass === 0 ? 0.55 : 1),
-      );
+      ctx.strokeStyle = skinTone(tt, { outline: true });
+      ctx.lineWidth = w + c * 0.1;
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.strokeStyle = skinTone(tt);
       ctx.lineWidth = w;
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
-  }
-
-  // Soft head glow + head disc
-  if (fade > 0.2 && !reduceMotion) {
+  } else if (pts.length === 1) {
     ctx.beginPath();
-    ctx.fillStyle = segColor(pts.length - 1, pts.length, 0.22 * fade);
-    ctx.arc(head.x, head.y, c * 0.58, 0, Math.PI * 2);
+    ctx.fillStyle = skinTone(1, { outline: true });
+    ctx.arc(head.x, head.y, bodyW * 0.55, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Head — separate, slightly larger; glow on head only
+  if (!reduceMotion) {
+    ctx.beginPath();
+    ctx.fillStyle = skinTone(1);
+    ctx.globalAlpha = fade * 0.28;
+    ctx.arc(head.x, head.y, bodyW * 0.95, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = fade;
+  }
   ctx.beginPath();
-  ctx.fillStyle = segColor(pts.length - 1, pts.length, fade);
-  ctx.arc(head.x, head.y, c * 0.38, 0, Math.PI * 2);
+  ctx.fillStyle = skinTone(1, { outline: true });
+  ctx.arc(head.x, head.y, bodyW * 0.58, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.fillStyle = skinTone(1);
+  ctx.arc(head.x, head.y, bodyW * 0.48, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.fillStyle = skinTone(1, { highlight: true });
+  ctx.arc(head.x - c * 0.08, head.y - c * 0.1, bodyW * 0.16, 0, Math.PI * 2);
   ctx.fill();
 
   const [dy, dx] = DIRS[state.direction];
@@ -976,35 +1066,36 @@ function drawSnake(t, now) {
   const oy = dx * c * 0.14;
 
   if (headStyle === "shades") {
-    ctx.fillStyle = `rgba(15,20,25,${0.9 * fade})`;
+    ctx.fillStyle = "rgb(15,20,25)";
     ctx.fillRect(ex - c * 0.2, ey - c * 0.08, c * 0.4, c * 0.12);
   } else if (headStyle === "hat") {
-    ctx.fillStyle = `rgba(40,30,20,${fade})`;
+    ctx.fillStyle = "rgb(40,30,20)";
     ctx.fillRect(head.x - c * 0.22, head.y - c * 0.48, c * 0.44, c * 0.12);
     ctx.fillRect(head.x - c * 0.14, head.y - c * 0.62, c * 0.28, c * 0.16);
   } else {
-    ctx.fillStyle = `rgba(15,20,25,${fade})`;
+    ctx.fillStyle = "rgb(15,20,25)";
     ctx.beginPath();
     ctx.arc(ex + ox, ey + oy, c * 0.07, 0, Math.PI * 2);
     ctx.arc(ex - ox, ey - oy, c * 0.07, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = `rgba(255,255,255,${fade})`;
+    ctx.fillStyle = "rgb(255,255,255)";
     ctx.beginPath();
     ctx.arc(ex + ox + dx * 1.5, ey + oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
     ctx.arc(ex - ox + dx * 1.5, ey - oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Occasional tongue flick
   tongueT += 0.02;
-  if (state.alive && fade > 0.5 && Math.sin(tongueT) > 0.92) {
-    ctx.strokeStyle = `rgba(230,80,90,${fade})`;
+  if (state.alive && Math.sin(tongueT) > 0.92) {
+    ctx.strokeStyle = "rgb(230,80,90)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(head.x + dx * c * 0.35, head.y + dy * c * 0.35);
     ctx.lineTo(head.x + dx * c * 0.55, head.y + dy * c * 0.55);
     ctx.stroke();
   }
+
+  ctx.restore();
 
   if (eatBurst > 0 && eatAt) {
     const [eby, ebx] = eatAt;

@@ -408,7 +408,7 @@ button:disabled {
 
 .prob-row {
   display: grid;
-  grid-template-columns: 5.6rem 1fr 2.6rem;
+  grid-template-columns: 3.2rem 1fr 4.4rem;
   align-items: center;
   gap: 0.4rem;
   margin: 0.26rem 0;
@@ -416,32 +416,32 @@ button:disabled {
 }
 
 .prob-row > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
   color: var(--muted);
-  min-width: 0;
 }
 
 .top-move {
   flex: 0 0 auto;
   font-style: normal;
-  font-size: 0.58rem;
+  font-size: 0.55rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #1a1408;
   background: var(--warn);
   border-radius: 4px;
-  padding: 0.06rem 0.28rem;
+  padding: 0.05rem 0.26rem;
   line-height: 1.2;
 }
 
 .prob-row em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.28rem;
   font-style: normal;
-  text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .bar {

@@ -33,7 +33,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 24. **2026-11-29** — **UI chapter closed:** final cosmetics (skins/fruits/FX/badge/align/footer). Next = short write-up, then park.
 25. **2026-11-29** — **UI regression fix:** Top-move badge inline (no % overlap); connected snake body restored (cosmetics had reintroduced beads).
 26. **2026-11-29** — Restored **1.5s** get-ready (cosmetics had put 3s / 3-2-1 back).
-27. **Next** — Write-up → park. Later optional: checkpoint A/B ONNX; imitation offline.
+27. **2026-11-29** — **Last visual:** continuous opaque snake path (outline/fill/highlight, tail taper, no trail).
+28. **Next** — Write-up → park. Later optional: checkpoint A/B ONNX; imitation offline.
 
 ## Guides from user (keep)
 
@@ -41,9 +42,9 @@ Numbered history. Keep short. Newest work continues the sequence.
 - Project folder = **`D:\MYAPPS\rl-game-lab`** (moved off Desktop because C: was full).
 - Prefer D: for caches/temps/venvs — keep C: light.
 - **Do not regress locked UI fixes** when shipping cosmetics / Claude packs:
-  1. Connected snake body (not separate beads)
+  1. Continuous **opaque** path body (outline/fill/highlight) — not beads / translucent overlaps / trail
   2. Get-ready = **1.5s** (2→1), not 3s / 3-2-1
-  3. Top-move chip inline next to direction label — never absolute over `%`
+  3. Top-move chip next to `%` — never over the bar or direction label spill
 - Work phase-by-phase; do not jump ahead until asked.
 - Learn-while-building: brief RL explanations when introducing concepts.
 - Dual-login / tool-path tips: gitignored `local/gh-and-machine.md` only.

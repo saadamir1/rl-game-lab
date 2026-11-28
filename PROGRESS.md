@@ -4,6 +4,14 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Professional continuous snake body (last visual)
+
+- One Path2D through centers + rounded corners; opaque outline / fill / highlight
+- Head-to-tail skin gradient; taper only last 3–4 segs; head separate + glow only
+- Removed trail + body transparency (blotchy beads gone); skins still drive colors
+- TOP chip moved next to `%` (no bar overlap); logic/ONNX unchanged
+- Next: short write-up → park
+
 ## 2026-11-29 — Top-move + connected snake + 1.5s ready (regression)
 
 - Cosmetics commit reintroduced old bugs; undo those only
