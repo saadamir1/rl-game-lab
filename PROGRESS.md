@@ -6,7 +6,7 @@ Read this at the start of each session. Newest entries on top.
 
 ## 2026-11-29 — Human turn responsiveness
 
-- Queued left/right (etc.) finishes the current slide early so the turn isn’t delayed a full tick
+- Turn key soft-boosts current slide (~2.2×) — no snap-to-end jerk; still applies next tick
 
 ## 2026-11-29 — Eat hitch + favicon
 

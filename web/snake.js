@@ -59,6 +59,8 @@ let lastProbs = [0.25, 0.25, 0.25, 0.25];
 /** Prefetched ONNX result so agent ticks never stall the RAF loop. */
 let prefetch = null; // null | Promise<{action,probs}|null>
 let grewLastTick = false;
+/** >1 finishes the current slide faster after a turn key (no teleport). */
+let moveBoost = 1;
 
 const state = {
   snake: [],
@@ -145,6 +147,7 @@ function resetGame() {
   eatBurst = 0;
   eatAt = null;
   grewLastTick = false;
+  moveBoost = 1;
   prefetch = null;
   humanAction = null;
   paused = false;
@@ -621,11 +624,13 @@ function frame(ts) {
 
   if (state.alive && playing && !paused && mode !== "idle") {
     tickAcc += dt;
-    // Grow ticks: slightly faster head extension so “tail holds” doesn’t feel stuck
-    const period = grewLastTick ? tickMs() * 0.72 : tickMs();
+    // Grow: slightly faster. Turn key: soft boost (never snap animT → 1).
+    let period = grewLastTick ? tickMs() * 0.72 : tickMs();
+    period /= Math.max(1, moveBoost);
     animT = Math.min(1, animT + dt / period);
     if (tickAcc >= period && animT >= 0.98 && !tickBusy) {
       tickAcc = 0;
+      moveBoost = 1;
       maybeLogicTick();
     }
   }
@@ -687,9 +692,9 @@ btnAgain.addEventListener("click", () => {
 });
 
 /**
- * Queue a human turn. Valid turns apply on the next logic tick ASAP
- * (finish current slide early) so wall escapes don’t wait a full step.
- * 180° reverse is ignored — same as classic Snake.
+ * Queue a human turn for the next logic tick.
+ * Soft-boosts the rest of the current slide (2.2×) — no snap/jerk.
+ * 180° reverse ignored (classic Snake).
  */
 function queueHumanAction(act) {
   if (act === OPP[state.direction]) return;
@@ -699,11 +704,7 @@ function queueHumanAction(act) {
     return;
   }
   if (mode !== "human" || !playing || paused || !state.alive) return;
-  // Turn pending: don’t wait out the rest of the move animation
-  if (act !== state.direction) {
-    animT = 1;
-    tickAcc = Math.max(tickAcc, tickMs());
-  }
+  if (act !== state.direction) moveBoost = Math.max(moveBoost, 2.2);
 }
 
 window.addEventListener("keydown", (e) => {
