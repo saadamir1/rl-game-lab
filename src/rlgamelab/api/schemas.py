@@ -34,6 +34,16 @@ class PredictResponse(BaseModel):
     backend: Literal["sb3", "onnx"]
 
 
+class ExplainResponse(BaseModel):
+    action: int
+    action_name: Literal["up", "right", "down", "left"]
+    action_probs: dict[str, float]
+    value: float | None = None
+    model_id: str
+    backend: Literal["sb3", "onnx"]
+    note: str | None = None
+
+
 class ModelInfo(BaseModel):
     id: str
     name: str

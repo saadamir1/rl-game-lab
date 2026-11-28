@@ -4,6 +4,31 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Phase 6 complete (personalities + explain + death heatmap)
+
+**Shipped**
+- Reward personalities: `aggressive` / `safe` / `hunter` in `SnakeEnv` + 3 short PPO trains
+- Zoo entries + `docs/phase6/personalities.json` (hunter 9.8 mean apples best of the three)
+- `POST /v1/explain` — soft action probs + value (SB3); one-hot note for ONNX
+- Dashboard prob bars via explain endpoint
+- Death heatmap: `death_cell` in env info → `assets/death_heatmap.png` + JSON (78 body / 18 wall / 4 timeout @ 100 eps)
+- Docs: `docs/phase6/README.md`; package `0.4.0`; 20 pytest green
+
+**Run**
+```powershell
+python scripts/train_personalities.py
+python -m rlgamelab.evaluation.death_heatmap --episodes 100
+python -m rlgamelab.api.app   # explain bars on dashboard
+```
+
+**Parked (later Phase 6 picks)**
+- Multi-snake self-play, imitation from human GIFs, adaptive difficulty
+
+**Next**
+- Optional public API host; or more Phase 6 fun picks when asked
+
+---
+
 ## 2026-11-28 — Phase 5 complete (API + dashboard + zoo + suite)
 
 **Shipped**

@@ -63,3 +63,22 @@ def test_health_and_predict_onnx() -> None:
     assert body["action"] in (0, 1, 2, 3)
     assert body["action_name"] in ("up", "right", "down", "left")
     assert body["backend"] in ("onnx", "sb3")
+
+    ex = client.post(
+        "/v1/explain",
+        json={
+            "model_id": "ppo_snake_long",
+            "state": {
+                "grid_size": 10,
+                "snake": snake,
+                "food": [2, 2],
+                "direction": 1,
+                "steps": 0,
+                "max_steps": 300,
+            },
+        },
+    )
+    assert ex.status_code == 200, ex.text
+    expl = ex.json()
+    assert set(expl["action_probs"]) == {"up", "right", "down", "left"}
+    assert abs(sum(expl["action_probs"].values()) - 1.0) < 1e-5

@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from rlgamelab.api.inference import ModelServer
 from rlgamelab.api.obs_from_state import vector_obs_from_state
 from rlgamelab.api.schemas import (
+    ExplainResponse,
     HealthResponse,
     ModelInfo,
     PredictRequest,
@@ -35,8 +36,8 @@ server = ModelServer()
 
 app = FastAPI(
     title="RL Game Lab API",
-    version="0.3.0",
-    description="Send Snake state or a 12-dim observation → get a trained agent's action.",
+    version="0.4.0",
+    description="Serve Snake agents: predict, explain (action probs), model zoo.",
 )
 
 app.add_middleware(
@@ -107,20 +108,24 @@ def model_detail(model_id: str) -> ModelInfo:
     raise HTTPException(status_code=404, detail=f"Unknown model_id={model_id}")
 
 
-@app.post("/v1/predict", response_model=PredictResponse)
-def predict(req: PredictRequest) -> PredictResponse:
+def _obs_from_request(req: PredictRequest) -> np.ndarray:
     if req.observation is None and req.state is None:
         raise HTTPException(status_code=422, detail="Provide observation or state")
     if req.observation is not None:
         obs = np.asarray(req.observation, dtype=np.float32)
         if obs.shape != (12,):
             raise HTTPException(status_code=422, detail="observation must be length 12")
-    else:
-        assert req.state is not None
-        st = req.state
-        obs = vector_obs_from_state(
-            st.grid_size, st.snake, st.food, st.direction, st.steps, st.max_steps
-        )
+        return obs
+    assert req.state is not None
+    st = req.state
+    return vector_obs_from_state(
+        st.grid_size, st.snake, st.food, st.direction, st.steps, st.max_steps
+    )
+
+
+@app.post("/v1/predict", response_model=PredictResponse)
+def predict(req: PredictRequest) -> PredictResponse:
+    obs = _obs_from_request(req)
     try:
         action, name, mid, backend = server.predict(
             obs, model_id=req.model_id, deterministic=req.deterministic
@@ -130,6 +135,19 @@ def predict(req: PredictRequest) -> PredictResponse:
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return PredictResponse(action=action, action_name=name, model_id=mid, backend=backend)
+
+
+@app.post("/v1/explain", response_model=ExplainResponse)
+def explain(req: PredictRequest) -> ExplainResponse:
+    """Action probabilities (+ value for SB3). Useful for explainability UI."""
+    obs = _obs_from_request(req)
+    try:
+        data = server.explain(obs, model_id=req.model_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return ExplainResponse(**data)
 
 
 @app.get("/")

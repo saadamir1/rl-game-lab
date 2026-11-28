@@ -1,0 +1,22 @@
+experiment_name: ppo_snake_aggressive
+seed: 11
+device: cpu
+algorithm: PPO
+total_timesteps: 25_000
+n_envs: 8
+policy: MlpPolicy
+env:
+  id: Snake-v0
+  grid_size: 10
+  max_steps: 300
+  reward_mode: aggressive
+  obs_mode: vector
+ppo:
+  learning_rate: 0.0005
+  n_steps: 1024
+  batch_size: 64
+  gamma: 0.99
+tracking:
+  mlflow: false
+logging:
+  tensorboard_log: logs/tb

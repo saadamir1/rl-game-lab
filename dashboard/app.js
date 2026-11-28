@@ -17,6 +17,8 @@ const elScore = document.getElementById("score");
 const elSteps = document.getElementById("steps");
 const elStatus = document.getElementById("status");
 const elBackend = document.getElementById("backend");
+const elValue = document.getElementById("value");
+const elProbs = document.getElementById("probs");
 const elApi = document.getElementById("api-status");
 const elModel = document.getElementById("model");
 const elMode = document.getElementById("mode");
@@ -148,6 +150,20 @@ function draw() {
   });
 }
 
+function renderProbs(probs, value) {
+  elProbs.innerHTML = "";
+  ["up", "right", "down", "left"].forEach((name) => {
+    const p = probs?.[name] ?? 0;
+    const row = document.createElement("div");
+    row.className = "prob-row";
+    row.innerHTML = `<span>${name}</span><div class="prob-bar"><span style="width:${(
+      p * 100
+    ).toFixed(1)}%"></span></div><span>${(p * 100).toFixed(0)}%</span>`;
+    elProbs.appendChild(row);
+  });
+  elValue.textContent = value == null ? "—" : Number(value).toFixed(2);
+}
+
 async function apiPredict() {
   const body = {
     model_id: elModel.value || null,
@@ -160,14 +176,26 @@ async function apiPredict() {
       max_steps: MAX_STEPS,
     },
   };
-  const res = await fetch("/v1/predict", {
+  // Prefer explain (probs + value); fall back to predict
+  let res = await fetch("/v1/explain", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    res = await fetch("/v1/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    elBackend.textContent = data.backend;
+    return data.action;
+  }
   const data = await res.json();
   elBackend.textContent = data.backend;
+  renderProbs(data.action_probs, data.value);
   return data.action;
 }
 

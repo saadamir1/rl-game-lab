@@ -54,3 +54,45 @@ models:
     sb3_path: models/phase4_dqn_snake/agent_best.zip
     tags: [snake, dqn, phase4]
     default: false
+
+  - id: ppo_snake_aggressive
+    name: Aggressive personality (risk-seeking)
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector
+    reward_mode: aggressive
+    total_timesteps: 40_000
+    mean_score_heldout: 4.88
+    sb3_path: models/ppo_snake_aggressive/agent_best.zip
+    tags: [snake, ppo, personality, aggressive]
+    default: false
+
+  - id: ppo_snake_safe
+    name: Safe personality (cautious)
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector
+    reward_mode: safe
+    total_timesteps: 40_000
+    mean_score_heldout: 4.92
+    sb3_path: models/ppo_snake_safe/agent_best.zip
+    tags: [snake, ppo, personality, safe]
+    default: false
+
+  - id: ppo_snake_hunter
+    name: Hunter personality (food-obsessed)
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector
+    reward_mode: hunter
+    total_timesteps: 40_000
+    mean_score_heldout: 9.8
+    sb3_path: models/ppo_snake_hunter/agent_best.zip
+    tags: [snake, ppo, personality, hunter]
+    default: false

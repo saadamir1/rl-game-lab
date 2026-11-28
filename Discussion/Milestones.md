@@ -21,10 +21,11 @@ Numbered history. Keep short. Newest work continues the sequence.
 15. **2026-11-28** — **Phase 5 ONNX browser** shipped (`web/` + `snake_ppo.onnx`).
 16. **2026-11-28** — GitHub Pages live demo: https://saadamir1.github.io/rl-game-lab/
 17. **2026-11-28** — **Phase 5 done:** FastAPI `/v1/predict`, dashboard, model zoo, benchmark suite, human vs AI.
+18. **2026-11-28** — **Phase 6 done:** personalities (agg/safe/hunter), `/v1/explain` + dashboard probs, death heatmap (body deaths dominate).
 
 ## In progress / next
 
-18. **Next (when asked)** — Phase 6 fun picks, or polish/deploy API publicly.
+19. **Next (when asked)** — Public API host, or more Phase 6 picks (self-play / imitation / adaptive difficulty).
 
 ## Guides from user (keep)
 

@@ -1,0 +1,32 @@
+[
+  {
+    "experiment": "ppo_snake_aggressive",
+    "config": "configs/ppo_snake_aggressive.yaml",
+    "model": "D:\\MYAPPS\\rl-game-lab\\models\\ppo_snake_aggressive\\agent_best.zip",
+    "episodes": 25.0,
+    "mean_score": 4.88,
+    "max_score": 15.0,
+    "mean_length": 7.88,
+    "mean_return": 4.0
+  },
+  {
+    "experiment": "ppo_snake_safe",
+    "config": "configs/ppo_snake_safe.yaml",
+    "model": "D:\\MYAPPS\\rl-game-lab\\models\\ppo_snake_safe\\agent_best.zip",
+    "episodes": 25.0,
+    "mean_score": 4.92,
+    "max_score": 13.0,
+    "mean_length": 7.92,
+    "mean_return": 4.84
+  },
+  {
+    "experiment": "ppo_snake_hunter",
+    "config": "configs/ppo_snake_hunter.yaml",
+    "model": "D:\\MYAPPS\\rl-game-lab\\models\\ppo_snake_hunter\\agent_best.zip",
+    "episodes": 25.0,
+    "mean_score": 9.8,
+    "max_score": 18.0,
+    "mean_length": 12.8,
+    "mean_return": 8.8
+  }
+]

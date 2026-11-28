@@ -45,6 +45,7 @@ No install. Watch the trained PPO or play yourself (arrows / WASD).
 | 3 Engineering foundation | Done (CI, Docker, MLflow, vec envs, Maze + guide) |
 | 4 RL depth | Done — [phase4 report](docs/phase4/REPORT.md) |
 | 5 Product | **Done** — [Pages demo](https://saadamir1.github.io/rl-game-lab/) · API · dashboard · model zoo · [leaderboard](docs/phase5/leaderboard.md) |
+| 6 Creative extras | **Done** — personalities · explain API · death heatmap · [phase6 notes](docs/phase6/README.md) |
 
 ## Setup
 
@@ -89,6 +90,22 @@ curl -s -X POST http://127.0.0.1:8000/v1/predict -H "Content-Type: application/j
 ```
 
 Model zoo: [`model_zoo/catalog.yaml`](model_zoo/catalog.yaml). Benchmark: `python -m rlgamelab.evaluation.benchmark_suite`. Details: [`docs/phase5/README.md`](docs/phase5/README.md).
+
+## Phase 6 — personalities + explain + failure map
+
+```powershell
+python scripts/train_personalities.py
+python -m rlgamelab.evaluation.death_heatmap --episodes 100
+# Dashboard shows action-prob bars via POST /v1/explain
+```
+
+| Personality | Mean apples (25 eps) |
+|-------------|----------------------|
+| hunter | **9.8** |
+| safe | 4.92 |
+| aggressive | 4.88 |
+
+Death heatmap (long PPO, 100 eps): mostly **body** collisions (78) vs wall (18). Asset: `assets/death_heatmap.png`. Notes: [`docs/phase6/README.md`](docs/phase6/README.md).
 
 ### Leaderboard (held-out seed 50k, n=30)
 

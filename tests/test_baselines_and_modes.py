@@ -9,7 +9,7 @@ from rlgamelab.envs.snake_env import SnakeEnv
 
 
 def test_reward_modes_and_grid_obs() -> None:
-    for mode in ("sparse", "dense", "survival"):
+    for mode in ("sparse", "dense", "survival", "aggressive", "safe", "hunter"):
         env = SnakeEnv(grid_size=8, max_steps=20, reward_mode=mode)
         obs, _ = env.reset(seed=0)
         assert obs.shape == (12,)

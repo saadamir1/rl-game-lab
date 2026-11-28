@@ -9,6 +9,9 @@ Reward modes:
   - sparse (default): +1 food, -1 death
   - dense: sparse + small progress toward food
   - survival: sparse + tiny alive bonus each step
+  - aggressive: big food, mild death (risk-seeking personality)
+  - safe: mild food, harsh death + alive bonus (cautious personality)
+  - hunter: strong progress shaping toward food (food-obsessed personality)
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ _DIRS: tuple[tuple[int, int], ...] = (
     (0, -1),
 )
 _OPPOSITE = {0: 2, 1: 3, 2: 0, 3: 1}
-_REWARD_MODES = ("sparse", "dense", "survival")
+_REWARD_MODES = ("sparse", "dense", "survival", "aggressive", "safe", "hunter")
 _OBS_MODES = ("vector", "grid")
 
 
@@ -114,13 +117,15 @@ class SnakeEnv(gym.Env):
         terminated = False
         truncated = False
 
+        death_cell: tuple[int, int] | None = None
         if self._is_collision(new_head):
-            reward = -1.0
+            reward = self._death_penalty()
             terminated = True
+            death_cell = new_head
         else:
             self._snake.append(new_head)
             if new_head == self._food:
-                reward = 1.0
+                reward = self._food_reward()
                 self._score += 1
                 if len(self._snake) >= self.grid_size * self.grid_size:
                     terminated = True
@@ -128,17 +133,21 @@ class SnakeEnv(gym.Env):
                     self._spawn_food()
             else:
                 self._snake.popleft()
-                if self.reward_mode == "dense":
-                    new_dist = self._manhattan(new_head, self._food)
-                    reward += 0.1 * (old_dist - new_dist)
-                elif self.reward_mode == "survival":
-                    reward += 0.001
+                reward += self._shaping_reward(old_dist, new_head)
 
             if not terminated and self._steps >= self.max_steps:
                 truncated = True
 
         obs = self._get_obs()
         info = self._info()
+        if death_cell is not None:
+            info["death_cell"] = death_cell
+            info["death_oob"] = (
+                death_cell[0] < 0
+                or death_cell[1] < 0
+                or death_cell[0] >= self.grid_size
+                or death_cell[1] >= self.grid_size
+            )
         if self.render_mode == "human":
             self._render_human()
         return obs, float(reward), terminated, truncated, info
@@ -175,6 +184,29 @@ class SnakeEnv(gym.Env):
         if y < 0 or y >= self.grid_size or x < 0 or x >= self.grid_size:
             return True
         return cell in self._snake
+
+    def _food_reward(self) -> float:
+        if self.reward_mode == "aggressive":
+            return 2.0
+        if self.reward_mode == "safe":
+            return 0.5
+        return 1.0
+
+    def _death_penalty(self) -> float:
+        if self.reward_mode == "aggressive":
+            return -0.5
+        if self.reward_mode == "safe":
+            return -3.0
+        return -1.0
+
+    def _shaping_reward(self, old_dist: int, new_head: tuple[int, int]) -> float:
+        if self.reward_mode in ("dense", "hunter"):
+            scale = 0.25 if self.reward_mode == "hunter" else 0.1
+            new_dist = self._manhattan(new_head, self._food)
+            return scale * (old_dist - new_dist)
+        if self.reward_mode in ("survival", "safe"):
+            return 0.01 if self.reward_mode == "safe" else 0.001
+        return 0.0
 
     @staticmethod
     def _manhattan(a: tuple[int, int], b: tuple[int, int]) -> int:
