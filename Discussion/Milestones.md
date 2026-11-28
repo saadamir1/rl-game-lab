@@ -43,9 +43,11 @@ Numbered history. Keep short. Newest work continues the sequence.
 - Project folder = **`D:\MYAPPS\rl-game-lab`** (moved off Desktop because C: was full).
 - Prefer D: for caches/temps/venvs — keep C: light.
 - **Do not regress locked UI fixes** when shipping cosmetics / Claude packs:
-  1. Continuous **opaque** path body (outline/fill/highlight) — not beads / translucent overlaps / trail
+  1. Body = **one constant-width** Path2D (round caps/joins, outline/fill/highlight) — **no taper**, no beads, no trail
   2. Get-ready = **1.5s** (2→1), not 3s / 3-2-1
-  3. Top-move chip next to `%` — never over the bar or direction label spill
+  3. Top-move chip beside **direction label** (Left/Up…) — never on `%`
+  4. Prob bar width **===** displayed % (no CSS width transition, no min-2% floor)
+  5. Red eat FX only on apple eat, brief; mobile = swipe board + on-screen pad
 - Work phase-by-phase; do not jump ahead until asked.
 - Learn-while-building: brief RL explanations when introducing concepts.
 - Dual-login / tool-path tips: gitignored `local/gh-and-machine.md` only.

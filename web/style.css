@@ -165,6 +165,9 @@ body {
   background: var(--board);
   border: 1px solid var(--line);
   border-radius: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #board.shake {
@@ -408,7 +411,7 @@ button:disabled {
 
 .prob-row {
   display: grid;
-  grid-template-columns: 3.2rem 1fr 4.4rem;
+  grid-template-columns: 5.2rem 1fr 2.8rem;
   align-items: center;
   gap: 0.4rem;
   margin: 0.26rem 0;
@@ -416,7 +419,11 @@ button:disabled {
 }
 
 .prob-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
   color: var(--muted);
+  min-width: 0;
 }
 
 .top-move {
@@ -434,11 +441,8 @@ button:disabled {
 }
 
 .prob-row em {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.28rem;
   font-style: normal;
+  text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
   white-space: nowrap;
@@ -458,11 +462,47 @@ button:disabled {
   width: 0%;
   background: linear-gradient(90deg, var(--accent-dim), var(--accent));
   border-radius: inherit;
-  transition: width 0.12s ease;
+  /* no width transition — % text and bar must match instantly */
 }
 
 .prob-row.active .bar i {
   background: linear-gradient(90deg, #a88620, var(--warn));
+}
+
+.touch-pad {
+  display: none;
+  margin-top: 0.75rem;
+  justify-items: center;
+  gap: 0.35rem;
+}
+
+.touch-pad-mid {
+  display: flex;
+  gap: 1.4rem;
+}
+
+.touch-pad button {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.touch-pad button:active {
+  border-color: var(--accent-border);
+  background: var(--accent-dim);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .touch-pad {
+    display: grid;
+  }
 }
 
 .hint {

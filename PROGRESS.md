@@ -4,17 +4,23 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Body/probs/mobile locked (stop polish)
+
+- Constant-width Path2D only (round caps = soft tail) — **removed broken taper**
+- Prob bars: width === % instantly (killed CSS transition + 2% floor)
+- TOP chip back beside direction label; `%` column clean
+- Eat ring/dots brief + only on apple; no tongue red spike
+- Mobile: swipe on board (`touch-action: none`) + on-screen ▲◀▶▼ pad
+- Industry: single stroke path (canvas snake tutorials) + swipe queue
+- **Stop UI polish** — write-up already shipped
+
 ## 2026-11-29 — Write-up + park
 
 - `docs/writeup-snake-antitrap.md` — death → 5 fixes → freespace → 1M (linked from README)
-- UI chapter closed; no more feature sprawl unless asked
 
-## 2026-11-29 — Professional continuous snake body (last visual)
+## 2026-11-29 — Professional continuous snake body (superseded)
 
-- One Path2D through centers + rounded corners; opaque outline / fill / highlight
-- Head-to-tail skin gradient; taper only last 3–4 segs; head separate + glow only
-- Removed trail + body transparency (blotchy beads gone); skins still drive colors
-- TOP chip moved next to `%` (no bar overlap); logic/ONNX unchanged
+- Taper attempt caused tail blocks/spike — replaced by constant-width lock above
 
 ## 2026-11-29 — Top-move + connected snake + 1.5s ready (regression)
 

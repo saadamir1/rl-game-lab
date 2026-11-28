@@ -112,7 +112,6 @@ let sessionMode = "idle";
 let fruitKind = "apple";
 let fruitPop = 0;
 let deathFade = 0;
-let tongueT = 0;
 let dispScore = 0;
 let dispHigh = highScore;
 let skinId = localStorage.getItem(SKIN_KEY) || "classic";
@@ -564,17 +563,20 @@ function flushProbsUi(probs, chosen, mutedFlag) {
     const bar = document.getElementById(`p-${name}`);
     const lab = document.getElementById(`pv-${name}`);
     const row = document.querySelector(`.prob-row[data-act="${name}"]`);
-    if (bar) bar.style.width = mutedFlag ? "0%" : `${Math.max(2, pct)}%`;
+    // Exact match to label — never floor 0% to 2%, never CSS-lag the width
+    if (bar) bar.style.width = mutedFlag ? "0%" : `${pct}%`;
     if (lab) lab.textContent = mutedFlag ? "—" : `${pct}%`;
     if (row) row.classList.toggle("active", !mutedFlag && i === chosen);
   }
+  // TOP chip beside direction name (Left / Up…), never on the % column
   if (!mutedFlag && chosen >= 0) {
-    const lab = document.getElementById(`pv-${ACT_NAMES[chosen]}`);
-    if (lab) {
+    const row = document.querySelector(`.prob-row[data-act="${ACT_NAMES[chosen]}"]`);
+    const dirLabel = row?.querySelector(":scope > span");
+    if (dirLabel) {
       const badge = document.createElement("i");
       badge.className = "top-move";
       badge.textContent = "top";
-      lab.appendChild(badge);
+      dirLabel.appendChild(badge);
     }
   }
 }
@@ -703,7 +705,7 @@ function logicStep(action) {
     eatBurst = 1;
     eatAt = [head[0], head[1]];
     beep(480 + Math.min(8, state.score) * 12, 0.05, "sine", 0.035);
-    spawnEatBits(head[1], head[0], fruitKind === "golden");
+    spawnEatBits(head[1], head[0], fruitKind === "golden"); // brief, decays fast
     if (isNewHs) {
       spawnConfetti();
       beep(620, 0.08, "triangle", 0.04);
@@ -875,13 +877,14 @@ function snakeDrawPoints(t) {
 
 function spawnEatBits(fx, fy, golden) {
   if (reduceMotion) return;
+  eatBits = []; // only the latest eat burst
   const c = cell();
   const cx = fx * c + c / 2;
   const cy = fy * c + c / 2;
-  const n = golden ? 18 : 10;
+  const n = golden ? 8 : 5;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 1.2 + Math.random() * 2.4;
+    const sp = 0.9 + Math.random() * 1.4;
     eatBits.push({
       x: cx,
       y: cy,
@@ -898,12 +901,12 @@ function drawEatBits() {
   for (const p of eatBits) {
     p.x += p.vx;
     p.y += p.vy;
-    p.life -= reduceMotion ? 1 : 0.045;
+    p.life -= reduceMotion ? 1 : 0.1;
     if (p.life <= 0) continue;
-    ctx.globalAlpha = p.life;
+    ctx.globalAlpha = Math.max(0, p.life);
     ctx.fillStyle = p.golden ? "#f0d56a" : "#e45d5d";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
     ctx.fill();
     next.push(p);
   }
@@ -971,92 +974,51 @@ function drawSnake(t, now) {
   if (fade <= 0.01) return;
 
   const head = pts[pts.length - 1];
-  const bodyW = c * 0.58;
-  const cornerR = c * 0.42;
+  // Industry canvas snake: one constant-width stroke, round caps = soft tail (no taper)
+  const bodyW = c * 0.56;
+  const cornerR = c * 0.4;
+  const path = buildSnakePath(pts, cornerR);
 
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // Constant-width trunk (skip first few pts — tapered separately)
-  const taperN = Math.min(4, Math.max(0, pts.length - 2));
-  const trunkPts = pts.length > taperN + 1 ? pts.slice(taperN) : pts;
-  const trunk = buildSnakePath(trunkPts, cornerR);
+  if (pts.length >= 2) {
+    ctx.strokeStyle = bodyGradient(pts, { outline: true });
+    ctx.lineWidth = bodyW + c * 0.12;
+    ctx.stroke(path);
 
-  if (trunkPts.length >= 2) {
-    ctx.strokeStyle = bodyGradient(trunkPts, { outline: true });
-    ctx.lineWidth = bodyW + c * 0.14;
-    ctx.stroke(trunk);
-
-    ctx.strokeStyle = bodyGradient(trunkPts, {});
+    ctx.strokeStyle = bodyGradient(pts, {});
     ctx.lineWidth = bodyW;
-    ctx.stroke(trunk);
+    ctx.stroke(path);
 
-    ctx.strokeStyle = bodyGradient(trunkPts, { highlight: true });
-    ctx.lineWidth = Math.max(2, bodyW * 0.28);
-    ctx.stroke(trunk);
-
-    // Faint scale dashes along body
-    if (!reduceMotion && trunkPts.length >= 3) {
-      ctx.setLineDash([c * 0.22, c * 0.38]);
-      ctx.strokeStyle = skinTone(0.85, { highlight: true });
-      ctx.globalAlpha = fade * 0.35;
-      ctx.lineWidth = Math.max(1.2, bodyW * 0.12);
-      ctx.stroke(trunk);
-      ctx.setLineDash([]);
-      ctx.globalAlpha = fade;
-    }
-  }
-
-  // Tail taper — last 3–4 segments only, opaque round strokes
-  if (taperN > 0 && pts.length >= 2) {
-    for (let i = 0; i < taperN; i++) {
-      const a = pts[i];
-      const b = pts[i + 1];
-      const along = i / taperN;
-      const w = bodyW * (0.28 + along * 0.72);
-      const tt = i / Math.max(1, pts.length - 1);
-      ctx.beginPath();
-      ctx.strokeStyle = skinTone(tt, { outline: true });
-      ctx.lineWidth = w + c * 0.1;
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.strokeStyle = skinTone(tt);
-      ctx.lineWidth = w;
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-  } else if (pts.length === 1) {
+    ctx.strokeStyle = bodyGradient(pts, { highlight: true });
+    ctx.lineWidth = Math.max(2, bodyW * 0.26);
+    ctx.stroke(path);
+  } else {
     ctx.beginPath();
     ctx.fillStyle = skinTone(1, { outline: true });
     ctx.arc(head.x, head.y, bodyW * 0.55, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Head — separate, slightly larger; glow on head only
+  // Head on top — soft glow only here
   if (!reduceMotion) {
     ctx.beginPath();
     ctx.fillStyle = skinTone(1);
-    ctx.globalAlpha = fade * 0.28;
-    ctx.arc(head.x, head.y, bodyW * 0.95, 0, Math.PI * 2);
+    ctx.globalAlpha = fade * 0.22;
+    ctx.arc(head.x, head.y, bodyW * 0.85, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = fade;
   }
   ctx.beginPath();
   ctx.fillStyle = skinTone(1, { outline: true });
-  ctx.arc(head.x, head.y, bodyW * 0.58, 0, Math.PI * 2);
+  ctx.arc(head.x, head.y, bodyW * 0.55, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
   ctx.fillStyle = skinTone(1);
-  ctx.arc(head.x, head.y, bodyW * 0.48, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.fillStyle = skinTone(1, { highlight: true });
-  ctx.arc(head.x - c * 0.08, head.y - c * 0.1, bodyW * 0.16, 0, Math.PI * 2);
+  ctx.arc(head.x, head.y, bodyW * 0.46, 0, Math.PI * 2);
   ctx.fill();
 
   const [dy, dx] = DIRS[state.direction];
@@ -1085,28 +1047,30 @@ function drawSnake(t, now) {
     ctx.fill();
   }
 
-  tongueT += 0.02;
-  if (state.alive && Math.sin(tongueT) > 0.92) {
-    ctx.strokeStyle = "rgb(230,80,90)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(head.x + dx * c * 0.35, head.y + dy * c * 0.35);
-    ctx.lineTo(head.x + dx * c * 0.55, head.y + dy * c * 0.55);
-    ctx.stroke();
-  }
-
   ctx.restore();
+}
 
-  if (eatBurst > 0 && eatAt) {
-    const [eby, ebx] = eatAt;
-    const cx = ebx * c + c / 2;
-    const cy = eby * c + c / 2;
-    ctx.strokeStyle = `rgba(228, 93, 93, ${eatBurst})`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, c * (0.3 + (1 - eatBurst) * 0.5), 0, Math.PI * 2);
-    ctx.stroke();
-    eatBurst = Math.max(0, eatBurst - 0.04);
+/** Eat FX only — short ring + dots at the bite cell, not on the head forever. */
+function drawEatFx() {
+  if (eatBurst <= 0 || !eatAt) {
+    eatBurst = 0;
+    eatAt = null;
+    return;
+  }
+  const c = cell();
+  const [eby, ebx] = eatAt;
+  const cx = ebx * c + c / 2;
+  const cy = eby * c + c / 2;
+  const a = eatBurst;
+  ctx.strokeStyle = `rgba(228, 93, 93, ${0.55 * a})`;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, c * (0.22 + (1 - a) * 0.28), 0, Math.PI * 2);
+  ctx.stroke();
+  eatBurst = Math.max(0, eatBurst - (reduceMotion ? 1 : 0.14));
+  if (eatBurst <= 0) {
+    eatBurst = 0;
+    eatAt = null;
   }
 }
 
@@ -1132,6 +1096,7 @@ function draw(now) {
   const pulse = now / 220;
   drawApple(state.food[1], state.food[0], pulse);
   drawSnake(t, now);
+  drawEatFx();
   drawEatBits();
   drawConfetti();
   animateCounters();
@@ -1329,7 +1294,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// Swipe controls (mobile)
+// Mobile: swipe on board (industry HTML5 Snake) + on-screen pad
 let touchX = 0;
 let touchY = 0;
 canvas.addEventListener(
@@ -1338,8 +1303,16 @@ canvas.addEventListener(
     const t = e.changedTouches[0];
     touchX = t.clientX;
     touchY = t.clientY;
+    e.preventDefault();
   },
-  { passive: true },
+  { passive: false },
+);
+canvas.addEventListener(
+  "touchmove",
+  (e) => {
+    e.preventDefault();
+  },
+  { passive: false },
 );
 canvas.addEventListener(
   "touchend",
@@ -1347,11 +1320,23 @@ canvas.addEventListener(
     const t = e.changedTouches[0];
     const dx = t.clientX - touchX;
     const dy = t.clientY - touchY;
-    if (Math.hypot(dx, dy) < 24) return;
+    e.preventDefault();
+    if (Math.hypot(dx, dy) < 28) return;
     queueHumanAction(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);
   },
-  { passive: true },
+  { passive: false },
 );
+
+const elTouchPad = document.getElementById("touch-pad");
+if (elTouchPad) {
+  elTouchPad.addEventListener("pointerdown", (e) => {
+    const btn = e.target.closest("button[data-dir]");
+    if (!btn) return;
+    e.preventDefault();
+    const act = Number(btn.getAttribute("data-dir"));
+    if (Number.isFinite(act)) queueHumanAction(act);
+  });
+}
 
 window.addEventListener("resize", setupHiDPI);
 

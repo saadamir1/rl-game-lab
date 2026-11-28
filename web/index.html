@@ -110,7 +110,18 @@
             </div>
           </div>
 
-          <p class="hint">Arrows / WASD or swipe · Agent policy is frozen (no live learning)</p>
+          <div class="touch-pad" id="touch-pad" aria-label="Mobile turn pad">
+            <button type="button" data-dir="0" title="Up">▲</button>
+            <div class="touch-pad-mid">
+              <button type="button" data-dir="3" title="Left">◀</button>
+              <button type="button" data-dir="1" title="Right">▶</button>
+            </div>
+            <button type="button" data-dir="2" title="Down">▼</button>
+          </div>
+
+          <p class="hint" id="play-hint">
+            Desktop: arrows / WASD · Phone: swipe the board or tap ▲◀▶▼ · Frozen policy (no live learning)
+          </p>
         </aside>
       </section>
 
