@@ -6,6 +6,7 @@
 | Explainability | action probabilities + value | `POST /v1/explain` · dashboard bars |
 | Failure analysis | death heatmap | `python -m rlgamelab.evaluation.death_heatmap` |
 | Anti-trap | free-space obs wins A/B | [`anti_trap_study.md`](anti_trap_study.md) |
+| Write-up | death → 5 fixes → freespace → 1M | [`../writeup-snake-antitrap.md`](../writeup-snake-antitrap.md) |
 | (Parked) | multi-snake self-play, imitation, adaptive difficulty | later picks |
 
 ## Personalities

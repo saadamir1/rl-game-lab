@@ -38,6 +38,8 @@ No install. Watch the trained PPO or play yourself (arrows / WASD).
 
 Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apples**. Study: [`docs/phase6/multi_seed_freespace_long.md`](docs/phase6/multi_seed_freespace_long.md).
 
+**Write-up:** [Snake that stops trapping itself](docs/writeup-snake-antitrap.md) — death analysis → five fixes → freespace win → 1M number.
+
 ## Status
 
 | Phase | Status |

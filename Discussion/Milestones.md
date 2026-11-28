@@ -34,7 +34,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 25. **2026-11-29** — **UI regression fix:** Top-move badge inline (no % overlap); connected snake body restored (cosmetics had reintroduced beads).
 26. **2026-11-29** — Restored **1.5s** get-ready (cosmetics had put 3s / 3-2-1 back).
 27. **2026-11-29** — **Last visual:** continuous opaque snake path (outline/fill/highlight, tail taper, no trail).
-28. **Next** — Write-up → park. Later optional: checkpoint A/B ONNX; imitation offline.
+28. **2026-11-29** — **Write-up shipped** (`docs/writeup-snake-antitrap.md`) · UI chapter closed · **park** unless asked.
+29. **Later optional** — checkpoint A/B ONNX; imitation offline; separate NLP/RAG.
 
 ## Guides from user (keep)
 
