@@ -32,6 +32,8 @@ const elStatus = document.getElementById("status");
 const elOverlay = document.getElementById("overlay");
 const elOverlayMsg = document.getElementById("overlay-msg");
 const elSpeed = document.getElementById("speed");
+const elProbs = document.getElementById("probs");
+const elProbsTitle = document.getElementById("probs-title");
 const btnAgent = document.getElementById("btn-agent");
 const btnHuman = document.getElementById("btn-human");
 const btnPause = document.getElementById("btn-pause");
@@ -41,6 +43,8 @@ const btnAgain = document.getElementById("btn-again");
 let session = null;
 let mode = "idle"; // idle | agent | human
 let paused = false;
+let playing = false; // false during ready countdown
+let countdownEnds = 0;
 let humanAction = null;
 let rafId = 0;
 let lastTs = 0;
@@ -237,29 +241,34 @@ function isCollision(cell) {
   return state.snake.some(([sy, sx]) => sy === y && sx === x);
 }
 
-function setProbs(probs, chosen) {
+function setProbs(probs, chosen, { muted = false } = {}) {
   lastProbs = probs;
+  if (elProbs) elProbs.classList.toggle("muted", muted);
   for (let i = 0; i < 4; i++) {
     const name = ACT_NAMES[i];
-    const pct = Math.round(probs[i] * 100);
+    const pct = muted ? 0 : Math.round(probs[i] * 100);
     const bar = document.getElementById(`p-${name}`);
     const lab = document.getElementById(`pv-${name}`);
     const row = document.querySelector(`.prob-row[data-act="${name}"]`);
-    if (bar) bar.style.width = `${Math.max(2, pct)}%`;
-    if (lab) lab.textContent = `${pct}%`;
-    if (row) row.classList.toggle("active", i === chosen);
+    if (bar) bar.style.width = muted ? "0%" : `${Math.max(2, pct)}%`;
+    if (lab) lab.textContent = muted ? "—" : `${pct}%`;
+    if (row) row.classList.toggle("active", !muted && i === chosen);
   }
+}
+
+function bumpHighScore() {
+  if (state.score <= highScore) return;
+  highScore = state.score;
+  localStorage.setItem(HS_KEY, String(highScore));
+  elHigh.textContent = String(highScore);
 }
 
 function endGame(reason) {
   state.alive = false;
   state.endReason = reason;
+  playing = false;
   elStatus.textContent = reason;
-  if (state.score > highScore) {
-    highScore = state.score;
-    localStorage.setItem(HS_KEY, String(highScore));
-    elHigh.textContent = String(highScore);
-  }
+  bumpHighScore();
   shakeUntil = performance.now() + 380;
   canvas.classList.remove("shake");
   void canvas.offsetWidth;
@@ -294,6 +303,7 @@ function logicStep(action) {
     grew = true;
     state.score += 1;
     elScore.textContent = String(state.score);
+    bumpHighScore();
     eatBurst = 1;
     eatAt = [head[0], head[1]];
     if (state.snake.length >= GRID * GRID) {
@@ -317,7 +327,8 @@ function logicStep(action) {
   elSteps.textContent = String(state.steps);
 }
 
-async function agentDecide() {
+async function queryAgentProbs() {
+  if (!session) return null;
   const obs = vectorObs();
   const tensor = new ort.Tensor("float32", obs, [1, OBS_DIM]);
   const out = await session.run({ obs: tensor });
@@ -333,8 +344,17 @@ async function agentDecide() {
     probs = [0, 0, 0, 0];
     probs[action] = 1;
   }
-  setProbs(probs, action);
-  return action;
+  return { action, probs };
+}
+
+async function agentDecide() {
+  const result = await queryAgentProbs();
+  if (!result) {
+    setProbs([0, 0, 0, 0], -1, { muted: true });
+    return 0;
+  }
+  setProbs(result.probs, result.action, { muted: false });
+  return result.action;
 }
 
 function lerp(a, b, t) {
@@ -368,16 +388,6 @@ function segPos(i, t) {
   return { x: lerp(p[1], c[1], t), y: lerp(p[0], c[0], t) };
 }
 
-function drawRoundedSeg(x, y, r, color) {
-  const c = cell();
-  const cx = x * c + c / 2;
-  const cy = y * c + c / 2;
-  ctx.beginPath();
-  ctx.fillStyle = color;
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fill();
-}
-
 function drawApple(fx, fy, pulse) {
   const c = cell();
   const cx = fx * c + c / 2;
@@ -403,42 +413,57 @@ function drawApple(fx, fy, pulse) {
 
 function drawSnake(t, now) {
   const n = state.snake.length;
+  if (!n) return;
   const c = cell();
+  const pts = [];
   for (let i = 0; i < n; i++) {
     const { x, y } = segPos(i, t);
-    const along = i / Math.max(1, n - 1);
-    const isHead = i === n - 1;
-    const radius = isHead
-      ? c * 0.42
-      : c * (0.38 - 0.12 * (1 - along)); // taper toward tail
-    const color = isHead ? "#4ad29a" : `rgb(${35 + along * 40}, ${130 + along * 40}, ${90})`;
-    drawRoundedSeg(x, y, Math.max(c * 0.22, radius), color);
-
-    if (isHead) {
-      const [dy, dx] = DIRS[state.direction];
-      const cx = x * c + c / 2;
-      const cy = y * c + c / 2;
-      const ex = cx + dx * c * 0.12;
-      const ey = cy + dy * c * 0.12;
-      const ox = -dy * c * 0.14;
-      const oy = dx * c * 0.14;
-      ctx.fillStyle = "#0f1419";
-      ctx.beginPath();
-      ctx.arc(ex + ox, ey + oy, c * 0.07, 0, Math.PI * 2);
-      ctx.arc(ex - ox, ey - oy, c * 0.07, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(ex + ox + dx * 1.5, ey + oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
-      ctx.arc(ex - ox + dx * 1.5, ey - oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    pts.push({ x: x * c + c / 2, y: y * c + c / 2 });
   }
 
+  // Connected body: thick rounded stroke (tail → head)
+  const drawPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  };
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#246b4c";
+  ctx.lineWidth = c * 0.78;
+  drawPath();
+  ctx.stroke();
+  ctx.strokeStyle = "#3dbe8c";
+  ctx.lineWidth = c * 0.52;
+  drawPath();
+  ctx.stroke();
+
+  // Head disc + eyes
+  const head = pts[pts.length - 1];
+  ctx.beginPath();
+  ctx.fillStyle = "#4ad29a";
+  ctx.arc(head.x, head.y, c * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  const [dy, dx] = DIRS[state.direction];
+  const ex = head.x + dx * c * 0.12;
+  const ey = head.y + dy * c * 0.12;
+  const ox = -dy * c * 0.14;
+  const oy = dx * c * 0.14;
+  ctx.fillStyle = "#0f1419";
+  ctx.beginPath();
+  ctx.arc(ex + ox, ey + oy, c * 0.07, 0, Math.PI * 2);
+  ctx.arc(ex - ox, ey - oy, c * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.arc(ex + ox + dx * 1.5, ey + oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
+  ctx.arc(ex - ox + dx * 1.5, ey - oy + dy * 1.5, c * 0.03, 0, Math.PI * 2);
+  ctx.fill();
+
   if (eatBurst > 0 && eatAt) {
-    const [ey, ex] = eatAt;
-    const cx = ex * c + c / 2;
-    const cy = ey * c + c / 2;
+    const [eby, ebx] = eatAt;
+    const cx = ebx * c + c / 2;
+    const cy = eby * c + c / 2;
     ctx.strokeStyle = `rgba(228, 93, 93, ${eatBurst})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -478,23 +503,28 @@ function draw(now) {
 }
 
 async function maybeLogicTick() {
-  if (!state.alive || paused || mode === "idle" || tickBusy) return;
+  if (!state.alive || paused || !playing || mode === "idle" || tickBusy) return;
   tickBusy = true;
   try {
     let action;
     if (mode === "agent") {
       if (!session) return;
+      if (elProbsTitle) elProbsTitle.textContent = "Agent action probs";
       action = await agentDecide();
     } else {
       action = humanAction == null ? state.direction : humanAction;
       humanAction = null;
-      setProbs(lastProbs, action);
+      if (elProbsTitle) elProbsTitle.textContent = "Agent would play";
+      const tip = await queryAgentProbs();
+      if (tip) setProbs(tip.probs, tip.action, { muted: false });
+      else setProbs([0, 0, 0, 0], -1, { muted: true });
     }
     logicStep(action);
   } catch (err) {
     console.error(err);
     elStatus.textContent = "error";
     mode = "idle";
+    playing = false;
   } finally {
     tickBusy = false;
   }
@@ -506,10 +536,27 @@ function frame(ts) {
   const dt = Math.min(50, ts - lastTs);
   lastTs = ts;
 
-  if (state.alive && !paused && mode !== "idle") {
+  // Ready countdown (3s) before ticks start
+  if (countdownEnds && mode !== "idle" && state.alive) {
+    if (ts < countdownEnds) {
+      const left = Math.max(1, Math.ceil((countdownEnds - ts) / 1000));
+      showOverlay(`Get ready… ${left}`);
+      btnAgain.classList.add("hidden");
+      playing = false;
+    } else {
+      countdownEnds = 0;
+      playing = true;
+      hideOverlay();
+      btnAgain.classList.remove("hidden");
+      elStatus.textContent = mode;
+      tickAcc = 0;
+      animT = 1;
+    }
+  }
+
+  if (state.alive && playing && !paused && mode !== "idle") {
     tickAcc += dt;
     const period = tickMs();
-    // Advance animation within the tick
     animT = Math.min(1, animT + dt / period);
     if (tickAcc >= period && animT >= 0.98) {
       tickAcc = 0;
@@ -530,16 +577,25 @@ function startLoop() {
 function setMode(next, statusText) {
   mode = next;
   paused = false;
+  playing = false;
+  countdownEnds = performance.now() + 3000;
   btnPause.textContent = "Pause";
   resetGame();
-  elStatus.textContent = statusText;
+  if (elProbsTitle) {
+    elProbsTitle.textContent =
+      next === "human" ? "Agent would play" : "Agent action probs";
+  }
+  setProbs([0, 0, 0, 0], -1, { muted: !session });
+  elStatus.textContent = "get ready";
+  showOverlay("Get ready… 3");
+  btnAgain.classList.add("hidden");
   startLoop();
 }
 
 btnAgent.addEventListener("click", () => setMode("agent", "agent"));
 btnHuman.addEventListener("click", () => setMode("human", "human"));
 btnPause.addEventListener("click", () => {
-  if (mode === "idle" || !state.alive) return;
+  if (mode === "idle" || !state.alive || countdownEnds) return;
   paused = !paused;
   btnPause.textContent = paused ? "Resume" : "Pause";
   elStatus.textContent = paused ? "paused" : mode;
