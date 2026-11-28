@@ -659,7 +659,7 @@ function setMode(next, statusText) {
   mode = next;
   paused = false;
   playing = false;
-  countdownEnds = performance.now() + 3000;
+  countdownEnds = performance.now() + 1500;
   btnPause.textContent = "Pause";
   resetGame();
   if (elProbsTitle) {
@@ -668,7 +668,7 @@ function setMode(next, statusText) {
   }
   setProbs([0, 0, 0, 0], -1, { muted: true });
   elStatus.textContent = "get ready";
-  showOverlay("Get ready… 3");
+  showOverlay("Get ready… 2");
   btnAgain.classList.add("hidden");
   startLoop();
   void refreshAgentTip();
