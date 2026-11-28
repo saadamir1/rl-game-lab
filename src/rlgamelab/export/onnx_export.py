@@ -63,10 +63,11 @@ def export_ppo_onnx(
         dynamo=False,
     )
     # Sidecar metadata for the web demo
+    obs_mode = "vector_fs" if obs_dim == 17 else "vector" if obs_dim == 12 else f"dim{obs_dim}"
     meta = {
         "source_model": str(model_path).replace("\\", "/"),
         "obs_dim": obs_dim,
-        "obs_mode": "vector",
+        "obs_mode": obs_mode,
         "n_actions": 4,
         "grid_size": 10,
         "max_steps": 300,
@@ -85,15 +86,19 @@ def smoke_compare(model_path: Path, onnx_path: Path, n: int = 32, seed: int = 0)
     model = PPO.load(str(model_path), device="cpu")
     sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     rng = np.random.default_rng(seed)
+    # Infer obs dim from ONNX input
+    inp = sess.get_inputs()[0]
+    shape = inp.shape
+    obs_dim = int(shape[1]) if len(shape) > 1 and isinstance(shape[1], int) else 12
     match = 0
     for _ in range(n):
-        obs = rng.uniform(-1, 1, size=(12,)).astype(np.float32)
+        obs = rng.uniform(-1, 1, size=(obs_dim,)).astype(np.float32)
         sb3_act, _ = model.predict(obs, deterministic=True)
         onnx_act = sess.run(None, {"obs": obs[None, :]})[0]
         if int(sb3_act) == int(onnx_act[0]):
             match += 1
     frac = match / n
-    logger.info("ONNX vs SB3 agreement: %.0f%% (%s/%s)", 100 * frac, match, n)
+    logger.info("ONNX vs SB3 agreement: %.0f%% (%s/%s) dim=%s", 100 * frac, match, n, obs_dim)
     return frac
 
 
@@ -102,10 +107,10 @@ def main() -> None:
     p.add_argument(
         "--model",
         type=Path,
-        default=Path("models/ppo_snake_long/agent_best.zip"),
+        default=Path("models/ppo_snake_freespace_long/agent_best.zip"),
     )
     p.add_argument("--out", type=Path, default=Path("web/models/snake_ppo.onnx"))
-    p.add_argument("--obs-dim", type=int, default=12)
+    p.add_argument("--obs-dim", type=int, default=17)
     p.add_argument("--smoke", action="store_true", help="Compare SB3 vs ONNX on random obs")
     p.add_argument("--log-level", default="INFO")
     args = p.parse_args()

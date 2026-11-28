@@ -1,8 +1,26 @@
 # Model zoo — metadata for trained agents (paths relative to repo root)
 version: 1
 models:
+  - id: ppo_snake_freespace_long
+    name: Free-space PPO long (1M) — resume showcase
+    algorithm: PPO
+    env_id: Snake-v0
+    grid_size: 10
+    max_steps: 300
+    obs_mode: vector_fs
+    total_timesteps: 1_000_000
+    mean_score_heldout: 29.2
+    greedy_baseline: 17.66
+    multi_seed_mean: 29.97
+    multi_seed_stdev: 0.73
+    seeds: [7, 42, 123]
+    sb3_path: models/ppo_snake_freespace_long/agent_best.zip
+    onnx_path: web/models/snake_ppo.onnx
+    tags: [snake, ppo, showcase, freespace, antitrap]
+    default: true
+
   - id: ppo_snake_long
-    name: PPO Snake long (1M)
+    name: PPO Snake long (1M, old vector)
     algorithm: PPO
     env_id: Snake-v0
     grid_size: 10
@@ -15,9 +33,8 @@ models:
     multi_seed_stdev: 0.75
     seeds: [7, 42, 123]
     sb3_path: models/ppo_snake_long/agent_best.zip
-    onnx_path: web/models/snake_ppo.onnx
-    tags: [snake, ppo, showcase]
-    default: true
+    tags: [snake, ppo, legacy]
+    default: false
 
   - id: ppo_snake_quick
     name: PPO Snake quick (40k)

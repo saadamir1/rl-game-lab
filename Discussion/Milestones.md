@@ -26,7 +26,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 ## In progress / next
 
 19. **2026-11-28** — **Anti-trap study done:** freespace obs wins (+2.8 apples, body deaths 93%→79%). Dropped bodydist / mask / trap-penalty / high-γ. Personalities real on behavior (safe timeouts vs aggressive self-collide).
-20. **Next** — Smooth Pages demo UI, short write-up, then park this repo. Optional: GitHub Release for zips; separate NLP/RAG later.
+20. **2026-11-28** — **Free-space 1M:** **30.0 ± 0.73** vs old vector 20.9 ± 0.75 (3/3 beat greedy). Pages ONNX = 17-dim freespace agent.
+21. **Next** — Smooth Pages UI, short write-up, park. Optional: GitHub Release for zips; separate NLP/RAG later.
 
 ## Guides from user (keep)
 

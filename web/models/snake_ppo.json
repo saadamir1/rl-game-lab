@@ -1,7 +1,7 @@
 {
-  "source_model": "models/ppo_snake_long/agent_best.zip",
-  "obs_dim": 12,
-  "obs_mode": "vector",
+  "source_model": "models/ppo_snake_freespace_long/agent_best.zip",
+  "obs_dim": 17,
+  "obs_mode": "vector_fs",
   "n_actions": 4,
   "grid_size": 10,
   "max_steps": 300,

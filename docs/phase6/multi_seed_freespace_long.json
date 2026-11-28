@@ -1,0 +1,51 @@
+{
+  "protocol": "freespace_long_1M",
+  "compare_to_old_vector_mean": 20.9,
+  "compare_to_old_vector_stdev": 0.75,
+  "seeds": [
+    7,
+    42,
+    123
+  ],
+  "episodes": 50,
+  "eval_seed_base": 50000,
+  "obs_mode": "vector_fs",
+  "rows": [
+    {
+      "seed": 7,
+      "model": "models\\ppo_snake_freespace_long_s7\\agent_best.zip",
+      "obs_mode": "vector_fs",
+      "rl_mean": 30.66,
+      "rl_max": 36.0,
+      "greedy_mean": 17.66,
+      "gap": 13.0,
+      "beats_greedy": true
+    },
+    {
+      "seed": 42,
+      "model": "models\\ppo_snake_freespace_long\\agent_best.zip",
+      "obs_mode": "vector_fs",
+      "rl_mean": 29.2,
+      "rl_max": 36.0,
+      "greedy_mean": 17.66,
+      "gap": 11.54,
+      "beats_greedy": true
+    },
+    {
+      "seed": 123,
+      "model": "models\\ppo_snake_freespace_long_s123\\agent_best.zip",
+      "obs_mode": "vector_fs",
+      "rl_mean": 30.04,
+      "rl_max": 41.0,
+      "greedy_mean": 17.66,
+      "gap": 12.379999999999999,
+      "beats_greedy": true
+    }
+  ],
+  "rl_mean_of_means": 29.966666666666665,
+  "rl_stdev": 0.7327573495594117,
+  "gap_mean": 12.306666666666667,
+  "all_beat_greedy": true,
+  "n_beat_greedy": 3,
+  "beats_old_vector_20_9": true
+}

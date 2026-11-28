@@ -2,6 +2,16 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-11-28 — Free-space 1M + ONNX Pages
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe scripts\multi_seed_freespace_long.py --seeds 7 42 123
+# → 30.66 / 29.20 / 30.04 → mean 30.0 ± 0.73 (vs old 20.9)
+.\.venv\Scripts\python.exe -m rlgamelab.export.onnx_export --model models\ppo_snake_freespace_long\agent_best.zip --out web\models\snake_ppo.onnx --obs-dim 17 --smoke
+# → 100% agreement dim=17
+```
+
 ## 2026-11-28 — Anti-trap study resume + finish
 
 ```powershell

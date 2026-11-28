@@ -4,6 +4,24 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-28 — Free-space 1M resume number + Pages update
+
+**1M × seeds 7/42/123 (vector_fs)**
+| Seed | Mean apples |
+|------|-------------|
+| 7 | 30.66 |
+| 42 | 29.20 |
+| 123 | 30.04 |
+| **Mean ± stdev** | **30.0 ± 0.73** |
+
+vs old vector 1M **20.9 ± 0.75**; greedy **17.66**. All 3 beat greedy.
+
+**Pages:** ONNX re-exported 17-dim from `ppo_snake_freespace_long`; `web/snake.js` matches flood-fill obs. Smoke 32/32.
+
+**Next:** smooth UI, then short write-up, park.
+
+---
+
 ## 2026-11-28 — Anti-trap study (self-collision fix)
 
 **Protocol:** 200k steps × seeds 7/42/123, held-out n=50, one change at a time.

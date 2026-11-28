@@ -27,14 +27,16 @@ No install. Watch the trained PPO or play yourself (arrows / WASD).
 
 ![Early vs best](assets/compare_early_vs_final.gif)
 
-### Held-out vs greedy (PPO 1M, grid 10, 3 seeds)
+### Held-out vs greedy (free-space PPO 1M, grid 10, 3 seeds)
 
-| Seed | PPO mean apples | Greedy | Beats? |
-|------|-----------------|--------|--------|
-| 7 | 20.2 | 17.66 | yes |
-| 42 | 21.7 | 17.66 | yes |
-| 123 | 20.9 | 17.66 | yes |
-| **Mean ± stdev** | **20.9 ± 0.75** | 17.66 | **3/3** |
+| Seed | Freespace mean | Greedy | Beats? |
+|------|----------------|--------|--------|
+| 7 | 30.66 | 17.66 | yes |
+| 42 | 29.20 | 17.66 | yes |
+| 123 | 30.04 | 17.66 | yes |
+| **Mean ± stdev** | **30.0 ± 0.73** | 17.66 | **3/3** |
+
+Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apples**. Study: [`docs/phase6/multi_seed_freespace_long.md`](docs/phase6/multi_seed_freespace_long.md).
 
 ## Status
 
@@ -46,7 +48,7 @@ No install. Watch the trained PPO or play yourself (arrows / WASD).
 | 4 RL depth | Done — [phase4 report](docs/phase4/REPORT.md) |
 | 5 Product | **Done** — [Pages demo](https://saadamir1.github.io/rl-game-lab/) · API · dashboard · model zoo · [leaderboard](docs/phase5/leaderboard.md) |
 | 6 Creative extras | **Done** — personalities · explain API · death heatmap · [phase6 notes](docs/phase6/README.md) |
-| Anti-trap depth | **Done** — freespace obs wins ([study](docs/phase6/anti_trap_study.md): 22.7 vs 19.9 apples @ 200k) |
+| Anti-trap depth | **Done** — freespace wins @200k; **1M resume number 30.0±0.73** ([long](docs/phase6/multi_seed_freespace_long.md)) · Pages ONNX updated |
 
 ## Setup
 

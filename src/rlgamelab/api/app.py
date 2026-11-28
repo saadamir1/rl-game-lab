@@ -108,18 +108,36 @@ def model_detail(model_id: str) -> ModelInfo:
     raise HTTPException(status_code=404, detail=f"Unknown model_id={model_id}")
 
 
+def _obs_mode_for(model_id: str | None) -> str:
+    try:
+        return server.resolve(model_id).obs_mode
+    except Exception:  # noqa: BLE001
+        return "vector"
+
+
 def _obs_from_request(req: PredictRequest) -> np.ndarray:
     if req.observation is None and req.state is None:
         raise HTTPException(status_code=422, detail="Provide observation or state")
+    obs_mode = _obs_mode_for(req.model_id)
+    expected = {"vector": 12, "vector_fs": 17, "vector_body": 16}.get(obs_mode, 12)
     if req.observation is not None:
         obs = np.asarray(req.observation, dtype=np.float32)
-        if obs.shape != (12,):
-            raise HTTPException(status_code=422, detail="observation must be length 12")
+        if obs.shape != (expected,):
+            raise HTTPException(
+                status_code=422,
+                detail=f"observation must be length {expected} for obs_mode={obs_mode}",
+            )
         return obs
     assert req.state is not None
     st = req.state
     return vector_obs_from_state(
-        st.grid_size, st.snake, st.food, st.direction, st.steps, st.max_steps
+        st.grid_size,
+        st.snake,
+        st.food,
+        st.direction,
+        st.steps,
+        st.max_steps,
+        obs_mode=obs_mode,
     )
 
 

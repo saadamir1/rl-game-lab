@@ -1,5 +1,6 @@
 /**
- * Browser Snake matching Python SnakeEnv vector obs (12-dim) + ONNX PPO.
+ * Browser Snake matching Python SnakeEnv vector_fs obs (17-dim) + ONNX PPO.
+ * 12 base features + 4 flood-fill free-space fractions + 1 tail distance.
  */
 
 // onnxruntime-web (classic script) → window.ort; pin WASM to CDN for Pages
@@ -80,7 +81,68 @@ function resetGame() {
   draw();
 }
 
-/** Same 12-dim features as Python SnakeEnv._vector_obs */
+const OBS_DIM = 17;
+
+function inBounds(y, x) {
+  return y >= 0 && y < GRID && x >= 0 && x < GRID;
+}
+
+function floodCount(startY, startX, blocked) {
+  const key0 = `${startY},${startX}`;
+  if (!inBounds(startY, startX) || blocked.has(key0)) return 0;
+  const seen = new Set([key0]);
+  const q = [[startY, startX]];
+  while (q.length) {
+    const [y, x] = q.shift();
+    for (const [dy, dx] of DIRS) {
+      const ny = y + dy;
+      const nx = x + dx;
+      const k = `${ny},${nx}`;
+      if (!inBounds(ny, nx) || blocked.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      q.push([ny, nx]);
+    }
+  }
+  return seen.size;
+}
+
+/** Free-space fraction after taking each action (matches SnakeEnv._free_space_per_action). */
+function freeSpacePerAction() {
+  const [hy, hx] = state.snake[state.snake.length - 1];
+  const body = state.snake.map(([y, x]) => [y, x]);
+  const bodySet = new Set(body.map(([y, x]) => `${y},${x}`));
+  const cells = GRID * GRID || 1;
+  const out = new Float32Array(4);
+  for (let i = 0; i < 4; i++) {
+    const [dy, dx] = DIRS[i];
+    const ny = hy + dy;
+    const nx = hx + dx;
+    const nxtKey = `${ny},${nx}`;
+    if (!inBounds(ny, nx) || bodySet.has(nxtKey)) {
+      out[i] = 0;
+      continue;
+    }
+    const newBody = new Set(bodySet);
+    newBody.add(nxtKey);
+    const eating = ny === state.food[0] && nx === state.food[1];
+    if (!eating) {
+      const [ty, tx] = body[0];
+      newBody.delete(`${ty},${tx}`);
+    }
+    newBody.delete(nxtKey); // head cell free for flood start
+    out[i] = floodCount(ny, nx, newBody) / cells;
+  }
+  return out;
+}
+
+function tailDistanceFrac() {
+  const [hy, hx] = state.snake[state.snake.length - 1];
+  const [ty, tx] = state.snake[0];
+  const g = GRID - 1 || 1;
+  return (Math.abs(hy - ty) + Math.abs(hx - tx)) / (2 * g);
+}
+
+/** Same 17-dim features as Python SnakeEnv obs_mode=vector_fs */
 function vectorObs() {
   const [hy, hx] = state.snake[state.snake.length - 1];
   const body = new Set(state.snake.map(([y, x]) => `${y},${x}`));
@@ -108,6 +170,8 @@ function vectorObs() {
     foodDy,
     lengthFrac,
     stepsLeft,
+    ...freeSpacePerAction(),
+    tailDistanceFrac(),
   ]);
 }
 
@@ -182,7 +246,7 @@ function draw() {
 
 async function agentAction() {
   const obs = vectorObs();
-  const tensor = new ort.Tensor("float32", obs, [1, 12]);
+  const tensor = new ort.Tensor("float32", obs, [1, OBS_DIM]);
   const out = await session.run({ obs: tensor });
   const key = Object.keys(out)[0];
   return Number(out[key].data[0]);
