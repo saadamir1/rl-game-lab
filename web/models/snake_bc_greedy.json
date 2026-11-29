@@ -1,0 +1,15 @@
+{
+  "source_model": "D:/MYAPPS/rl-game-lab/models/bc_greedy/bc.pt",
+  "kind": "behavioral_cloning",
+  "expert": "greedy",
+  "obs_dim": 17,
+  "obs_mode": "vector_fs",
+  "n_actions": 4,
+  "output": "softmax_probs",
+  "action_meanings": [
+    "up",
+    "right",
+    "down",
+    "left"
+  ]
+}

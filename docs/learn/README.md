@@ -11,5 +11,6 @@ Plain, accurate guides for a smart beginner. Start at **00**.
 | 04 | [04-experiments-and-results.md](04-experiments-and-results.md) | Anti-trap, 1M results, personalities |
 | 05 | [05-tools-and-deployment.md](05-tools-and-deployment.md) | Gymnasium, SB3, ONNX, Pages vs FastAPI |
 | 06 | [06-glossary-and-next-steps.md](06-glossary-and-next-steps.md) | Glossary + what to do next |
+| 07 | [07-imitation-vs-rl.md](07-imitation-vs-rl.md) | Behavioral cloning vs RL + scratch DQN |
 
-Also: [`../HOW_IT_WORKS.md`](../HOW_IT_WORKS.md) (short cheatsheet + 5 quiz questions).
+Also: [`../HOW_IT_WORKS.md`](../HOW_IT_WORKS.md) (short cheatsheet + 5 quiz questions) · [`../phase7/REPORT.md`](../phase7/REPORT.md).

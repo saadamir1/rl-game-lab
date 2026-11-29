@@ -92,6 +92,37 @@
       "wall_pct": 10,
       "timeout_pct": 32,
       "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_aggressive_fs/agent_best.zip"
+    },
+    {
+      "id": "bc_greedy",
+      "label": "BC (greedy)",
+      "blurb": "Supervised clone of greedy \u2014 not RL.",
+      "onnx": "snake_bc_greedy.onnx",
+      "kind": "imitation",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 17.32,
+      "mean_steps": 134.1,
+      "body_pct": null,
+      "wall_pct": null,
+      "timeout_pct": null,
+      "greedy_action_agree": 0.996,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/bc_greedy/bc.pt"
+    },
+    {
+      "id": "scratch_dqn",
+      "label": "Scratch DQN",
+      "blurb": "From-scratch PyTorch DQN (fair held-out) \u2014 not SB3.",
+      "onnx": "snake_scratch_dqn.onnx",
+      "kind": "scratch",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 29.74,
+      "mean_steps": null,
+      "body_pct": null,
+      "wall_pct": null,
+      "timeout_pct": null,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/scratch_dqn_fs/qnet.pt"
     }
   ]
 }

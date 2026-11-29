@@ -139,7 +139,14 @@ function renderBrainMeta() {
   }
   const apples = b.mean_apples != null ? Number(b.mean_apples).toFixed(1) : "—";
   const steps = b.mean_steps != null ? Math.round(Number(b.mean_steps)) : "—";
-  elBrainMeta.textContent = `${b.blurb || ""} · Offline ${apples} apples · ~${steps} steps · ends body ${b.body_pct ?? "—"}% / wall ${b.wall_pct ?? "—"}% / timeout ${b.timeout_pct ?? "—"}%`;
+  const death =
+    b.body_pct == null && b.wall_pct == null && b.timeout_pct == null
+      ? b.greedy_action_agree != null
+        ? `· greedy-agree ${(Number(b.greedy_action_agree) * 100).toFixed(0)}%`
+        : ""
+      : `· ends body ${b.body_pct ?? "—"}% / wall ${b.wall_pct ?? "—"}% / timeout ${b.timeout_pct ?? "—"}%`;
+  const stepBit = steps === "—" ? "" : ` · ~${steps} steps`;
+  elBrainMeta.textContent = `${b.blurb || ""} · Offline ${apples} apples${stepBit} ${death}`.trim();
 }
 
 function fillBrainSelect() {

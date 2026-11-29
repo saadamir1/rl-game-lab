@@ -40,8 +40,9 @@ Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apple
 
 **Write-up:** [Snake that stops trapping itself](docs/writeup-snake-antitrap.md) — death analysis → five fixes → freespace win → 1M number.
 
-**Learn path (start here):** [docs/learn/](docs/learn/00-overview.md) — overview → RL basics → training → design → experiments → tools → glossary.  
-**Cheatsheet + quiz:** [How it works](docs/HOW_IT_WORKS.md).
+**Learn path (start here):** [docs/learn/](docs/learn/00-overview.md) — overview → RL basics → training → design → experiments → tools → glossary → [imitation vs RL](docs/learn/07-imitation-vs-rl.md).  
+**Cheatsheet + quiz:** [How it works](docs/HOW_IT_WORKS.md).  
+**AIML depth (phase 7):** [BC + scratch DQN report](docs/phase7/REPORT.md) — BC≈greedy **17.3**; scratch DQN **29.7**; PPO **29.2** (held-out).
 
 ## Status
 

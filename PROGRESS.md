@@ -4,6 +4,13 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-30 — Phase 7 AIML depth CLOSED
+
+- BC (greedy expert): 17.32 apples, 99.6% action agree vs greedy 17.66 — imitation works
+- Scratch DQN 200k `vector_fs`, fair eval seed 50000: **29.74** apples (PPO 1M: 29.20)
+- ONNX in Brain dropdown: `bc_greedy`, `scratch_dqn`; report `docs/phase7/REPORT.md` + learn/07
+- **Park Snake AIML** — next project should be a new domain
+
 ## 2026-11-29 — docs/learn/ + personality brains shipped
 
 - Claude chat ask: learner docs as **7 short files** (`docs/learn/00`–`06`), plain GitHub tone, facts checked vs configs/phase6

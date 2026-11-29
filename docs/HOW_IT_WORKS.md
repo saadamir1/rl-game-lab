@@ -152,7 +152,7 @@ python -m rlgamelab.evaluation.evaluate \
 
 The Pages demo does **not** retrain. It runs the frozen ONNX policy and shows live action probabilities. That is a **demo**, not a held-out scientific score.
 
-**Brain dropdown** (`web/models/brains.json`): switch Final / Early / Mid (same 1M run) and personality ONNX files. Meta line shows held-out apples + death mix; probability bars always come from the **selected** model. Build/export: [`scripts/build_brain_zoo.py`](../scripts/build_brain_zoo.py).
+**Brain dropdown** (`web/models/brains.json`): Final / Early / Mid, personalities, **BC (greedy)**, **Scratch DQN**. Meta line shows held-out apples (+ death mix or greedy-agree); bars use the **selected** model. Zoo: [`scripts/build_brain_zoo.py`](../scripts/build_brain_zoo.py) · depth: [`scripts/run_phase7_aiml_depth.py`](../scripts/run_phase7_aiml_depth.py).
 
 ---
 

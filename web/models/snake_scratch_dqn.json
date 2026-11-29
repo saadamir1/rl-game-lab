@@ -1,0 +1,26 @@
+{
+  "source_model": "D:/MYAPPS/rl-game-lab/models/scratch_dqn_fs/qnet.pt",
+  "kind": "scratch_dqn",
+  "obs_dim": 17,
+  "obs_mode": "vector_fs",
+  "n_actions": 4,
+  "output": "softmax_over_q",
+  "cfg": {
+    "gamma": 0.979,
+    "lr": 0.0005,
+    "batch_size": 64,
+    "buffer_size": 50000,
+    "start_learning": 1000,
+    "target_sync": 500,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_decay_steps": 66666,
+    "device": "cpu"
+  },
+  "action_meanings": [
+    "up",
+    "right",
+    "down",
+    "left"
+  ]
+}

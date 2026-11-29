@@ -54,5 +54,6 @@ Model vs weights vs algorithm: see [`02-how-training-works.md`](02-how-training-
 1. [`01-rl-basics.md`](01-rl-basics.md)  
 2. [`02-how-training-works.md`](02-how-training-works.md)  
 3. [`03-project-design.md`](03-project-design.md)  
+4. Later: [`07-imitation-vs-rl.md`](07-imitation-vs-rl.md) · [`phase7/REPORT.md`](../phase7/REPORT.md)
 
 Also: compact cheatsheet [`docs/HOW_IT_WORKS.md`](../HOW_IT_WORKS.md).

@@ -33,6 +33,8 @@ models/*
 !models/.gitkeep
 logs/*
 !logs/.gitkeep
+data/
+*.npz
 # large video dumps only — small README gif/png in assets/ are committed
 assets/*.mp4
 # keep plots that are intentionally committed; ignore huge dumps
