@@ -26,7 +26,6 @@ class _OnnxQSoftmax(nn.Module):
 def export_scratch_dqn_onnx(model_path: Path, out_path: Path, opset: int = 17) -> Path:
     data = torch.load(model_path, map_location="cpu", weights_only=False)
     cfg_dict = data.get("cfg") or {}
-    # Infer obs dim from first linear layer
     weight = data["q"]["net.0.weight"]
     obs_dim = int(weight.shape[1])
     n_actions = int(data["q"]["net.4.weight"].shape[0])
@@ -67,7 +66,9 @@ def load_scratch_agent(model_path: Path, device: str = "cpu") -> ScratchDQNAgent
     weight = data["q"]["net.0.weight"]
     obs_dim = int(weight.shape[1])
     n_actions = int(data["q"]["net.4.weight"].shape[0])
-    cfg = ScratchDQNConfig(**{k: v for k, v in (data.get("cfg") or {}).items() if k in ScratchDQNConfig.__dataclass_fields__})
+    fields = ScratchDQNConfig.__dataclass_fields__
+    raw = data.get("cfg") or {}
+    cfg = ScratchDQNConfig(**{k: v for k, v in raw.items() if k in fields})
     cfg.device = device
     agent = ScratchDQNAgent(obs_dim, n_actions, cfg)
     agent.load(model_path)

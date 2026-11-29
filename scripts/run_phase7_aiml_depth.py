@@ -9,20 +9,16 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import sys
 from pathlib import Path
 
 import gymnasium as gym
-import numpy as np
+import torch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-
-from rlgamelab.agents.baselines import run_baseline
+from rlgamelab.agents.baselines import greedy_shortest_path_action, run_baseline
 from rlgamelab.agents.dqn_scratch import ScratchDQNConfig, train_scratch_dqn
 from rlgamelab.envs import register_envs
 from rlgamelab.evaluation.evaluate import evaluate
-from rlgamelab.export.scratch_onnx import export_scratch_dqn_onnx
+from rlgamelab.export.scratch_onnx import export_scratch_dqn_onnx, load_scratch_agent
 from rlgamelab.imitation.bc import (
     BCConfig,
     collect_greedy_dataset,
@@ -36,6 +32,7 @@ from rlgamelab.utils.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
 
+ROOT = Path(__file__).resolve().parents[1]
 EVAL_SEED = 50_000
 EPISODES = 50
 GRID = 10
@@ -50,7 +47,16 @@ def merge_brain(entry: dict) -> None:
         payload = json.loads(catalog_path.read_text(encoding="utf-8"))
     by_id = {b["id"]: b for b in payload.get("brains", [])}
     by_id[entry["id"]] = entry
-    order = ["final", "early", "mid", "hunter", "safe", "aggressive", "bc_greedy", "scratch_dqn"]
+    order = [
+        "final",
+        "early",
+        "mid",
+        "hunter",
+        "safe",
+        "aggressive",
+        "bc_greedy",
+        "scratch_dqn",
+    ]
     brains = [by_id[i] for i in order if i in by_id]
     for i, b in by_id.items():
         if i not in order:
@@ -85,26 +91,28 @@ def run_bc(skip_train: bool) -> dict:
     stats = eval_bc(net, episodes=EPISODES, seed=EVAL_SEED, obs_mode=OBS)
     export_bc_onnx(model_path, onnx_path)
 
-    # quick action agreement vs greedy on held-out rolls
     register_envs()
-    env = gym.make("Snake-v0", grid_size=GRID, max_steps=MAX_STEPS, reward_mode="sparse", obs_mode=OBS)
+    env = gym.make(
+        "Snake-v0",
+        grid_size=GRID,
+        max_steps=MAX_STEPS,
+        reward_mode="sparse",
+        obs_mode=OBS,
+    )
     match = total = 0
-    from rlgamelab.agents.baselines import greedy_shortest_path_action
-    import torch
-
     obs, _ = env.reset(seed=EVAL_SEED + 1000)
     for _ in range(2000):
         g = greedy_shortest_path_action(env)
         with torch.no_grad():
-            pred = int(net(torch.as_tensor(obs, dtype=torch.float32).unsqueeze(0)).argmax(1).item())
+            t = torch.as_tensor(obs, dtype=torch.float32).unsqueeze(0)
+            pred = int(net(t).argmax(1).item())
         match += int(pred == g)
         total += 1
         obs, _, term, trunc, _ = env.step(g)
         if term or trunc:
             obs, _ = env.reset(seed=EVAL_SEED + 1000 + total)
     env.close()
-    agree = match / max(1, total)
-    stats["greedy_action_agree"] = round(agree, 4)
+    stats["greedy_action_agree"] = round(match / max(1, total), 4)
 
     merge_brain(
         {
@@ -154,8 +162,6 @@ def run_scratch(skip_train: bool, timesteps: int) -> dict:
     )
 
     if skip_train and model_path.exists():
-        from rlgamelab.export.scratch_onnx import load_scratch_agent
-
         logger.info("Reusing scratch DQN %s", model_path)
         agent = load_scratch_agent(model_path)
     else:
@@ -187,7 +193,7 @@ def run_scratch(skip_train: bool, timesteps: int) -> dict:
         )
     else:
         logger.warning(
-            "Scratch DQN mean_score=%.2f < 12 — ONNX exported but not added to Brain dropdown",
+            "Scratch DQN mean_score=%.2f < 12 — ONNX exported, not in Brain UI",
             stats["mean_score"],
         )
 
@@ -240,43 +246,50 @@ def write_report(payload: dict) -> Path:
     bc = payload["bc_run"]["bc"]
     sc = payload["scratch_run"]["scratch_dqn"]
     ppo = b.get("ppo_freespace_1m", {})
+    agree = bc.get("greedy_action_agree", "—")
+    ppo_score = ppo.get("mean_score", float("nan"))
 
     md = f"""# Phase 7 — AIML depth (imitation + scratch DQN)
 
-Close-out slice: two learning methods beyond SB3 PPO defaults.  
-Same board: grid 10, `vector_fs` (17), sparse apples, **held-out** eval seed base **{EVAL_SEED}**, n={EPISODES}.
+Close-out slice: two learning methods beyond SB3 PPO defaults.
+
+Same board: grid 10, `vector_fs` (17), sparse apples,
+**held-out** eval seed base **{EVAL_SEED}**, n={EPISODES}.
 
 ## Results
 
 | Agent | Method | Mean apples | Notes |
 |-------|--------|-------------|-------|
-| Random | baseline | {b['random']['mean_score']:.2f} | — |
-| Greedy | rule | {b['greedy']['mean_score']:.2f} | Expert for BC |
-| BC (greedy) | supervised imitation | **{bc['mean_score']:.2f}** | action agree vs greedy {bc.get('greedy_action_agree', '—')} |
-| Scratch DQN | from-scratch PyTorch | **{sc['mean_score']:.2f}** | train seed 7; eval {EVAL_SEED}+ |
-| PPO free-space 1M | SB3 PPO | {ppo.get('mean_score', float('nan')):.2f} | Resume agent |
+| Random | baseline | {b["random"]["mean_score"]:.2f} | — |
+| Greedy | rule | {b["greedy"]["mean_score"]:.2f} | Expert for BC |
+| BC (greedy) | supervised imitation | **{bc["mean_score"]:.2f}** | agree {agree} |
+| Scratch DQN | from-scratch PyTorch | **{sc["mean_score"]:.2f}** | train seed 7 |
+| PPO free-space 1M | SB3 PPO | {ppo_score:.2f} | Resume agent |
 
 Raw JSON: [`aiml_depth_results.json`](aiml_depth_results.json).
 
 ## What this proves
 
-1. **Imitation ≠ RL.** BC copies greedy from `(obs, action)` labels. No reward loop. Score should track greedy if cloning works; PPO can still beat both with free-space + long training.
-2. **From-scratch DQN is real ML work** — replay buffer, target net, epsilon-greedy — evaluated on **non-overlapping** seeds (train uses seed+episode from 7; eval starts at 50000).
-3. **Honest eval** matters more than a flashy number (phase 4 seed-leak lesson).
+1. **Imitation ≠ RL.** BC copies greedy from `(obs, action)` labels.
+   No reward loop. Score tracks greedy if cloning works.
+2. **From-scratch DQN** uses replay, target net, epsilon-greedy,
+   with non-overlapping train/eval seeds.
+3. **Honest eval** matters (phase 4 seed-leak lesson).
 
 ## Files
 
 | Piece | Path |
 |-------|------|
-| BC collect/train/eval/ONNX | `src/rlgamelab/imitation/bc.py` |
+| BC | `src/rlgamelab/imitation/bc.py` |
 | Scratch DQN | `src/rlgamelab/agents/dqn_scratch.py` |
 | Orchestrator | `scripts/run_phase7_aiml_depth.py` |
 | Learner page | [`../learn/07-imitation-vs-rl.md`](../learn/07-imitation-vs-rl.md) |
-| Demo brains | `web/models/brains.json` (`bc_greedy`, optional `scratch_dqn`) |
+| Demo brains | `web/models/brains.json` |
 
 ## Park
 
-After this report, Snake AIML depth for portfolio is **closed**. Next learning project should be a new domain (e.g. supervised tabular), not more Snake UI.
+Snake AIML depth for portfolio is **closed**.
+Next learning project: a new domain, not more Snake UI.
 """
     report = out_dir / "REPORT.md"
     report.write_text(md, encoding="utf-8")
@@ -286,7 +299,11 @@ After this report, Snake AIML depth for portfolio is **closed**. Next learning p
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--skip-train", action="store_true", help="Reuse saved BC / scratch weights if present")
+    p.add_argument(
+        "--skip-train",
+        action="store_true",
+        help="Reuse saved BC / scratch weights if present",
+    )
     p.add_argument("--scratch-steps", type=int, default=200_000)
     p.add_argument("--bc-only", action="store_true")
     p.add_argument("--scratch-only", action="store_true")
@@ -294,7 +311,11 @@ def main() -> None:
     args = p.parse_args()
     setup_logging(args.log_level)
 
-    payload: dict = {"eval_seed_base": EVAL_SEED, "episodes": EPISODES, "obs_mode": OBS}
+    payload: dict = {
+        "eval_seed_base": EVAL_SEED,
+        "episodes": EPISODES,
+        "obs_mode": OBS,
+    }
 
     if not args.scratch_only:
         payload["bc_run"] = run_bc(args.skip_train)
@@ -303,14 +324,15 @@ def main() -> None:
 
     payload["baselines"] = baselines()
 
-    # allow partial runs to still write something useful
     if "bc_run" not in payload:
         payload["bc_run"] = {"bc": {"mean_score": float("nan"), "greedy_action_agree": None}}
     if "scratch_run" not in payload:
         payload["scratch_run"] = {"scratch_dqn": {"mean_score": float("nan")}}
 
     write_report(payload)
-    print(json.dumps({k: payload[k] for k in ("baselines", "bc_run", "scratch_run") if k in payload}, indent=2))
+    keys = ("baselines", "bc_run", "scratch_run")
+    slim = {k: payload[k] for k in keys if k in payload}
+    print(json.dumps(slim, indent=2))
 
 
 if __name__ == "__main__":

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import numpy as np
-
 from rlgamelab.imitation.bc import BCConfig, collect_greedy_dataset, eval_bc, train_bc
 
 

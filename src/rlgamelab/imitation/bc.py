@@ -68,7 +68,10 @@ def _make_env(cfg: BCConfig) -> gym.Env:
     )
 
 
-def collect_greedy_dataset(cfg: BCConfig, out_path: Path | None = None) -> tuple[np.ndarray, np.ndarray]:
+def collect_greedy_dataset(
+    cfg: BCConfig,
+    out_path: Path | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     env = _make_env(cfg)
     obs_list: list[np.ndarray] = []
     act_list: list[int] = []
@@ -123,7 +126,8 @@ def train_bc(
             batches += 1
         # train accuracy
         with torch.no_grad():
-            pred = net(torch.as_tensor(x, dtype=torch.float32, device=device)).argmax(dim=1).cpu().numpy()
+            xt = torch.as_tensor(x, dtype=torch.float32, device=device)
+            pred = net(xt).argmax(dim=1).cpu().numpy()
             acc = float(np.mean(pred == y))
         logger.info(
             "BC epoch %s/%s loss=%.4f train_acc=%.3f",
