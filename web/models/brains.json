@@ -47,6 +47,51 @@
       "wall_pct": 6,
       "timeout_pct": 46,
       "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_freespace_long/checkpoints/agent_600000_steps.zip"
+    },
+    {
+      "id": "hunter",
+      "label": "Hunter",
+      "blurb": "Chases food hard \u2014 often dies into its own body.",
+      "onnx": "snake_ppo_hunter.onnx",
+      "kind": "personality",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 29.46,
+      "mean_steps": 264.8,
+      "body_pct": 40,
+      "wall_pct": 8,
+      "timeout_pct": 52,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_hunter_fs/agent_best.zip"
+    },
+    {
+      "id": "safe",
+      "label": "Safe",
+      "blurb": "Avoids death \u2014 often times out instead of crashing.",
+      "onnx": "snake_ppo_safe.onnx",
+      "kind": "personality",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 29.42,
+      "mean_steps": 288.9,
+      "body_pct": 8,
+      "wall_pct": 4,
+      "timeout_pct": 88,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_safe_fs/agent_best.zip"
+    },
+    {
+      "id": "aggressive",
+      "label": "Aggressive",
+      "blurb": "Big food reward, light death cost \u2014 risky play.",
+      "onnx": "snake_ppo_aggressive.onnx",
+      "kind": "personality",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 28.12,
+      "mean_steps": 254.8,
+      "body_pct": 58,
+      "wall_pct": 10,
+      "timeout_pct": 32,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_aggressive_fs/agent_best.zip"
     }
   ]
 }

@@ -1,6 +1,7 @@
 # How this Snake agent works (learner guide)
 
 Plain-language tour of the **resume** path: free-space PPO → ONNX browser demo.  
+Full learner set: [`docs/learn/`](learn/00-overview.md).  
 Deeper numbers: [`writeup-snake-antitrap.md`](writeup-snake-antitrap.md) · [`phase6/`](phase6/).
 
 ---

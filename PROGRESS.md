@@ -4,6 +4,12 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — docs/learn/ + personality brains shipped
+
+- Claude chat ask: learner docs as **7 short files** (`docs/learn/00`–`06`), plain GitHub tone, facts checked vs configs/phase6
+- Linked from README + HOW_IT_WORKS; quiz kept on HOW_IT_WORKS
+- Personality 1M `vector_fs` done — Hunter 29.5 / Safe 29.4 (88% timeout) / Aggressive 28.1 (58% body) in `brains.json` + ONNX
+
 ## 2026-11-29 — Brain dropdown (checkpoints live; personalities training)
 
 - Demo **Brain** select: Final / Early(200k) / Mid(600k) from `web/models/brains.json`
