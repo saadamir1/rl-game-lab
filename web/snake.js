@@ -54,6 +54,8 @@ const elOverlaySub = document.getElementById("overlay-sub");
 const elSpeed = document.getElementById("speed");
 const elProbs = document.getElementById("probs");
 const elProbsTitle = document.getElementById("probs-title");
+const elBrain = document.getElementById("brain");
+const elBrainMeta = document.getElementById("brain-meta");
 const btnAgent = document.getElementById("btn-agent");
 const btnHuman = document.getElementById("btn-human");
 const btnPause = document.getElementById("btn-pause");
@@ -65,6 +67,7 @@ const elHeadStyle = document.getElementById("head-style");
 const elOptRainbow = document.getElementById("opt-rainbow");
 const btnMute = document.getElementById("btn-mute");
 const btnShare = document.getElementById("btn-share");
+const BRAIN_KEY = "rlgl_snake_brain";
 const elSsGames = document.getElementById("ss-games");
 const elSsBest = document.getElementById("ss-best");
 const elSsAvg = document.getElementById("ss-avg");
@@ -116,8 +119,65 @@ let dispScore = 0;
 let dispHigh = highScore;
 let skinId = localStorage.getItem(SKIN_KEY) || "classic";
 let headStyle = localStorage.getItem(HEAD_KEY) || "eyes";
+/** @type {{ default?: string, brains: Array<Record<string, unknown>> } | null} */
+let brainCatalog = null;
+let brainId = localStorage.getItem(BRAIN_KEY) || "final";
 
 const sessionStats = loadSessionStats();
+
+function currentBrain() {
+  const list = brainCatalog?.brains || [];
+  return list.find((b) => b.id === brainId) || list[0] || null;
+}
+
+function renderBrainMeta() {
+  if (!elBrainMeta) return;
+  const b = currentBrain();
+  if (!b) {
+    elBrainMeta.textContent = "Loading brains…";
+    return;
+  }
+  const apples = b.mean_apples != null ? Number(b.mean_apples).toFixed(1) : "—";
+  const steps = b.mean_steps != null ? Math.round(Number(b.mean_steps)) : "—";
+  elBrainMeta.textContent = `${b.blurb || ""} · Offline ${apples} apples · ~${steps} steps · ends body ${b.body_pct ?? "—"}% / wall ${b.wall_pct ?? "—"}% / timeout ${b.timeout_pct ?? "—"}%`;
+}
+
+function fillBrainSelect() {
+  if (!elBrain || !brainCatalog?.brains?.length) return;
+  elBrain.innerHTML = "";
+  for (const b of brainCatalog.brains) {
+    const opt = document.createElement("option");
+    opt.value = String(b.id);
+    opt.textContent = String(b.label || b.id);
+    elBrain.appendChild(opt);
+  }
+  if (![...elBrain.options].some((o) => o.value === brainId)) {
+    brainId = String(brainCatalog.default || brainCatalog.brains[0].id);
+  }
+  elBrain.value = brainId;
+  renderBrainMeta();
+}
+
+async function loadBrainSession(id) {
+  const list = brainCatalog?.brains || [];
+  const b = list.find((x) => x.id === id) || list[0];
+  if (!b?.onnx) throw new Error("No brain ONNX");
+  const url = `./models/${b.onnx}`;
+  const next = await ort.InferenceSession.create(url, {
+    executionProviders: ["wasm"],
+  });
+  session = next;
+  brainId = String(b.id);
+  localStorage.setItem(BRAIN_KEY, brainId);
+  prefetchPromise = null;
+  prefetchDone = undefined;
+  prefetchGen += 1;
+  renderBrainMeta();
+  if (mode === "agent" || mode === "human") {
+    void refreshAgentTip();
+    if (mode === "agent") kickPrefetch();
+  }
+}
 
 function setStatus(kind, label) {
   if (!elBadge) return;
@@ -1410,6 +1470,26 @@ if (btnShare) {
   });
 }
 
+if (elBrain) {
+  elBrain.addEventListener("change", () => {
+    const id = elBrain.value;
+    setStatus("idle", "Loading brain");
+    btnAgent.disabled = true;
+    btnHuman.disabled = true;
+    loadBrainSession(id)
+      .then(() => {
+        setStatus("idle", "Ready");
+        btnAgent.disabled = false;
+        btnHuman.disabled = false;
+        if (mode === "agent" || mode === "human") resetGame();
+      })
+      .catch((err) => {
+        console.error(err);
+        setStatus("dead", "Brain missing");
+      });
+  });
+}
+
 async function boot() {
   applyTheme(localStorage.getItem(THEME_KEY) || "slate");
   syncMuteBtn();
@@ -1423,9 +1503,11 @@ async function boot() {
   resetGame();
   draw(performance.now());
   try {
-    session = await ort.InferenceSession.create("./models/snake_ppo.onnx", {
-      executionProviders: ["wasm"],
-    });
+    const catRes = await fetch("./models/brains.json", { cache: "no-store" });
+    if (!catRes.ok) throw new Error(`brains.json ${catRes.status}`);
+    brainCatalog = await catRes.json();
+    fillBrainSelect();
+    await loadBrainSession(brainId);
     setStatus("idle", "Ready");
     btnAgent.disabled = false;
     btnHuman.disabled = false;

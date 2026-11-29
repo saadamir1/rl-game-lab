@@ -1,0 +1,15 @@
+{
+  "source_model": "D:/MYAPPS/rl-game-lab/models/ppo_snake_freespace_long/checkpoints/agent_200000_steps.zip",
+  "obs_dim": 17,
+  "obs_mode": "vector_fs",
+  "n_actions": 4,
+  "output": "softmax_probs",
+  "grid_size": 10,
+  "max_steps": 300,
+  "action_meanings": [
+    "up",
+    "right",
+    "down",
+    "left"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "default": "final",
+  "obs_dim": 17,
+  "note": "All brains use vector_fs (17). Offline scores = sparse held-out n=50 seed 50000.",
+  "brains": [
+    {
+      "id": "final",
+      "label": "Final (best)",
+      "blurb": "1M free-space PPO \u2014 resume agent.",
+      "onnx": "snake_ppo.onnx",
+      "kind": "main",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 29.2,
+      "mean_steps": 272.4,
+      "body_pct": 42,
+      "wall_pct": 6,
+      "timeout_pct": 52,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_freespace_long/agent_best.zip"
+    },
+    {
+      "id": "early",
+      "label": "Early (200k)",
+      "blurb": "Same run at 200k steps \u2014 still learning.",
+      "onnx": "snake_ppo_early.onnx",
+      "kind": "checkpoint",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 21.2,
+      "mean_steps": 171.3,
+      "body_pct": 80,
+      "wall_pct": 20,
+      "timeout_pct": 0,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_freespace_long/checkpoints/agent_200000_steps.zip"
+    },
+    {
+      "id": "mid",
+      "label": "Mid (600k)",
+      "blurb": "Same run at 600k steps \u2014 getting stronger.",
+      "onnx": "snake_ppo_mid.onnx",
+      "kind": "checkpoint",
+      "obs_dim": 17,
+      "obs_mode": "vector_fs",
+      "mean_apples": 29.1,
+      "mean_steps": 266.2,
+      "body_pct": 48,
+      "wall_pct": 6,
+      "timeout_pct": 46,
+      "source_zip": "D:/MYAPPS/rl-game-lab/models/ppo_snake_freespace_long/checkpoints/agent_600000_steps.zip"
+    }
+  ]
+}

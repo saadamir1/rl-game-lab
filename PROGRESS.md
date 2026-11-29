@@ -4,6 +4,13 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — Brain dropdown (checkpoints live; personalities training)
+
+- Demo **Brain** select: Final / Early(200k) / Mid(600k) from `web/models/brains.json`
+- Meta line: blurb + offline apples/steps + body/wall/timeout %; bars use selected ONNX
+- Checkpoint ONNX already exported (`snake_ppo{,_early,_mid}.onnx`)
+- Started `build_brain_zoo.py --personalities-only` (hunter/safe/aggressive × 1M vector_fs) — merge into catalog when done
+
 ## 2026-11-29 — HOW_IT_WORKS learner doc
 
 - `docs/HOW_IT_WORKS.md`: glossary, vector_fs obs, rewards, MLP/PPO, eval, file map, 5 quiz questions

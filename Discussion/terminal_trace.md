@@ -2,6 +2,15 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-11-29 — Personality 1M train (background)
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+# Background (log: logs/personality_train.log)
+.\.venv\Scripts\python.exe scripts\build_brain_zoo.py --personalities-only --train-personalities
+# hunter → safe → aggressive, each 1M vector_fs; merges brains.json
+```
+
 ## 2026-11-29 — UI regression push
 
 ```powershell

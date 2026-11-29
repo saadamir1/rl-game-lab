@@ -39,6 +39,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 30. **Paused for sleep (29 Nov)** — next session: deeper AI/ML (not more UI chrome). Candidates: imitation, checkpoint A/B ONNX, multi-seed analysis, second env/algo depth.
 31. Night polish shipped: mobile pad/probs under board; smooth speed-aware prob bars (`c9e714b`).
 32. **2026-11-29 evening** — `docs/HOW_IT_WORKS.md` learner guide (+ quiz). Next: Brain dropdown — retrain personalities on `vector_fs` 1M + checkpoint ONNX.
+33. **2026-11-29 night** — Brain dropdown live: Final / Early / Mid ONNX + offline scores. Personalities (hunter/safe/aggressive) 1M `vector_fs` training in progress → merge when done.
 
 ## Guides from user (keep)
 

@@ -9,7 +9,7 @@
       content="Play Snake against a frozen free-space PPO agent in the browser via ONNX."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=pad5" />
+    <link rel="stylesheet" href="style.css?v=brain1" />
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
   <body>
@@ -90,6 +90,12 @@
             <span>Speed</span>
             <input id="speed" type="range" min="1" max="10" value="5" />
           </label>
+
+          <label class="tool grow brain-row" for="brain">
+            <span>Brain</span>
+            <select id="brain" aria-label="Policy brain"></select>
+          </label>
+          <p class="brain-meta" id="brain-meta" title="Offline held-out eval (sparse apples)">—</p>
 
           <div class="look-row">
             <label class="tool grow">
@@ -194,6 +200,6 @@
         <span class="built">Built by Saad</span>
       </footer>
     </main>
-    <script type="module" src="snake.js?v=pad5"></script>
+    <script type="module" src="snake.js?v=brain1"></script>
   </body>
 </html>

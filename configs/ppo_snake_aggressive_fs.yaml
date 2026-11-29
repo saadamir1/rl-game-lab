@@ -1,0 +1,29 @@
+# Personality: aggressive reward, free-space obs (match Pages demo)
+experiment_name: ppo_snake_aggressive_fs
+seed: 11
+device: cpu
+algorithm: PPO
+total_timesteps: 1_000_000
+n_envs: 8
+vec_env: dummy
+policy: MlpPolicy
+
+env:
+  id: Snake-v0
+  grid_size: 10
+  max_steps: 300
+  reward_mode: aggressive
+  obs_mode: vector_fs
+
+ppo:
+  learning_rate: 0.0005
+  n_steps: 1024
+  batch_size: 64
+  gamma: 0.979
+
+tracking:
+  mlflow: false
+
+logging:
+  level: INFO
+  tensorboard_log: logs/tb

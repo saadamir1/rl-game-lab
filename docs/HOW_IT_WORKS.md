@@ -151,6 +151,8 @@ python -m rlgamelab.evaluation.evaluate \
 
 The Pages demo does **not** retrain. It runs the frozen ONNX policy and shows live action probabilities. That is a **demo**, not a held-out scientific score.
 
+**Brain dropdown** (`web/models/brains.json`): switch Final / Early / Mid (same 1M run) and personality ONNX files. Meta line shows held-out apples + death mix; probability bars always come from the **selected** model. Build/export: [`scripts/build_brain_zoo.py`](../scripts/build_brain_zoo.py).
+
 ---
 
 ## File map (start here)
@@ -163,6 +165,7 @@ The Pages demo does **not** retrain. It runs the frozen ONNX policy and shows li
 | Evaluate | `src/rlgamelab/evaluation/evaluate.py` |
 | ONNX export | `src/rlgamelab/export/onnx_export.py` |
 | Browser demo | `web/snake.js`, `web/index.html` |
+| Brain zoo catalog | `web/models/brains.json` · `scripts/build_brain_zoo.py` |
 | Anti-trap story | `docs/writeup-snake-antitrap.md` |
 | Project vision | `PROJECT.md` |
 
