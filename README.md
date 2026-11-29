@@ -40,6 +40,8 @@ Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apple
 
 **Write-up:** [Snake that stops trapping itself](docs/writeup-snake-antitrap.md) — death analysis → five fixes → freespace win → 1M number.
 
+**Learner guide:** [How it works](docs/HOW_IT_WORKS.md) — glossary, obs, reward, network, PPO, eval + 5 quiz questions.
+
 ## Status
 
 | Phase | Status |

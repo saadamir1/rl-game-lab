@@ -4,6 +4,11 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-11-29 — HOW_IT_WORKS learner doc
+
+- `docs/HOW_IT_WORKS.md`: glossary, vector_fs obs, rewards, MLP/PPO, eval, file map, 5 quiz questions
+- Linked from README; next: Brain dropdown (personalities + checkpoints on free-space)
+
 ## 2026-11-29 — Mobile turn pad under board
 
 - Move ▲◀▶▼ under the canvas (not buried in the side panel)

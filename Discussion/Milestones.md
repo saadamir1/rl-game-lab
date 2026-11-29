@@ -35,7 +35,10 @@ Numbered history. Keep short. Newest work continues the sequence.
 26. **2026-11-29** — Restored **1.5s** get-ready (cosmetics had put 3s / 3-2-1 back).
 27. **2026-11-29** — **Last visual:** continuous opaque snake path (outline/fill/highlight, tail taper, no trail).
 28. **2026-11-29** — **Write-up shipped** (`docs/writeup-snake-antitrap.md`) · UI chapter closed · **park** unless asked.
-29. **Later optional** — checkpoint A/B ONNX; imitation offline; separate NLP/RAG.
+29. **2026-11-29** — Mobile polish: pad under board, hide in agent, probs under board (agent+human).
+30. **Paused for sleep (29 Nov)** — next session: deeper AI/ML (not more UI chrome). Candidates: imitation, checkpoint A/B ONNX, multi-seed analysis, second env/algo depth.
+31. Night polish shipped: mobile pad/probs under board; smooth speed-aware prob bars (`c9e714b`).
+32. **2026-11-29 evening** — `docs/HOW_IT_WORKS.md` learner guide (+ quiz). Next: Brain dropdown — retrain personalities on `vector_fs` 1M + checkpoint ONNX.
 
 ## Guides from user (keep)
 
