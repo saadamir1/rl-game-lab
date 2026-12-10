@@ -67,6 +67,7 @@ class HealthResponse(BaseModel):
 
 class LunarResetRequest(BaseModel):
     seed: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    difficulty: Literal["standard", "hard"] = "hard"
 
 
 class LunarStepRequest(BaseModel):
@@ -94,6 +95,12 @@ class LunarStateResponse(BaseModel):
     episode_return: float
     steps: int
     done: bool
-    outcome: Literal["flying", "landed", "crashed", "timeout"]
+    outcome: Literal["flying", "settling", "landed", "missed", "crashed", "timeout"]
     seed: int
     model_path: str
+    difficulty: Literal["standard", "hard"] = "hard"
+    lander_awake: bool = True
+    pad_x1: float = -0.2
+    pad_x2: float = 0.2
+    pad_y: float = -0.09
+    note: str | None = None

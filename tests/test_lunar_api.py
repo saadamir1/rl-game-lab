@@ -29,10 +29,11 @@ def test_lunar_status(client: TestClient) -> None:
 
 
 def test_lunar_reset_and_agent_step(client: TestClient) -> None:
-    r = client.post("/v1/lunar/reset", json={"seed": 7})
+    r = client.post("/v1/lunar/reset", json={"seed": 7, "difficulty": "standard"})
     assert r.status_code == 200
     s = r.json()
     assert s["outcome"] == "flying"
+    assert s["difficulty"] == "standard"
     assert len(s["observation"]) == 8
     sid = s["session_id"]
 
@@ -45,3 +46,12 @@ def test_lunar_reset_and_agent_step(client: TestClient) -> None:
     assert s2["steps"] == 1
     assert s2["action_name"] in ("noop", "left", "main", "right")
     lunar_play.close(sid)
+
+
+def test_lunar_hard_reset_has_tight_pad(client: TestClient) -> None:
+    r = client.post("/v1/lunar/reset", json={"seed": 3, "difficulty": "hard"})
+    assert r.status_code == 200
+    s = r.json()
+    assert s["difficulty"] == "hard"
+    assert abs(s["pad_x1"]) <= 0.11
+    lunar_play.close(s["session_id"])

@@ -831,36 +831,118 @@ button:disabled {
 
 /* ——— Lunar Lander live UI ——— */
 .eyebrow {
-  margin: 0 0 0.25rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.lunar-wrap {
-  max-width: 1080px;
+.lunar-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.1rem 2.5rem;
+}
+
+.lunar-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.lunar-hero h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.45rem, 3.5vw, 1.85rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.lunar-hero .sub {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
+.lunar-hero .sub em {
+  font-style: normal;
+  color: var(--ink);
+}
+
+.lunar-hero-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
 }
 
 .lunar-banner {
   margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--danger);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
-  color: var(--ink);
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel));
   font-size: 0.9rem;
   line-height: 1.45;
 }
 
 .lunar-banner code {
-  font-size: 0.82rem;
   color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.lunar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.lunar-stage-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel) 88%, #000);
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+.lunar-stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pill-mute {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+
+.stage-caption {
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .lunar-stage {
-  max-width: none;
-  aspect-ratio: 640 / 420;
+  position: relative;
   background: var(--board);
 }
 
@@ -868,16 +950,16 @@ button:disabled {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 10px;
 }
 
 .lunar-thrust {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.45rem;
-  margin: 0.75rem 0 0.35rem;
-  opacity: 0.45;
+  margin: 0.75rem 0 0.45rem;
+  opacity: 0.4;
   pointer-events: none;
+  transition: opacity 0.15s ease;
 }
 
 .lunar-thrust.human-on {
@@ -889,10 +971,10 @@ button:disabled {
   border: 1px solid var(--line);
   background: var(--btn);
   color: var(--ink);
-  border-radius: 8px;
-  padding: 0.55rem 0.35rem;
+  border-radius: 10px;
+  padding: 0.6rem 0.4rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   cursor: pointer;
 }
 
@@ -902,147 +984,212 @@ button:disabled {
 
 .thrust-main {
   border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 18%, var(--btn));
+  background: color-mix(in srgb, var(--accent) 16%, var(--btn));
 }
 
-.lunar-panel .stat-row {
+.lunar-probs {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
+  background: var(--panel);
+}
+
+.lunar-probs .probs-title {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.lunar-side {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.kpi-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
-  margin-bottom: 0.55rem;
+  gap: 0.45rem;
 }
 
-.lunar-panel .stat {
-  background: color-mix(in srgb, var(--bg) 55%, var(--panel));
+.kpi {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 0.55rem 0.65rem;
+  background: color-mix(in srgb, var(--bg) 45%, var(--panel));
 }
 
-.stat-label {
+.kpi-wide {
+  grid-column: 1 / -1;
+}
+
+.kpi span {
   display: block;
   font-size: 0.68rem;
-  text-transform: uppercase;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--muted);
   margin-bottom: 0.2rem;
 }
 
-.lunar-panel .stat strong {
-  font-size: 1.05rem;
+.kpi strong {
+  font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
+}
+
+.side-block {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.side-label {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.seg-btn,
+.controls-row .ghost,
+.controls-row .primary {
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 0.55rem 0.4rem;
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.seg-btn.active-mode {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--btn));
+}
+
+.controls-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.controls-row .primary {
+  background: color-mix(in srgb, var(--accent) 78%, #0b1a14);
+  border-color: var(--accent-border);
+  color: #04140e;
+  font-weight: 650;
+}
+
+.tiny {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
 }
 
 .chip {
   display: inline-block;
-  padding: 0.1rem 0.45rem;
+  padding: 0.12rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.85rem !important;
+  font-size: 0.86rem !important;
   border: 1px solid var(--line);
 }
 
-.chip--flying {
-  color: var(--ink);
+.chip--flying { color: var(--ink); }
+.chip--settling {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 .chip--landed {
   color: var(--accent);
   border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.chip--missed {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 50%, var(--line));
 }
 .chip--crashed {
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 50%, var(--line));
   background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
-.chip--timeout {
-  color: var(--warn);
-}
+.chip--timeout { color: var(--warn); }
 
-.telemetry {
+.lunar-side .telemetry {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.35rem;
-  margin: 0.65rem 0 0.85rem;
+  margin: 0;
   font-size: 0.8rem;
 }
 
-.telemetry div {
+.lunar-side .telemetry div {
   display: flex;
   justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.35rem 0.45rem;
-  border-radius: 7px;
+  gap: 0.3rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 8px;
   background: var(--board);
   border: 1px solid var(--line);
 }
 
-.telemetry span {
-  color: var(--muted);
-}
-
-.telemetry em {
+.lunar-side .telemetry span { color: var(--muted); }
+.lunar-side .telemetry em {
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }
 
-.controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.4rem;
-  margin-bottom: 0.45rem;
-}
-
-.controls .ghost.active-mode {
-  border-color: var(--accent-border);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--btn));
-}
-
-.hint {
-  margin: 0.55rem 0;
+.lunar-side .hint {
+  margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.4;
 }
 
-.meta-card {
+.lunar-side .meta-card {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.28rem;
   padding: 0.65rem 0.7rem;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--board);
-  font-size: 0.8rem;
-  margin-bottom: 0.55rem;
+  font-size: 0.78rem;
+  margin: 0;
 }
 
-.meta-card div {
+.lunar-side .meta-card div {
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.meta-card span {
-  color: var(--muted);
-}
-
-.meta-card em {
+.lunar-side .meta-card span { color: var(--muted); }
+.lunar-side .meta-card em {
   font-style: normal;
   text-align: right;
 }
 
-.panel-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-.panel-note code {
-  color: var(--accent);
-  font-size: 0.74rem;
-}
-
 .prob-row.active span {
   color: var(--accent);
+}
+
+@media (max-width: 860px) {
+  .lunar-layout {
+    grid-template-columns: 1fr;
+  }
 }
