@@ -2,6 +2,13 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-11 — Starfall Web Audio SFX
+
+```text
+# lunar.js: engage / thruster pulse / land·crash·miss·timeout + mute (rlgl_starfall_mute)
+# Cache bust ?v=starfall13
+```
+
 ## 2026-12-11 — Clean accidental web/npm junk
 
 ```powershell

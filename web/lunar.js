@@ -7,9 +7,15 @@ import { createBrowserSession, loadBrowserBrain } from "./lunar_browser.js";
 const API = "";
 /** Matches Gymnasium LEG_DOWN/SCALE normalized by VIEWPORT_H/(2·SCALE). */
 const FOOT_OBS = 0.09;
+const MUTE_KEY = "rlgl_starfall_mute";
 const browserPlay = createBrowserSession();
 /** @type {"browser" | "api"} */
 let playBackend = "browser";
+
+/** Web Audio — same pattern as Snake (no asset files). */
+let audioCtx = null;
+let muted = localStorage.getItem(MUTE_KEY) === "1";
+let thrustPulseAt = 0;
 
 /** Verified stress drop — Storm agent lands (seed 41, ret ~115). */
 const SHOWCASE_DROP = { x: -0.4, y: 1.1, angle: 0.25 };
@@ -52,9 +58,120 @@ const els = {
   btnNormal: document.getElementById("btn-normal"),
   btnShowcase: document.getElementById("btn-showcase"),
   btnDuel: document.getElementById("btn-duel"),
+  btnMute: document.getElementById("btn-mute"),
   thrust: document.getElementById("thrust-pad"),
   keysHint: document.getElementById("keys-hint"),
 };
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx?.state === "suspended") void audioCtx.resume();
+}
+
+function beep(freq, dur = 0.06, type = "sine", gain = 0.04) {
+  if (muted) return;
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.value = gain;
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  } catch {
+    /* ignore */
+  }
+}
+
+function noiseBurst(dur = 0.18, gain = 0.045) {
+  if (muted) return;
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const n = Math.floor(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = audioCtx.createBufferSource();
+    const g = audioCtx.createGain();
+    const f = audioCtx.createBiquadFilter();
+    src.buffer = buf;
+    f.type = "lowpass";
+    f.frequency.value = 420;
+    g.gain.value = gain;
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(audioCtx.destination);
+    src.start();
+  } catch {
+    /* ignore */
+  }
+}
+
+function syncMuteBtn() {
+  if (!els.btnMute) return;
+  els.btnMute.innerHTML = muted
+    ? '<span class="ico" aria-hidden="true">🔇</span>'
+    : '<span class="ico" aria-hidden="true">♪</span>';
+  els.btnMute.title = muted ? "Sound off" : "Sound on";
+  els.btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
+}
+
+function sfxEngage() {
+  beep(280, 0.05, "sine", 0.03);
+  setTimeout(() => beep(420, 0.07, "triangle", 0.035), 55);
+}
+
+function sfxOutcome(outcome) {
+  if (outcome === "landed") {
+    beep(392, 0.08, "triangle", 0.05);
+    setTimeout(() => beep(523, 0.1, "triangle", 0.05), 90);
+    setTimeout(() => beep(659, 0.14, "sine", 0.045), 180);
+    return;
+  }
+  if (outcome === "crashed") {
+    noiseBurst(0.22, 0.055);
+    beep(90, 0.2, "sawtooth", 0.04);
+    return;
+  }
+  if (outcome === "missed") {
+    beep(220, 0.12, "sine", 0.035);
+    setTimeout(() => beep(165, 0.16, "triangle", 0.03), 100);
+    return;
+  }
+  if (outcome === "timeout") {
+    beep(180, 0.1, "sine", 0.03);
+    setTimeout(() => beep(140, 0.14, "sine", 0.028), 110);
+  }
+}
+
+/** Soft thruster pulse while main/side fires (throttled). */
+function sfxThrust(actionName) {
+  if (muted || !state.running) return;
+  const now = performance.now();
+  if (actionName === "main") {
+    if (now - thrustPulseAt < 70) return;
+    thrustPulseAt = now;
+    beep(95 + Math.random() * 25, 0.05, "sawtooth", 0.022);
+    return;
+  }
+  if (actionName === "left" || actionName === "right") {
+    if (now - thrustPulseAt < 90) return;
+    thrustPulseAt = now;
+    const base = actionName === "left" ? 310 : 340;
+    beep(base + Math.random() * 20, 0.035, "square", 0.016);
+  }
+}
 
 const ctx = els.canvas.getContext("2d");
 const stars = Array.from({ length: 140 }, () => ({
@@ -580,12 +697,15 @@ function updateHud(d, { snap = false } = {}) {
   }
   els.livePill.textContent = state.running ? "LIVE" : d.done ? "DONE" : "READY";
 
+  if (!d.done && state.running) sfxThrust(d.action_name);
+
   if (d.done) {
     stopLoop();
     if (!wasDone) {
       if (d.outcome === "landed") state.streak += 1;
       else state.streak = 0;
       if (els.hudStreak) els.hudStreak.textContent = String(state.streak);
+      sfxOutcome(d.outcome);
     }
     els.overlay.classList.remove("hidden");
     els.overlay.dataset.outcome = d.outcome;
@@ -686,6 +806,8 @@ function resolveHumanAction() {
 function startLoop() {
   if (state.running) return;
   state.running = true;
+  ensureAudio();
+  sfxEngage();
   els.btnPlay.disabled = true;
   els.btnPause.disabled = false;
   const tick = async () => {
@@ -839,6 +961,16 @@ els.btnPlace?.addEventListener("click", () => setPlaceMode(true));
 els.btnNormal?.addEventListener("click", () => setPlaceMode(false));
 els.btnShowcase?.addEventListener("click", () => runShowcase().catch(showErr));
 els.btnDuel?.addEventListener("click", () => armDuel().catch(showErr));
+els.btnMute?.addEventListener("click", () => {
+  muted = !muted;
+  localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+  syncMuteBtn();
+  if (!muted) {
+    ensureAudio();
+    beep(360, 0.05, "sine", 0.03);
+  }
+});
+syncMuteBtn();
 
 document.querySelectorAll(".sf-thr").forEach((btn) => {
   const readAct = () => Number(btn.dataset.act);

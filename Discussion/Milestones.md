@@ -53,6 +53,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 44. **2026-12-11** — **Snake = Starfall shell** — SN brand, stage+rail, Pilot Agent/You, mobile D-pad before Next move (`?v=snake2`). Mobile smoke OK both games.
 45. **2026-12-11** — **Starfall Pages-only** — `lunar_ppo_hard.onnx` + VecNorm JSON + Planck `lunar_env.js`; play without FastAPI. Doc: `docs/lunar/PAGES_ONLY.md`. Planck ≈ Gym, not bit-identical.
 46. **2026-12-11** — **Pages lean notes** — industry ORT (wasm-only, no WebGPU for tiny MLP); API cost = one PPO + capped Box2D sessions; no Pyodide.
+47. **2026-12-11** — **Starfall SFX** — Web Audio thrusters + land/crash/miss; mute ♪ (same pattern as Snake). Pages UI = same static `web/` as local.
 
 ## Guides from user (keep)
 

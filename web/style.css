@@ -1274,6 +1274,11 @@ button:disabled {
 
 .sf-nav a:hover { color: #fff; }
 
+.sf-icon-btn {
+  padding: 0.35rem 0.55rem;
+  min-width: 2.2rem;
+}
+
 .sf-pill {
   font-size: 0.68rem;
   letter-spacing: 0.08em;

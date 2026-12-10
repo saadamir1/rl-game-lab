@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=starfall12" />
+    <link rel="stylesheet" href="style.css?v=starfall13" />
     <!-- Pages-only: ORT + Planck; see docs/lunar/PAGES_ONLY.md -->
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
@@ -32,6 +32,9 @@
         </div>
         <nav class="sf-nav">
           <a href="index.html">Snake</a>
+          <button id="btn-mute" type="button" class="sf-btn sf-icon-btn" title="Sound on" aria-pressed="false">
+            <span class="ico" aria-hidden="true">♪</span>
+          </button>
           <span id="api-pill" class="sf-pill">API…</span>
         </nav>
       </header>
@@ -144,6 +147,6 @@
         <span>Starfall</span>
       </footer>
     </main>
-    <script type="module" src="lunar.js?v=starfall12"></script>
+    <script type="module" src="lunar.js?v=starfall13"></script>
   </body>
 </html>
