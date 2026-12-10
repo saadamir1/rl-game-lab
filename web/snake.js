@@ -386,30 +386,293 @@ function themeColor(name, fallback) {
   return v || fallback;
 }
 
+/**
+ * Snake audio — restrained UI / board palette (not arcade toy beeps).
+ * Soft plucks, muffled impacts, quiet confirms.
+ */
+let masterGain = null;
+let noiseCache = null;
+
 function ensureAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.5;
+    masterGain.connect(audioCtx.destination);
   }
   if (audioCtx?.state === "suspended") void audioCtx.resume();
 }
 
-function beep(freq, dur = 0.06, type = "sine", gain = 0.04) {
-  if (muted) return;
+function bus() {
+  ensureAudio();
+  return masterGain;
+}
+
+function makeNoise(seconds = 0.8) {
+  if (!audioCtx) return null;
+  if (noiseCache && noiseCache.duration >= seconds - 0.01) return noiseCache;
+  const n = Math.floor(audioCtx.sampleRate * seconds);
+  const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < n; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.025 * white) / 1.025;
+    data[i] = last * 3.2;
+  }
+  noiseCache = buf;
+  return buf;
+}
+
+function envGain(g, peak, attack, hold, release, t0) {
+  g.gain.cancelScheduledValues(t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + attack);
+  g.gain.setValueAtTime(Math.max(0.0002, peak), t0 + attack + hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + hold + release);
+}
+
+/** Soft board tick when a run starts. */
+function sfxReady() {
+  if (muted || !bus()) return;
   try {
-    ensureAudio();
-    if (!audioCtx) return;
     const t0 = audioCtx.currentTime;
     const o = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter();
     const g = audioCtx.createGain();
-    o.type = type;
-    o.frequency.value = freq;
-    g.gain.value = gain;
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    o.connect(g);
-    g.connect(audioCtx.destination);
+    o.type = "sine";
+    o.frequency.setValueAtTime(180, t0);
+    o.frequency.exponentialRampToValueAtTime(240, t0 + 0.12);
+    f.type = "lowpass";
+    f.frequency.value = 600;
+    envGain(g, 0.045, 0.015, 0.04, 0.12, t0);
+    o.connect(f);
+    f.connect(g);
+    g.connect(masterGain);
     o.start(t0);
-    o.stop(t0 + dur + 0.02);
+    o.stop(t0 + 0.22);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Apple pickup — short filtered pluck + tiny grit (score lifts pitch gently). */
+function sfxEat(score = 0) {
+  if (muted || !bus()) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const lift = Math.min(8, score) * 8;
+    const o = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(280 + lift, t0);
+    o.frequency.exponentialRampToValueAtTime(190 + lift * 0.5, t0 + 0.11);
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(1400, t0);
+    f.frequency.exponentialRampToValueAtTime(420, t0 + 0.1);
+    envGain(g, 0.06, 0.004, 0.02, 0.1, t0);
+    o.connect(f);
+    f.connect(g);
+    g.connect(masterGain);
+    o.start(t0);
+    o.stop(t0 + 0.16);
+
+    const buf = makeNoise(0.5);
+    if (!buf) return;
+    const dust = audioCtx.createBufferSource();
+    dust.buffer = buf;
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = "bandpass";
+    hp.frequency.value = 1800;
+    hp.Q.value = 3;
+    const dg = audioCtx.createGain();
+    envGain(dg, 0.028, 0.002, 0.01, 0.05, t0);
+    dust.connect(hp);
+    hp.connect(dg);
+    dg.connect(masterGain);
+    dust.start(t0);
+    dust.stop(t0 + 0.08);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** New high — quiet confirm, not a jingle. */
+function sfxHighScore() {
+  if (muted || !bus()) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(360, t0);
+    o.frequency.exponentialRampToValueAtTime(440, t0 + 0.22);
+    f.type = "bandpass";
+    f.frequency.value = 400;
+    f.Q.value = 2.5;
+    envGain(g, 0.04, 0.02, 0.08, 0.28, t0);
+    o.connect(f);
+    f.connect(g);
+    g.connect(masterGain);
+    o.start(t0);
+    o.stop(t0 + 0.42);
+  } catch {
+    /* ignore */
+  }
+}
+
+function sfxWall() {
+  if (muted || !bus()) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const buf = makeNoise(0.6);
+    if (!buf) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(520, t0);
+    lp.frequency.exponentialRampToValueAtTime(140, t0 + 0.28);
+    const g = audioCtx.createGain();
+    envGain(g, 0.1, 0.004, 0.03, 0.28, t0);
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(masterGain);
+    src.start(t0);
+    src.stop(t0 + 0.4);
+
+    const thud = audioCtx.createOscillator();
+    const tg = audioCtx.createGain();
+    thud.type = "sine";
+    thud.frequency.setValueAtTime(88, t0);
+    thud.frequency.exponentialRampToValueAtTime(42, t0 + 0.22);
+    envGain(tg, 0.09, 0.005, 0.04, 0.22, t0);
+    thud.connect(tg);
+    tg.connect(masterGain);
+    thud.start(t0);
+    thud.stop(t0 + 0.32);
+  } catch {
+    /* ignore */
+  }
+}
+
+function sfxBody() {
+  if (muted || !bus()) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const buf = makeNoise(0.5);
+    if (!buf) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 700;
+    bp.Q.value = 1.6;
+    const g = audioCtx.createGain();
+    envGain(g, 0.085, 0.003, 0.025, 0.2, t0);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(t0);
+    src.stop(t0 + 0.3);
+
+    const o = audioCtx.createOscillator();
+    const og = audioCtx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(160, t0);
+    o.frequency.exponentialRampToValueAtTime(70, t0 + 0.18);
+    envGain(og, 0.055, 0.004, 0.03, 0.18, t0);
+    o.connect(og);
+    og.connect(masterGain);
+    o.start(t0);
+    o.stop(t0 + 0.28);
+  } catch {
+    /* ignore */
+  }
+}
+
+function sfxTimeout() {
+  if (muted || !bus()) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(160, t0);
+    o.frequency.exponentialRampToValueAtTime(70, t0 + 0.55);
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(480, t0);
+    f.frequency.exponentialRampToValueAtTime(100, t0 + 0.5);
+    envGain(g, 0.05, 0.03, 0.1, 0.4, t0);
+    o.connect(f);
+    f.connect(g);
+    g.connect(masterGain);
+    o.start(t0);
+    o.stop(t0 + 0.65);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Board clear — restrained resolve, not a fanfare. */
+function sfxWon() {
+  if (muted || !bus()) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const play = (freq, delay, peak) => {
+      const o = audioCtx.createOscillator();
+      const f = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      const t = t0 + delay;
+      o.type = "sine";
+      o.frequency.value = freq;
+      f.type = "lowpass";
+      f.frequency.value = 900;
+      envGain(g, peak, 0.02, 0.1, 0.35, t);
+      o.connect(f);
+      f.connect(g);
+      g.connect(masterGain);
+      o.start(t);
+      o.stop(t + 0.55);
+    };
+    play(220, 0, 0.05);
+    play(330, 0.14, 0.045);
+  } catch {
+    /* ignore */
+  }
+}
+
+function sfxEnd(reason) {
+  if (reason === "won") sfxWon();
+  else if (reason === "time up") sfxTimeout();
+  else if (reason === "body") sfxBody();
+  else sfxWall();
+}
+
+function sfxMuteClick() {
+  if (!bus()) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    const buf = makeNoise(0.4);
+    if (!buf) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const f = audioCtx.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = 1600;
+    f.Q.value = 5;
+    const g = audioCtx.createGain();
+    envGain(g, 0.03, 0.002, 0.008, 0.035, t0);
+    src.connect(f);
+    f.connect(g);
+    g.connect(masterGain);
+    src.start(t0);
+    src.stop(t0 + 0.07);
   } catch {
     /* ignore */
   }
@@ -781,13 +1044,10 @@ function endGame(reason) {
             ? "Hit body"
             : "Game over";
   showOverlay(label, `${state.score} apples · Play again`);
-  if (reason === "won") beep(660, 0.1, "triangle", 0.05);
-  else if (reason === "time up") beep(220, 0.12, "sine", 0.035);
-  else beep(140, 0.14, "sawtooth", 0.03);
+  sfxEnd(reason);
   if (isNewHs) {
     spawnConfetti();
-    beep(523, 0.08, "sine", 0.045);
-    setTimeout(() => beep(659, 0.1, "sine", 0.045), 90);
+    sfxHighScore();
   }
 }
 
@@ -820,11 +1080,11 @@ function logicStep(action) {
     const isNewHs = bumpHighScore();
     eatBurst = 1;
     eatAt = [head[0], head[1]];
-    beep(480 + Math.min(8, state.score) * 12, 0.05, "sine", 0.035);
+    sfxEat(state.score);
     spawnEatBits(head[1], head[0], fruitKind === "golden"); // brief, decays fast
     if (isNewHs) {
       spawnConfetti();
-      beep(620, 0.08, "triangle", 0.04);
+      sfxHighScore();
     }
     if (state.snake.length >= GRID * GRID) {
       endGame("won");
@@ -1347,7 +1607,7 @@ function setMode(next, statusText) {
   // Locked: 1.5s ready (055a5aa) — do not put 3s / 3-2-1 back
   countdownEnds = performance.now() + 1500;
   ensureAudio();
-  beep(320, 0.04, "sine", 0.025);
+  sfxReady();
   btnPause.textContent = "Pause";
   resetGame();
   if (elProbsTitle) elProbsTitle.textContent = "Next move";
@@ -1496,7 +1756,7 @@ if (btnMute) {
     syncMuteBtn();
     if (!muted) {
       ensureAudio();
-      beep(400, 0.05, "sine", 0.03);
+      sfxMuteClick();
     }
   });
 }

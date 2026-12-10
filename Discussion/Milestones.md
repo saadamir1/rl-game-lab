@@ -54,6 +54,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 45. **2026-12-11** — **Starfall Pages-only** — `lunar_ppo_hard.onnx` + VecNorm JSON + Planck `lunar_env.js`; play without FastAPI. Doc: `docs/lunar/PAGES_ONLY.md`. Planck ≈ Gym, not bit-identical.
 46. **2026-12-11** — **Pages lean notes** — industry ORT (wasm-only, no WebGPU for tiny MLP); API cost = one PPO + capped Box2D sessions; no Pyodide.
 47. **2026-12-11** — **Starfall SFX** — own lander palette (noise plume + sub rumble, contact thud, impact layers) — not Snake arcade beeps. Mute in nav.
+48. **2026-12-11** — **Snake SFX pro** — filtered pluck eat, muffled wall/body, quiet high-score / clear — no toy chirps.
 
 ## Guides from user (keep)
 
