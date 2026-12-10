@@ -182,6 +182,28 @@ class LunarPlayService:
 
         return self._read_obs(env)
 
+    def _calm_lateral_spawn(self, env: gym.Env) -> np.ndarray:
+        """Manual practice: remove Gym's random sideways kick; keep downward fall."""
+        u = env.unwrapped
+        lander = u.lander
+        lander.angle = 0.0
+        lander.angularVelocity = 0.0
+        vy = float(lander.linearVelocity[1])
+        lander.linearVelocity = (0.0, vy)
+        lander.awake = True
+        # Nudge legs under a level hull so joints don't yank sideways on frame 1.
+        from gymnasium.envs.box2d.lunar_lander import LEG_AWAY, SCALE
+
+        wx, wy = float(lander.position[0]), float(lander.position[1])
+        for i, leg in zip((-1, +1), u.legs):
+            leg.position = (wx - i * (LEG_AWAY / SCALE), wy)
+            leg.angle = i * 0.05
+            leg.linearVelocity = (0.0, vy)
+            leg.angularVelocity = 0.0
+            leg.awake = True
+            leg.ground_contact = False
+        return self._read_obs(env)
+
     @staticmethod
     def _is_resting(obs: np.ndarray) -> bool:
         """Low motion + on/near pad — safe to call the landing done for the UI."""
@@ -278,6 +300,7 @@ class LunarPlayService:
         start_x: float | None = None,
         start_y: float | None = None,
         start_angle: float | None = None,
+        calm_spawn: bool = False,
     ) -> dict[str, Any]:
         with self._lock:
             if difficulty not in ("standard", "hard"):
@@ -294,6 +317,8 @@ class LunarPlayService:
                     start_y=float(start_y),
                     start_angle=float(start_angle or 0.0),
                 )
+            elif calm_spawn:
+                obs = self._calm_lateral_spawn(env)
             sid = uuid.uuid4().hex[:12]
             if len(self._sessions) >= 8:
                 oldest = next(iter(self._sessions))

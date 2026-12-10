@@ -199,6 +199,7 @@ def lunar_reset(req: LunarResetRequest | None = None) -> LunarStateResponse:
                 start_x=body.start_x,
                 start_y=body.start_y,
                 start_angle=body.start_angle,
+                calm_spawn=body.calm_spawn,
             )
         )
     except FileNotFoundError as exc:

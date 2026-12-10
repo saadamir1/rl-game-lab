@@ -72,6 +72,8 @@ class LunarResetRequest(BaseModel):
     start_x: float | None = Field(default=None, ge=-0.9, le=0.9)
     start_y: float | None = Field(default=None, ge=0.2, le=1.45)
     start_angle: float | None = Field(default=None, ge=-0.6, le=0.6)
+    # Manual practice: kill Gym's random sideways kick so RCS isn't fighting spawn lottery.
+    calm_spawn: bool = False
 
 
 class LunarStepRequest(BaseModel):

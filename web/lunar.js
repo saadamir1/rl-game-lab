@@ -566,6 +566,9 @@ async function resetEpisode(opts = {}) {
     body.start_x = state.drop.x;
     body.start_y = state.drop.y;
     body.start_angle = state.drop.angle || 0;
+  } else if (state.mode === "human") {
+    // Kill Gym's random sideways kick — A/D are rotate, not strafe.
+    body.calm_spawn = true;
   }
   const d = await api("/v1/lunar/reset", body);
   state.sessionId = d.session_id;
