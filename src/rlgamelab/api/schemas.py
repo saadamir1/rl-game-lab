@@ -104,3 +104,4 @@ class LunarStateResponse(BaseModel):
     pad_x2: float = 0.2
     pad_y: float = -0.09
     note: str | None = None
+    hard_model_ready: bool = False

@@ -3,131 +3,132 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>RL Game Lab — Lunar Lander</title>
-    <meta name="description" content="Live Box2D Lunar Lander test UI for a trained PPO agent." />
+    <title>Starfall · Lunar descent</title>
+    <meta
+      name="description"
+      content="Cinematic Lunar Lander — domain-randomized PPO, Box2D physics, precision pad."
+    />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=lunar2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css?v=starfall1" />
   </head>
-  <body class="lunar-page">
-    <main class="lunar-shell">
-      <header class="lunar-hero">
-        <div>
-          <p class="eyebrow">RL Game Lab</p>
-          <h1>Lunar Lander</h1>
-          <p class="sub">
-            Real Gymnasium Box2D + trained PPO. Success only counts after the craft
-            <em>fully settles</em> — touching the pad is not enough yet.
-          </p>
+  <body class="starfall">
+    <div class="sf-bg" aria-hidden="true"></div>
+    <main class="sf-shell">
+      <header class="sf-top">
+        <div class="sf-brand">
+          <span class="sf-mark">SF</span>
+          <div>
+            <p class="sf-kicker">RL Game Lab · autonomous descent</p>
+            <h1>Starfall</h1>
+          </div>
         </div>
-        <div class="lunar-hero-actions">
-          <a class="tool-btn" href="index.html">Snake demo</a>
-          <label class="tool">
-            <select id="theme" aria-label="Theme">
-              <option value="slate">Slate</option>
-              <option value="forest">Forest</option>
-              <option value="neon">Neon</option>
-            </select>
-          </label>
-        </div>
+        <nav class="sf-nav">
+          <a href="index.html">Snake</a>
+          <span id="api-pill" class="sf-pill">API…</span>
+        </nav>
       </header>
+
+      <p class="sf-lede">
+        Precision landing under <strong>domain-randomized wind</strong>.
+        Success needs a <strong>tight pad hit</strong> and a fully settled craft — not a fly-by.
+      </p>
 
       <div id="api-banner" class="lunar-banner" hidden></div>
 
-      <section class="lunar-layout">
-        <div class="lunar-main">
-          <div class="lunar-stage-card">
-            <div class="lunar-stage-meta">
-              <span id="live-pill" class="pill">Idle</span>
-              <span id="diff-pill" class="pill pill-mute">Hard</span>
-              <span id="stage-caption" class="stage-caption">—</span>
+      <section class="sf-stage-wrap">
+        <div class="sf-stage-card">
+          <div class="sf-stage-bar">
+            <div class="sf-stage-bar-left">
+              <span id="live-pill" class="sf-dot">READY</span>
+              <span id="diff-pill" class="sf-chip">HARD</span>
+              <span id="model-pill" class="sf-chip sf-chip-dim">MODEL…</span>
             </div>
-            <div class="lunar-stage">
-              <canvas id="stage" width="720" height="460" aria-label="Lunar stage"></canvas>
-              <div id="overlay" class="overlay hidden" aria-live="polite">
-                <p id="overlay-msg">Episode over</p>
-                <p id="overlay-sub" class="overlay-sub"></p>
-                <button id="btn-again" class="primary" type="button">Fly again</button>
-              </div>
+            <span id="stage-caption" class="sf-caption">—</span>
+          </div>
+          <div class="sf-canvas-box">
+            <canvas id="stage" width="960" height="560" aria-label="Descent stage"></canvas>
+            <div id="overlay" class="sf-overlay hidden" aria-live="polite">
+              <p id="overlay-msg" class="sf-overlay-title">Touchdown</p>
+              <p id="overlay-sub" class="sf-overlay-sub"></p>
+              <button id="btn-again" class="sf-btn sf-btn-primary" type="button">Launch again</button>
             </div>
           </div>
-
-          <div class="lunar-thrust human-on" id="thrust-pad" aria-label="Thrusters">
-            <button type="button" class="thrust-btn" data-act="1">Left</button>
-            <button type="button" class="thrust-btn thrust-main" data-act="2">Main</button>
-            <button type="button" class="thrust-btn" data-act="3">Right</button>
-            <button type="button" class="thrust-btn" data-act="0">Coast</button>
-          </div>
-
-          <div id="probs" class="lunar-probs" aria-label="Policy probabilities">
-            <div class="probs-title">Policy</div>
-            <div class="prob-row" data-act="noop"><span>Coast</span><div class="bar"><i id="p-noop"></i></div><em id="pv-noop">—</em></div>
-            <div class="prob-row" data-act="left"><span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em></div>
-            <div class="prob-row" data-act="main"><span>Main</span><div class="bar"><i id="p-main"></i></div><em id="pv-main">—</em></div>
-            <div class="prob-row" data-act="right"><span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em></div>
+          <div class="sf-hud-strip" aria-hidden="true">
+            <span>RET <em id="hud-return">—</em></span>
+            <span>ALT <em id="hud-alt">—</em></span>
+            <span>VX <em id="hud-vx">—</em></span>
+            <span>VY <em id="hud-vy">—</em></span>
+            <span>ATT <em id="hud-att">—</em></span>
           </div>
         </div>
 
-        <aside class="lunar-side">
-          <div class="kpi-grid">
-            <div class="kpi"><span>Return</span><strong id="stat-return">—</strong></div>
-            <div class="kpi"><span>Steps</span><strong id="stat-steps">—</strong></div>
-            <div class="kpi kpi-wide">
+        <aside class="sf-rail">
+          <div class="sf-kpi">
+            <div><span>Return</span><strong id="stat-return">—</strong></div>
+            <div><span>Steps</span><strong id="stat-steps">—</strong></div>
+            <div class="sf-kpi-wide">
               <span>Outcome</span>
               <strong id="stat-outcome" class="chip chip--flying">—</strong>
             </div>
           </div>
 
-          <div class="side-block">
-            <p class="side-label">Pilot</p>
-            <div class="seg">
-              <button id="btn-agent" class="seg-btn active-mode" type="button">Agent</button>
-              <button id="btn-human" class="seg-btn" type="button">Human</button>
+          <div class="sf-block">
+            <p class="sf-label">Pilot</p>
+            <div class="sf-seg">
+              <button id="btn-agent" class="sf-seg-btn active-mode" type="button">Auto</button>
+              <button id="btn-human" class="sf-seg-btn" type="button">Manual</button>
             </div>
           </div>
 
-          <div class="side-block">
-            <p class="side-label">Difficulty</p>
-            <div class="seg">
-              <button id="btn-std" class="seg-btn" type="button" title="No wind · full pad">Standard</button>
-              <button id="btn-hard" class="seg-btn active-mode" type="button" title="Wind + tight pad">Hard</button>
+          <div class="sf-block">
+            <p class="sf-label">Profile</p>
+            <div class="sf-seg">
+              <button id="btn-std" class="sf-seg-btn" type="button">Calm</button>
+              <button id="btn-hard" class="sf-seg-btn active-mode" type="button">Storm</button>
             </div>
-            <p class="tiny">Hard adds wind and a narrower success zone (±0.10 vs ±0.20).</p>
+            <p class="sf-tiny">Storm = wind domain-rand + ±0.10 pad (LinkedIn hard demo).</p>
           </div>
 
-          <div class="side-block controls-row">
-            <button id="btn-play" class="primary" type="button">Run</button>
-            <button id="btn-pause" class="ghost" type="button" disabled>Pause</button>
-            <button id="btn-reset" class="ghost" type="button">Reset</button>
+          <div class="sf-actions">
+            <button id="btn-play" class="sf-btn sf-btn-primary" type="button">Engage</button>
+            <button id="btn-pause" class="sf-btn" type="button" disabled>Hold</button>
+            <button id="btn-reset" class="sf-btn" type="button">Abort</button>
           </div>
 
-          <div class="telemetry" aria-label="Telemetry">
-            <div><span>x</span><em id="t-x">—</em></div>
-            <div><span>y</span><em id="t-y">—</em></div>
-            <div><span>vx</span><em id="t-vx">—</em></div>
-            <div><span>vy</span><em id="t-vy">—</em></div>
-            <div><span>θ</span><em id="t-angle">—</em></div>
-            <div><span>legs</span><em id="t-legs">—</em></div>
+          <div class="sf-thrust" id="thrust-pad">
+            <button type="button" class="sf-thr" data-act="1">◀ RCS</button>
+            <button type="button" class="sf-thr sf-thr-main" data-act="2">▲ MAIN</button>
+            <button type="button" class="sf-thr" data-act="3">RCS ▶</button>
+            <button type="button" class="sf-thr" data-act="0">COAST</button>
           </div>
 
-          <p class="hint" id="stat-mode-hint">
-            W / ↑ main · A / ← left · D / → right · Space coast.
-            Outcome <strong>settling</strong> = on pad, waiting for sleep.
-          </p>
+          <div id="probs" class="sf-probs">
+            <p class="sf-label">Policy softmax</p>
+            <div class="prob-row" data-act="noop"><span>Coast</span><div class="bar"><i id="p-noop"></i></div><em id="pv-noop">—</em></div>
+            <div class="prob-row" data-act="left"><span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em></div>
+            <div class="prob-row" data-act="main"><span>Main</span><div class="bar"><i id="p-main"></i></div><em id="pv-main">—</em></div>
+            <div class="prob-row" data-act="right"><span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em></div>
+          </div>
 
-          <div class="meta-card">
-            <div><span>Env</span><em>LunarLander-v3</em></div>
-            <div><span>Train</span><em>PPO 500k · no wind</em></div>
-            <div><span>Held-out</span><em>249.8 (standard)</em></div>
-            <div><span>API</span><em id="api-dot">checking…</em></div>
+          <div class="sf-meta">
+            <div><span>Stack</span><em>PPO · VecNormalize · DR</em></div>
+            <div><span>Physics</span><em>Box2D LunarLander-v3</em></div>
+            <div><span>API</span><em id="api-dot">…</em></div>
           </div>
         </aside>
       </section>
 
-      <footer class="site-foot">
-        <a class="gh" href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
-        <span class="built">Built by Saad</span>
+      <footer class="sf-foot">
+        <a href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
+        <span>Built for the descent reel</span>
       </footer>
     </main>
-    <script type="module" src="lunar.js?v=lunar2"></script>
+    <script type="module" src="lunar.js?v=starfall1"></script>
   </body>
 </html>

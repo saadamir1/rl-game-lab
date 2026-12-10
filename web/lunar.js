@@ -1,5 +1,5 @@
 /**
- * Lunar Lander live UI — obs-space canvas (matches Gymnasium state, not raw Box2D meters).
+ * Starfall — cinematic Lunar descent UI (obs-space canvas + /v1/lunar API).
  */
 
 const API = "";
@@ -11,19 +11,19 @@ const els = {
   overlaySub: document.getElementById("overlay-sub"),
   banner: document.getElementById("api-banner"),
   apiDot: document.getElementById("api-dot"),
-  theme: document.getElementById("theme"),
+  apiPill: document.getElementById("api-pill"),
   return: document.getElementById("stat-return"),
   steps: document.getElementById("stat-steps"),
   outcome: document.getElementById("stat-outcome"),
   livePill: document.getElementById("live-pill"),
   diffPill: document.getElementById("diff-pill"),
+  modelPill: document.getElementById("model-pill"),
   caption: document.getElementById("stage-caption"),
-  tx: document.getElementById("t-x"),
-  ty: document.getElementById("t-y"),
-  tvx: document.getElementById("t-vx"),
-  tvy: document.getElementById("t-vy"),
-  tangle: document.getElementById("t-angle"),
-  tlegs: document.getElementById("t-legs"),
+  hudReturn: document.getElementById("hud-return"),
+  hudAlt: document.getElementById("hud-alt"),
+  hudVx: document.getElementById("hud-vx"),
+  hudVy: document.getElementById("hud-vy"),
+  hudAtt: document.getElementById("hud-att"),
   btnPlay: document.getElementById("btn-play"),
   btnPause: document.getElementById("btn-pause"),
   btnReset: document.getElementById("btn-reset"),
@@ -36,13 +36,14 @@ const els = {
 };
 
 const ctx = els.canvas.getContext("2d");
-const stars = Array.from({ length: 90 }, () => ({
+const stars = Array.from({ length: 140 }, () => ({
   x: Math.random(),
-  y: Math.random() * 0.78,
-  r: Math.random() * 1.2 + 0.25,
-  a: Math.random() * 0.45 + 0.2,
+  y: Math.random() * 0.72,
+  r: Math.random() * 1.35 + 0.2,
+  a: Math.random() * 0.55 + 0.15,
 }));
 
+const dust = [];
 const state = {
   sessionId: null,
   mode: "agent",
@@ -53,6 +54,7 @@ const state = {
   humanAction: 0,
   keys: new Set(),
   timer: null,
+  t: 0,
 };
 
 function cssVar(name, fallback) {
@@ -75,15 +77,15 @@ async function checkApi() {
     if (!res.ok) throw new Error("bad");
     const j = await res.json();
     els.banner.hidden = true;
-    els.apiDot.textContent = j.available ? "online" : "model missing";
-    els.apiDot.style.color = j.available ? cssVar("--accent") : cssVar("--warn");
+    els.apiDot.textContent = j.available ? "online" : "no model";
+    els.apiPill.textContent = j.available ? "LINK LIVE" : "NO MODEL";
     return Boolean(j.available);
   } catch {
     els.banner.hidden = false;
     els.banner.innerHTML =
-      "<strong>API offline.</strong> Run <code>python -m rlgamelab.api.app</code> then open <code>http://127.0.0.1:8000/</code>";
+      "<strong>API offline.</strong> Run <code>python -m rlgamelab.api.app</code> → <code>http://127.0.0.1:8000/</code>";
     els.apiDot.textContent = "offline";
-    els.apiDot.style.color = cssVar("--danger");
+    els.apiPill.textContent = "OFFLINE";
     return false;
   }
 }
@@ -106,38 +108,130 @@ function setProbs(probs) {
   });
 }
 
-/** Map Gymnasium obs → canvas. y=0 ≈ legs on pad; pad surface ≈ -0.09. */
 function toCanvas(x, y, w, h) {
   const xMin = -1.05;
   const xMax = 1.05;
-  const yMin = -0.25;
+  const yMin = -0.28;
   const yMax = 1.55;
   const nx = (x - xMin) / (xMax - xMin);
   const ny = (yMax - y) / (yMax - yMin);
   return { px: nx * w, py: ny * h };
 }
 
+function drawShip(d, scale) {
+  const act = d.action_name;
+  // Engine plume (Raptor-ish cyan/white)
+  if (act === "main") {
+    const flicker = 0.85 + Math.random() * 0.3;
+    const grd = ctx.createLinearGradient(0, 14 * scale, 0, 42 * scale * flicker);
+    grd.addColorStop(0, "rgba(255,255,255,0.95)");
+    grd.addColorStop(0.35, "rgba(120,210,255,0.9)");
+    grd.addColorStop(1, "rgba(40,120,255,0)");
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.moveTo(-7 * scale, 16 * scale);
+    ctx.quadraticCurveTo(0, 48 * scale * flicker, 7 * scale, 16 * scale);
+    ctx.closePath();
+    ctx.fill();
+  }
+  if (act === "left" || act === "right") {
+    const side = act === "left" ? 1 : -1;
+    ctx.fillStyle = "rgba(160,220,255,0.85)";
+    ctx.beginPath();
+    ctx.ellipse(side * 16 * scale, 2 * scale, 10 * scale, 3 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Landing legs
+  ctx.strokeStyle = "#c5ccd6";
+  ctx.lineWidth = 2.2 * scale;
+  ctx.lineCap = "round";
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 5 * scale, 8 * scale);
+    ctx.lineTo(side * 18 * scale, 22 * scale);
+    ctx.lineTo(side * 14 * scale, 22 * scale);
+    ctx.stroke();
+    ctx.fillStyle = d[side < 0 ? "leg_left" : "leg_right"] ? "#3dde9a" : "#8b93a0";
+    ctx.beginPath();
+    ctx.ellipse(side * 16 * scale, 23 * scale, 5 * scale, 2.2 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Grid-fin accents
+  ctx.fillStyle = "#2a3038";
+  ctx.fillRect(-14 * scale, -2 * scale, 5 * scale, 8 * scale);
+  ctx.fillRect(9 * scale, -2 * scale, 5 * scale, 8 * scale);
+
+  // Fuselage (Starship white cylinder + dark nose)
+  const body = ctx.createLinearGradient(-12 * scale, 0, 12 * scale, 0);
+  body.addColorStop(0, "#d0d5dd");
+  body.addColorStop(0.45, "#ffffff");
+  body.addColorStop(1, "#b8c0cc");
+  ctx.fillStyle = body;
+  roundRect(-9 * scale, -18 * scale, 18 * scale, 34 * scale, 6 * scale);
+  ctx.fill();
+
+  // Nose / heat shield
+  const nose = ctx.createLinearGradient(0, -28 * scale, 0, -10 * scale);
+  nose.addColorStop(0, "#3a322c");
+  nose.addColorStop(1, "#6a5e54");
+  ctx.fillStyle = nose;
+  ctx.beginPath();
+  ctx.moveTo(0, -28 * scale);
+  ctx.quadraticCurveTo(11 * scale, -16 * scale, 9 * scale, -10 * scale);
+  ctx.lineTo(-9 * scale, -10 * scale);
+  ctx.quadraticCurveTo(-11 * scale, -16 * scale, 0, -28 * scale);
+  ctx.fill();
+
+  // Window band
+  ctx.fillStyle = "rgba(20,40,70,0.85)";
+  ctx.fillRect(-5 * scale, -8 * scale, 10 * scale, 4 * scale);
+
+  // Belly stripe
+  ctx.strokeStyle = "rgba(220,40,40,0.55)";
+  ctx.lineWidth = 1.5 * scale;
+  ctx.beginPath();
+  ctx.moveTo(-8 * scale, 4 * scale);
+  ctx.lineTo(8 * scale, 4 * scale);
+  ctx.stroke();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
 function draw(d) {
+  state.t += 1;
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const ink = cssVar("--ink", "#e8eef5");
-  const muted = cssVar("--muted", "#9aabbc");
-  const accent = cssVar("--accent", "#3dbe8c");
-  const danger = cssVar("--danger", "#e45d5d");
-  const warn = cssVar("--warn", "#c9a227");
-  const board = cssVar("--board", "#121820");
 
-  ctx.clearRect(0, 0, w, h);
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "#070b12");
-  g.addColorStop(0.55, board);
-  g.addColorStop(1, "#14100c");
-  ctx.fillStyle = g;
+  // Space gradient + Earth limb
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#03060d");
+  sky.addColorStop(0.45, "#0a1220");
+  sky.addColorStop(0.78, "#151008");
+  sky.addColorStop(1, "#1c140c");
+  ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
+  // Soft Earth glow on horizon
+  const earth = ctx.createRadialGradient(w * 0.5, h * 0.95, 10, w * 0.5, h * 1.05, w * 0.55);
+  earth.addColorStop(0, "rgba(60,140,255,0.22)");
+  earth.addColorStop(0.55, "rgba(30,80,160,0.08)");
+  earth.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = earth;
+  ctx.fillRect(0, h * 0.55, w, h * 0.45);
+
   for (const s of stars) {
-    ctx.globalAlpha = s.a;
-    ctx.fillStyle = ink;
+    ctx.globalAlpha = s.a * (0.75 + 0.25 * Math.sin(state.t * 0.03 + s.x * 10));
+    ctx.fillStyle = "#e8eef8";
     ctx.beginPath();
     ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
     ctx.fill();
@@ -145,131 +239,117 @@ function draw(d) {
   ctx.globalAlpha = 1;
 
   const padY = d?.pad_y ?? -0.09;
-  const padX1 = d?.pad_x1 ?? -0.2;
-  const padX2 = d?.pad_x2 ?? 0.2;
+  const padX1 = d?.pad_x1 ?? -0.1;
+  const padX2 = d?.pad_x2 ?? 0.1;
   const ground = toCanvas(0, padY, w, h).py;
 
-  // Terrain (jagged, flat only under success pad)
+  // Regolith
   ctx.beginPath();
   ctx.moveTo(0, h);
-  ctx.lineTo(0, ground + 28);
-  for (let i = 0; i <= 40; i++) {
-    const ox = -1.05 + (2.1 * i) / 40;
+  ctx.lineTo(0, ground + 36);
+  for (let i = 0; i <= 48; i++) {
+    const ox = -1.05 + (2.1 * i) / 48;
     const { px } = toCanvas(ox, padY, w, h);
-    const onPad = ox >= padX1 && ox <= padX2;
-    const bump = onPad ? 0 : Math.sin(i * 1.3) * 14 + Math.cos(i * 0.7) * 8;
+    const onPad = ox >= -0.22 && ox <= 0.22;
+    const bump = onPad ? 0 : Math.sin(i * 1.15) * 16 + Math.cos(i * 0.55) * 9;
     ctx.lineTo(px, ground + bump);
   }
   ctx.lineTo(w, h);
   ctx.closePath();
-  ctx.fillStyle = "#2c261e";
+  const dirt = ctx.createLinearGradient(0, ground - 20, 0, h);
+  dirt.addColorStop(0, "#3a3228");
+  dirt.addColorStop(1, "#1a1510");
+  ctx.fillStyle = dirt;
   ctx.fill();
 
-  // Full Box2D pad ghost (dashed) vs hard success zone (solid)
+  // Full pad ghost + precision ring
   const fullL = toCanvas(-0.2, padY, w, h).px;
   const fullR = toCanvas(0.2, padY, w, h).px;
   const zoneL = toCanvas(padX1, padY, w, h).px;
   const zoneR = toCanvas(padX2, padY, w, h).px;
+  const mid = (zoneL + zoneR) / 2;
+  const padW = Math.max(8, zoneR - zoneL);
 
-  ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = "rgba(157,171,188,0.35)";
+  ctx.strokeStyle = "rgba(180,190,210,0.25)";
+  ctx.setLineDash([5, 6]);
+  ctx.strokeRect(fullL, ground - 4, fullR - fullL, 8);
+  ctx.setLineDash([]);
+
+  // Lit concrete pad
+  const padGrad = ctx.createLinearGradient(0, ground - 8, 0, ground + 10);
+  padGrad.addColorStop(0, "#4a5564");
+  padGrad.addColorStop(1, "#2a313c");
+  ctx.fillStyle = padGrad;
+  roundRect(zoneL - 6, ground - 5, padW + 12, 12, 4);
+  ctx.fill();
+
+  // LED ring
+  ctx.strokeStyle = "rgba(80,220,180,0.85)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(zoneL, ground - 3, padW, 7);
+
+  // Center cross (landing mark)
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(fullL, ground);
-  ctx.lineTo(fullR, ground);
+  ctx.moveTo(mid, ground - 14);
+  ctx.lineTo(mid, ground + 10);
+  ctx.moveTo(mid - 12, ground - 2);
+  ctx.lineTo(mid + 12, ground - 2);
   ctx.stroke();
-  ctx.setLineDash([]);
 
-  ctx.fillStyle = accent;
-  ctx.globalAlpha = 0.95;
-  ctx.fillRect(zoneL, ground - 3, Math.max(4, zoneR - zoneL), 6);
-  ctx.globalAlpha = 1;
-
+  // Approach lights
   for (const fx of [zoneL, zoneR]) {
-    ctx.strokeStyle = muted;
+    ctx.fillStyle = "#ff3b3b";
+    ctx.shadowColor = "#ff3b3b";
+    ctx.shadowBlur = 12;
     ctx.beginPath();
-    ctx.moveTo(fx, ground);
-    ctx.lineTo(fx, ground - 26);
-    ctx.stroke();
-    ctx.fillStyle = danger;
-    ctx.beginPath();
-    ctx.moveTo(fx, ground - 26);
-    ctx.lineTo(fx + 11, ground - 20);
-    ctx.lineTo(fx, ground - 14);
+    ctx.arc(fx, ground - 18, 3.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#d0d6e0";
+    ctx.fillRect(fx - 1, ground - 16, 2, 14);
   }
-
-  // Center guide
-  const mid = toCanvas(0, padY, w, h).px;
-  ctx.strokeStyle = "rgba(61,190,140,0.25)";
-  ctx.setLineDash([2, 6]);
-  ctx.beginPath();
-  ctx.moveTo(mid, 40);
-  ctx.lineTo(mid, ground - 8);
-  ctx.stroke();
-  ctx.setLineDash([]);
 
   if (!d) return;
 
-  // Lander — feet sit on pad when y≈0 (obs leg reference)
+  // Dust when thrusting near ground
+  if (d.action_name === "main" && d.y < 0.35) {
+    for (let i = 0; i < 3; i++) {
+      dust.push({
+        x: d.x + (Math.random() - 0.5) * 0.08,
+        y: padY + 0.02,
+        vx: (Math.random() - 0.5) * 0.02,
+        life: 18 + Math.random() * 10,
+      });
+    }
+  }
+  for (let i = dust.length - 1; i >= 0; i--) {
+    const p = dust[i];
+    p.x += p.vx;
+    p.life -= 1;
+    const c = toCanvas(p.x, p.y, w, h);
+    ctx.globalAlpha = Math.max(0, p.life / 28);
+    ctx.fillStyle = "#c4b49a";
+    ctx.beginPath();
+    ctx.arc(c.px, c.py, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    if (p.life <= 0) dust.splice(i, 1);
+  }
+  ctx.globalAlpha = 1;
+
   const { px, py } = toCanvas(d.x, d.y, w, h);
-  const scale = 1.55; // larger craft so pad feels tighter
+  const scale = 1.85;
   ctx.save();
   ctx.translate(px, py);
   ctx.rotate(d.angle);
-
-  const act = d.action_name;
-  if (act === "main") {
-    ctx.fillStyle = warn;
-    ctx.beginPath();
-    ctx.moveTo(-6 * scale, 12 * scale);
-    ctx.lineTo(0, (22 + Math.random() * 5) * scale);
-    ctx.lineTo(6 * scale, 12 * scale);
-    ctx.fill();
-  }
-  if (act === "left") {
-    ctx.fillStyle = warn;
-    ctx.fillRect(10 * scale, -2 * scale, 12 * scale, 3 * scale);
-  }
-  if (act === "right") {
-    ctx.fillStyle = warn;
-    ctx.fillRect(-22 * scale, -2 * scale, 12 * scale, 3 * scale);
-  }
-
-  ctx.fillStyle = ink;
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
+  // Soft contact shadow
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
   ctx.beginPath();
-  ctx.moveTo(0, -12 * scale);
-  ctx.lineTo(10 * scale, 8 * scale);
-  ctx.lineTo(0, 5 * scale);
-  ctx.lineTo(-10 * scale, 8 * scale);
-  ctx.closePath();
+  ctx.ellipse(0, 26 * scale, 16 * scale, 4 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
-
-  ctx.strokeStyle = muted;
-  ctx.beginPath();
-  ctx.moveTo(-3 * scale, 7 * scale);
-  ctx.lineTo(-12 * scale, 14 * scale);
-  ctx.moveTo(3 * scale, 7 * scale);
-  ctx.lineTo(12 * scale, 14 * scale);
-  ctx.stroke();
-  ctx.fillStyle = d.leg_left ? accent : muted;
-  ctx.fillRect(-14 * scale, 13 * scale, 5 * scale, 3 * scale);
-  ctx.fillStyle = d.leg_right ? accent : muted;
-  ctx.fillRect(9 * scale, 13 * scale, 5 * scale, 3 * scale);
+  drawShip(d, scale);
   ctx.restore();
-
-  ctx.fillStyle = "rgba(0,0,0,0.4)";
-  ctx.fillRect(0, 0, w, 30);
-  ctx.fillStyle = muted;
-  ctx.font = "12px Segoe UI, system-ui, sans-serif";
-  ctx.fillText(
-    `${d.action_name} · return ${d.episode_return.toFixed(1)} · seed ${d.seed}`,
-    14,
-    19
-  );
 }
 
 function updateHud(d) {
@@ -278,32 +358,31 @@ function updateHud(d) {
   els.steps.textContent = String(d.steps);
   setOutcomeChip(d.outcome);
   setProbs(d.action_probs);
-  els.tx.textContent = d.x.toFixed(3);
-  els.ty.textContent = d.y.toFixed(3);
-  els.tvx.textContent = d.vx.toFixed(3);
-  els.tvy.textContent = d.vy.toFixed(3);
-  els.tangle.textContent = `${((d.angle * 180) / Math.PI).toFixed(1)}°`;
-  els.tlegs.textContent = `${d.leg_left ? "L" : "·"}${d.leg_right ? "R" : "·"}`;
-  els.diffPill.textContent = d.difficulty === "hard" ? "Hard" : "Standard";
+  els.hudReturn.textContent = d.episode_return.toFixed(1);
+  els.hudAlt.textContent = d.y.toFixed(3);
+  els.hudVx.textContent = d.vx.toFixed(3);
+  els.hudVy.textContent = d.vy.toFixed(3);
+  els.hudAtt.textContent = `${((d.angle * 180) / Math.PI).toFixed(1)}°`;
+  els.diffPill.textContent = d.difficulty === "hard" ? "STORM" : "CALM";
+  els.modelPill.textContent = d.hard_model_ready ? "ROBUST PPO" : "CALM PPO (retrain…)";
+  els.modelPill.classList.toggle("sf-chip-dim", !d.hard_model_ready);
   els.caption.textContent =
-    d.outcome === "settling"
-      ? "On pad — waiting for craft to settle"
-      : d.note || "—";
-  els.livePill.textContent = state.running ? "Live" : d.done ? "Done" : "Ready";
+    d.outcome === "settling" ? "Contact — holding for settle" : d.note || "—";
+  els.livePill.textContent = state.running ? "LIVE" : d.done ? "DONE" : "READY";
   draw(d);
 
   if (d.done) {
     stopLoop();
     els.overlay.classList.remove("hidden");
     const titles = {
-      landed: "Clean landing",
-      missed: "Missed tight pad",
-      crashed: "Crash",
-      timeout: "Timed out",
-      flying: "Episode over",
+      landed: "Precision touchdown",
+      missed: "Off-pad — miss",
+      crashed: "Hard impact",
+      timeout: "Fuel clock",
+      flying: "Complete",
       settling: "Settling",
     };
-    els.overlayMsg.textContent = titles[d.outcome] || "Episode over";
+    els.overlayMsg.textContent = titles[d.outcome] || "Complete";
     els.overlaySub.textContent = `Return ${d.episode_return.toFixed(1)} · ${d.steps} steps · ${d.difficulty}`;
   } else {
     els.overlay.classList.add("hidden");
@@ -348,13 +427,11 @@ function startLoop() {
   state.running = true;
   els.btnPlay.disabled = true;
   els.btnPause.disabled = false;
-  els.livePill.textContent = "Live";
   const tick = async () => {
     if (!state.running) return;
     await stepOnce();
-    if (state.running && !state.data?.done) {
-      state.timer = setTimeout(tick, 42);
-    } else stopLoop();
+    if (state.running && !state.data?.done) state.timer = setTimeout(tick, 40);
+    else stopLoop();
   };
   tick();
 }
@@ -365,7 +442,6 @@ function stopLoop() {
   state.timer = null;
   els.btnPlay.disabled = false;
   els.btnPause.disabled = true;
-  if (state.data && !state.data.done) els.livePill.textContent = "Ready";
 }
 
 function setMode(mode) {
@@ -382,10 +458,6 @@ function setDifficulty(diff) {
   resetEpisode().catch(showErr);
 }
 
-els.theme?.addEventListener("change", () => {
-  document.documentElement.setAttribute("data-theme", els.theme.value);
-  if (state.data) draw(state.data);
-});
 els.btnPlay.addEventListener("click", async () => {
   if (!state.sessionId || state.data?.done) await resetEpisode();
   startLoop();
@@ -401,7 +473,7 @@ els.btnHuman.addEventListener("click", () => setMode("human"));
 els.btnStd.addEventListener("click", () => setDifficulty("standard"));
 els.btnHard.addEventListener("click", () => setDifficulty("hard"));
 
-document.querySelectorAll(".thrust-btn").forEach((btn) => {
+document.querySelectorAll(".sf-thr").forEach((btn) => {
   btn.addEventListener("click", () => {
     state.humanAction = Number(btn.dataset.act);
     if (state.mode === "human" && !state.running) stepOnce();

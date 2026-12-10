@@ -11,14 +11,19 @@ from typing import Any, Literal
 import gymnasium as gym
 import numpy as np
 from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
+
+from rlgamelab.envs.lunar_wrappers import LunarRobustWrapper
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_MODEL = ROOT / "models" / "ppo_lunar" / "agent_best.zip"
+# Prefer hard (domain-rand) checkpoint when present.
+HARD_MODEL = ROOT / "models" / "ppo_lunar_hard" / "agent_best.zip"
+HARD_VEC = ROOT / "models" / "ppo_lunar_hard" / "vecnormalize.pkl"
+EASY_MODEL = ROOT / "models" / "ppo_lunar" / "agent_best.zip"
 ACTION_NAMES = ("noop", "left", "main", "right")
 Outcome = Literal["flying", "settling", "landed", "missed", "crashed", "timeout"]
 Difficulty = Literal["standard", "hard"]
 
-# Obs-space pad is about [-0.2, 0.2]. Hard mode requires a tighter center hit.
 PAD_X1, PAD_X2 = -0.20, 0.20
 HARD_PAD_HALF = 0.10
 
@@ -39,32 +44,56 @@ class LunarSession:
 
 
 class LunarPlayService:
-    def __init__(self, model_path: Path | None = None) -> None:
+    def __init__(self) -> None:
         self._lock = threading.Lock()
         self._sessions: dict[str, LunarSession] = {}
-        self._model_path = model_path or DEFAULT_MODEL
-        self._model: PPO | None = None
+        self._models: dict[str, PPO] = {}
+        self._vec_norm: VecNormalize | None = None
+
+    def _resolve_model_path(self, difficulty: Difficulty) -> Path:
+        if difficulty == "hard" and HARD_MODEL.exists():
+            return HARD_MODEL
+        if EASY_MODEL.exists():
+            return EASY_MODEL
+        if HARD_MODEL.exists():
+            return HARD_MODEL
+        raise FileNotFoundError(
+            "No Lunar model found. Train configs/ppo_lunar.yaml or ppo_lunar_hard.yaml"
+        )
 
     def available(self) -> bool:
-        return self._model_path.exists()
+        return HARD_MODEL.exists() or EASY_MODEL.exists()
 
-    def model_path(self) -> str:
-        return str(self._model_path).replace("\\", "/")
+    def model_path(self, difficulty: Difficulty = "hard") -> str:
+        try:
+            return str(self._resolve_model_path(difficulty)).replace("\\", "/")
+        except FileNotFoundError:
+            return str(HARD_MODEL).replace("\\", "/")
 
-    def _load_model(self) -> PPO:
-        if self._model is None:
-            if not self._model_path.exists():
-                raise FileNotFoundError(
-                    f"Lunar model missing: {self._model_path}. Train with configs/ppo_lunar.yaml"
-                )
-            self._model = PPO.load(str(self._model_path), device="cpu")
-        return self._model
+    def _load_model(self, difficulty: Difficulty) -> PPO:
+        path = self._resolve_model_path(difficulty)
+        key = str(path)
+        if key not in self._models:
+            self._models[key] = PPO.load(str(path), device="cpu")
+            if path.parent.name == "ppo_lunar_hard" and HARD_VEC.exists():
+                # Stats for obs normalization at inference (match train-time VecNormalize).
+                dummy = DummyVecEnv([lambda: gym.make("LunarLander-v3", enable_wind=True)])
+                self._vec_norm = VecNormalize.load(str(HARD_VEC), dummy)
+                self._vec_norm.training = False
+                self._vec_norm.norm_reward = False
+        return self._models[key]
 
-    def _probs(self, obs: np.ndarray) -> list[float]:
-        model = self._load_model()
+    def _normalize_obs(self, obs: np.ndarray, difficulty: Difficulty) -> np.ndarray:
+        if difficulty == "hard" and self._vec_norm is not None:
+            return self._vec_norm.normalize_obs(obs.reshape(1, -1)).astype(np.float32).reshape(-1)
+        return obs
+
+    def _probs(self, obs: np.ndarray, difficulty: Difficulty) -> list[float]:
+        model = self._load_model(difficulty)
         import torch as th
 
-        obs_t = th.as_tensor(obs.reshape(1, -1), dtype=th.float32, device="cpu")
+        obs_n = self._normalize_obs(obs, difficulty)
+        obs_t = th.as_tensor(obs_n.reshape(1, -1), dtype=th.float32, device="cpu")
         with th.no_grad():
             dist = model.policy.get_distribution(obs_t)
             probs = dist.distribution.probs.squeeze(0).cpu().numpy()
@@ -72,12 +101,20 @@ class LunarPlayService:
 
     def _make_env(self, difficulty: Difficulty) -> gym.Env:
         if difficulty == "hard":
-            # Wind + turbulence — harder than the no-wind training default.
-            return gym.make(
+            env = gym.make(
                 "LunarLander-v3",
                 enable_wind=True,
-                wind_power=18.0,
-                turbulence_power=1.8,
+                wind_power=15.0,
+                turbulence_power=1.5,
+            )
+            return LunarRobustWrapper(
+                env,
+                wind_low=8.0,
+                wind_high=18.0,
+                turb_low=0.8,
+                turb_high=1.8,
+                tight_pad=HARD_PAD_HALF,
+                force_wind=True,
             )
         return gym.make("LunarLander-v3")
 
@@ -92,19 +129,15 @@ class LunarPlayService:
         if truncated and not terminated:
             return "timeout"
         if not (terminated or truncated):
-            # Gymnasium only awards +100 land when the body falls asleep.
             if both_legs and awake:
                 return "settling"
             return "flying"
 
         if bool(getattr(u, "game_over", False)):
             return "crashed"
-        # Successful sleep-land: optionally require tighter pad for hard mode.
         x = float(s.obs[0])
         if s.difficulty == "hard" and abs(x) > HARD_PAD_HALF:
             return "missed"
-        if both_legs or not awake:
-            return "landed"
         return "landed"
 
     def _payload(self, session_id: str, s: LunarSession) -> dict[str, Any]:
@@ -113,6 +146,7 @@ class LunarPlayService:
         lander = getattr(u, "lander", None)
         awake = bool(getattr(lander, "awake", True)) if lander is not None else True
         pad_half = HARD_PAD_HALF if s.difficulty == "hard" else abs(PAD_X1)
+        hard_ready = HARD_MODEL.exists()
         return {
             "session_id": session_id,
             "observation": o,
@@ -133,17 +167,20 @@ class LunarPlayService:
             "done": s.done,
             "outcome": s.outcome,
             "seed": s.seed,
-            "model_path": self.model_path(),
+            "model_path": self.model_path(s.difficulty),
             "difficulty": s.difficulty,
             "lander_awake": awake,
             "pad_x1": -pad_half,
             "pad_x2": pad_half,
             "pad_y": -0.09,
+            "hard_model_ready": hard_ready,
             "note": (
-                "Success needs the lander to fully settle (Box2D sleep). "
-                "Hard = wind + tighter pad."
-                if s.difficulty == "hard"
-                else "Success needs the lander to fully settle (Box2D sleep)."
+                "Hard: domain-rand wind + tight pad. "
+                + (
+                    "Robust PPO loaded."
+                    if hard_ready
+                    else "Robust model still training — using calm-air PPO (will miss often)."
+                )
             ),
         }
 
@@ -153,9 +190,9 @@ class LunarPlayService:
         difficulty: Difficulty = "hard",
     ) -> dict[str, Any]:
         with self._lock:
-            self._load_model()
             if difficulty not in ("standard", "hard"):
                 raise ValueError("difficulty must be standard or hard")
+            self._load_model(difficulty)
             env = self._make_env(difficulty)
             use_seed = int(np.random.randint(0, 1_000_000)) if seed is None else int(seed)
             obs, _ = env.reset(seed=use_seed)
@@ -169,7 +206,7 @@ class LunarPlayService:
                 obs=np.asarray(obs, dtype=np.float32),
                 difficulty=difficulty,
                 seed=use_seed,
-                action_probs=self._probs(np.asarray(obs, dtype=np.float32)),
+                action_probs=self._probs(np.asarray(obs, dtype=np.float32), difficulty),
             )
             self._sessions[sid] = sess
             return self._payload(sid, sess)
@@ -193,8 +230,9 @@ class LunarPlayService:
                     raise ValueError("human mode requires action in 0..3")
                 act = int(action)
             else:
-                model = self._load_model()
-                pred, _ = model.predict(s.obs, deterministic=deterministic)
+                model = self._load_model(s.difficulty)
+                obs_n = self._normalize_obs(s.obs, s.difficulty)
+                pred, _ = model.predict(obs_n, deterministic=deterministic)
                 act = int(pred)
 
             obs, reward, terminated, truncated, _info = s.env.step(act)
@@ -205,8 +243,9 @@ class LunarPlayService:
             s.steps += 1
             s.done = bool(terminated or truncated)
             s.outcome = self._outcome(s, bool(terminated), bool(truncated))
-            # Hard missed: keep episode done; do not rewrite Gym reward.
-            s.action_probs = self._probs(s.obs) if not s.done else s.action_probs
+            s.action_probs = (
+                self._probs(s.obs, s.difficulty) if not s.done else s.action_probs
+            )
             return self._payload(session_id, s)
 
     def close(self, session_id: str) -> None:

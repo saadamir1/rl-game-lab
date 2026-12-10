@@ -44,26 +44,25 @@ Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apple
 **Cheatsheet + quiz:** [How it works](docs/HOW_IT_WORKS.md).  
 **AIML depth (phase 7):** [BC + scratch DQN report](docs/phase7/REPORT.md) — BC≈greedy **17.3**; scratch DQN **29.7**; PPO **29.2** (held-out).
 
-### Lunar Lander (physics showcase)
+### Lunar Lander / Starfall (physics showcase)
 
-![Trained PPO Lunar Lander](assets/lunar_demo.gif)
+![Hard robust PPO](assets/lunar_hard_demo.gif)
 
-| Agent | Mean return (50 eps, seed 10000) |
-|-------|----------------------------------|
-| Random (5 eps) | ≈ −155 |
-| PPO 500k (best) | **249.8** (solved ≥ 200) |
+| Profile | Mean return (50 eps) | Land rate |
+|---------|----------------------|-----------|
+| Calm PPO 500k (no wind) | **249.8** | — |
+| **Storm robust PPO 1M** (wind DR + tight pad) | **172.6** | **88%** |
 
-![Lunar learning curve](assets/lunar_learning_curve.png)
-
-Report: [`docs/lunar/REPORT.md`](docs/lunar/REPORT.md). Train: `configs/ppo_lunar.yaml`. Windows: `Box2D==2.3.10` (not `box2d-py`).
-
-**Live test UI** (real Box2D + PPO on the API — not static Pages):
+Stack: **domain randomization** · **VecNormalize** · **precision-pad shaping** · PPO.  
+Live UI **Starfall** (cinematic descent): [`docs/lunar/HARD_ROBUST.md`](docs/lunar/HARD_ROBUST.md) · [`docs/lunar/REPORT.md`](docs/lunar/REPORT.md).
 
 ```powershell
+python -m rlgamelab.training.train --config configs/ppo_lunar_hard.yaml
 python -m rlgamelab.api.app
-# open http://127.0.0.1:8000/   → Lunar Lander
-# Snake ONNX demo stays at      → http://127.0.0.1:8000/demo/
+# http://127.0.0.1:8000/  → Starfall live Box2D + robust PPO
 ```
+
+Windows: `Box2D==2.3.10` (not `box2d-py`).
 
 ## Status
 
