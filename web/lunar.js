@@ -711,9 +711,13 @@ els.btnReset.addEventListener("click", () => {
   state.drop = null;
   resetEpisode().catch(showErr);
 });
-els.btnAgain.addEventListener("click", async () => {
+async function launchAgain() {
   await resetEpisode({ useDrop: Boolean(state.placeMode && state.drop) });
   startLoop();
+}
+
+els.btnAgain.addEventListener("click", () => {
+  launchAgain().catch(showErr);
 });
 els.btnAgent.addEventListener("click", () => setMode("agent"));
 els.btnHuman.addEventListener("click", () => setMode("human"));
@@ -741,6 +745,17 @@ document.querySelectorAll(".sf-thr").forEach((btn) => {
 });
 
 window.addEventListener("keydown", (e) => {
+  // After touchdown / crash / timeout — Enter relaunches (same as Launch again).
+  if (
+    (e.code === "Enter" || e.code === "NumpadEnter") &&
+    state.data?.done &&
+    !state.running &&
+    !state.busy
+  ) {
+    e.preventDefault();
+    launchAgain().catch(showErr);
+    return;
+  }
   state.keys.add(e.code);
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
     e.preventDefault();
