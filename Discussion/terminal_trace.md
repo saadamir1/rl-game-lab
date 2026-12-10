@@ -2,6 +2,17 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-10 — Hard robust train + Starfall
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -m rlgamelab.training.train --config configs/ppo_lunar_hard.yaml
+# → models/ppo_lunar_hard/ + vecnormalize.pkl
+.\.venv\Scripts\python.exe scripts\eval_lunar_hard.py --episodes 50 --seed 10000
+# → mean 172.58 land_rate 0.88
+.\.venv\Scripts\python.exe -m rlgamelab.api.app   # http://127.0.0.1:8000/ Starfall
+```
+
 ## 2026-12-10 — Lunar live UI
 
 ```powershell
