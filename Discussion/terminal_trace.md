@@ -2,6 +2,23 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-11 — Browser LunarLander Planck port
+
+```text
+# Added web/lunar_env.js (Gymnasium LunarLander-v3 physics, Planck CDN ESM)
+# Dev-only: npm install planck@1.1.2 --no-save under web/ for local API smoke (Node can't load https CDN import)
+```
+
+## 2026-12-11 — Starfall Pages-only ONNX
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -c "from rlgamelab.export.onnx_export import export_ppo_onnx, smoke_compare; ..."
+# → web/models/lunar_ppo_hard.onnx (~22KB) smoke 100%
+# http://127.0.0.1:8000/demo/lunar.html  pill=ONNX  (no API needed)
+# Pages: https://saadamir1.github.io/rl-game-lab/lunar.html
+```
+
 ## 2026-12-11 — Snake Starfall shell + mobile check
 
 ```powershell

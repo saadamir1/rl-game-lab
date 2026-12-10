@@ -1,11 +1,15 @@
 /**
- * Starfall — cinematic Lunar descent (obs-space canvas + /v1/lunar API).
- * Contact plane: Gym obs y=0 ⇒ feet on helipad (LEG_DOWN). Pad at y = −FOOT_OBS.
+ * Starfall — cinematic Lunar descent.
+ * Pages-first: ONNX + Planck in-tab (like Snake). Optional FastAPI when online.
  */
+import { createBrowserSession, loadBrowserBrain } from "./lunar_browser.js";
 
 const API = "";
 /** Matches Gymnasium LEG_DOWN/SCALE normalized by VIEWPORT_H/(2·SCALE). */
 const FOOT_OBS = 0.09;
+const browserPlay = createBrowserSession();
+/** @type {"browser" | "api"} */
+let playBackend = "browser";
 
 /** Verified stress drop — Storm agent lands (seed 41, ret ~115). */
 const SHOWCASE_DROP = { x: -0.4, y: 1.1, angle: 0.25 };
@@ -114,22 +118,23 @@ async function api(path, body) {
 }
 
 async function checkApi() {
+  // Pages-first: always play in-tab (ONNX + Planck). API is optional status only.
+  playBackend = "browser";
+  els.banner.hidden = true;
+  els.apiDot.textContent = "browser";
+  els.apiPill.textContent = "ONNX";
   try {
     const res = await fetch(`${API}/v1/lunar/status`);
-    if (!res.ok) throw new Error("bad");
-    const j = await res.json();
-    els.banner.hidden = true;
-    els.apiDot.textContent = j.available ? "online" : "no model";
-    els.apiPill.textContent = j.available ? "LINK LIVE" : "NO MODEL";
-    return Boolean(j.available);
+    if (res.ok) {
+      const j = await res.json();
+      if (j.available) {
+        els.apiDot.textContent = "browser (+api)";
+      }
+    }
   } catch {
-    els.banner.hidden = false;
-    els.banner.innerHTML =
-      "<strong>API offline.</strong> Run <code>python -m rlgamelab.api.app</code> → <code>http://127.0.0.1:8000/</code>";
-    els.apiDot.textContent = "offline";
-    els.apiPill.textContent = "OFFLINE";
-    return false;
+    /* static Pages — fine */
   }
+  return true;
 }
 
 function setOutcomeChip(outcome) {
@@ -619,7 +624,10 @@ async function resetEpisode(opts = {}) {
   } else if (state.mode === "human") {
     body.calm_spawn = true;
   }
-  const d = await api("/v1/lunar/reset", body);
+  const d =
+    playBackend === "api"
+      ? await api("/v1/lunar/reset", body)
+      : await browserPlay.reset(body);
   state.sessionId = d.session_id;
   state.pendingSeed = null;
   updateHud(d, { snap: true });
@@ -643,7 +651,11 @@ async function stepOnce() {
       state.mode === "human"
         ? { session_id: state.sessionId, mode: "human", action: resolveHumanAction() }
         : { session_id: state.sessionId, mode: "agent", deterministic: true };
-    updateHud(await api("/v1/lunar/step", body));
+    const d =
+      playBackend === "api"
+        ? await api("/v1/lunar/step", body)
+        : await browserPlay.step(body);
+    updateHud(d);
   } finally {
     state.busy = false;
   }
@@ -880,8 +892,13 @@ function showErr(err) {
   setMode("agent", { reset: false });
   setPlaceMode(false);
   if (els.keysHint) els.keysHint.hidden = true;
-  if (!(await checkApi())) return;
+  await checkApi();
   try {
+    if (playBackend === "browser") {
+      els.caption.textContent = "Loading ONNX…";
+      await loadBrowserBrain();
+      els.caption.textContent = "Pages · ONNX";
+    }
     await resetEpisode();
   } catch (err) {
     showErr(err);

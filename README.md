@@ -8,11 +8,12 @@ Starts with **Snake**, plus **Maze** (custom) and **Lunar Lander** (Farama Box2D
 
 **Repo:** https://github.com/saadamir1/rl-game-lab
 
-## Live demo
+## Live demo (GitHub Pages)
 
-**[Play the ONNX Snake agent in your browser →](https://saadamir1.github.io/rl-game-lab/)**
+- **[Snake](https://saadamir1.github.io/rl-game-lab/)** — ONNX in the browser  
+- **[Starfall](https://saadamir1.github.io/rl-game-lab/lunar.html)** — ONNX + Planck physics in the browser (no API)
 
-No install. Watch the trained PPO or play yourself (arrows / WASD).
+No install. See `docs/lunar/PAGES_ONLY.md` for Starfall architecture.
 
 ## Demo clips
 
