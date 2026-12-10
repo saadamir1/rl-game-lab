@@ -1734,15 +1734,23 @@ button:disabled {
   min-width: 2.2rem;
 }
 
+.snake-page .sf-stage-wrap {
+  /* Board is square 10×10 — don't stretch stage like Starfall landscape */
+  grid-template-columns: minmax(0, 420px) minmax(280px, 1fr);
+  justify-content: center;
+  max-width: 920px;
+  margin-inline: auto;
+}
+
 .snake-page .sn-board-box {
   display: grid;
   place-items: center;
-  padding: 0.75rem;
+  padding: 1rem 1.1rem;
   background: #070b12;
 }
 
 .snake-page #board {
-  width: min(100%, 520px);
+  width: min(100%, 360px);
   max-width: 100%;
   aspect-ratio: 1;
   height: auto;
@@ -1751,6 +1759,16 @@ button:disabled {
   background: #0c121a;
   touch-action: none;
   user-select: none;
+}
+
+@media (max-width: 920px) {
+  .snake-page .sf-stage-wrap {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
+  .snake-page #board {
+    width: min(100%, 340px);
+  }
 }
 
 .snake-page #board.shake {
