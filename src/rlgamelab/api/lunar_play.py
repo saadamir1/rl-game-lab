@@ -283,13 +283,12 @@ class LunarPlayService:
             "pad_y": -FOOT_OBS,
             "hard_model_ready": hard_ready,
             "settle_streak": s.settle_streak,
+            "max_episode_steps": 1000,
+            "wind_power": float(getattr(u, "wind_power", 0.0) or 0.0),
             "note": (
-                "Hard: domain-rand wind + tight pad. "
-                + (
-                    "Robust PPO loaded."
-                    if hard_ready
-                    else "Robust model still training — using calm-air PPO (will miss often)."
-                )
+                "Storm: randomized wind + tight pad."
+                if s.difficulty == "hard"
+                else "Calm: still air, standard pad."
             ),
         }
 

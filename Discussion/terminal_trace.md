@@ -2,6 +2,16 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-11 — Starfall demo chapter close
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -m rlgamelab.api.app
+# http://127.0.0.1:8000/  hard-refresh starfall8
+# Reel → Showcase  |  Duel drop → Engage → R (agent replay)
+# docs/lunar/DEMO_REEL.md
+```
+
 ## 2026-12-10 — Feet-on-deck + Place drop
 
 ```powershell

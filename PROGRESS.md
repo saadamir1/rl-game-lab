@@ -4,12 +4,18 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-12-11 — Starfall demo chapter CLOSED
+
+- Reel mode · Showcase · Duel drop · fuel bar · streak · slow-mo · big outcomes
+- Manual calm spawn · Enter relaunch · Space=main · hold thrusters
+- Storyboard: `docs/lunar/DEMO_REEL.md` · UI has no marketing words
+
 ## 2026-12-10 — Starfall + hard robust PPO
 
 - Why Hard failed: calm-air PPO vs wind/tight pad (distribution shift)
 - Retrain 1M: domain-rand wind · VecNormalize · tight-pad −100 · 8 envs
 - Held-out hard: **mean 172.6 · land 88% · miss 10% · crash 2%** (50 eps)
-- UI **Starfall** (Tesla/Starship-style craft, lit pad) for LinkedIn reel
+- UI **Starfall** (cinematic craft + lit pad)
 - Docs: `docs/lunar/HARD_ROBUST.md`
 
 ## 2026-12-10 — Lunar live test UI

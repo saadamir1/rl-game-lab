@@ -1587,6 +1587,97 @@ button:disabled {
 
 .sf-foot a { color: #9eb0c4; text-decoration: none; }
 
+.sf-chip-wind {
+  border-color: rgba(120, 180, 255, 0.55);
+  color: #9ec8ff;
+  background: rgba(40, 80, 140, 0.28);
+}
+
+.sf-fuel {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.75rem 0.55rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sf-fuel-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.sf-fuel-track i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #3dde9a, #7dffc8);
+  transition: width 0.12s linear;
+}
+
+.sf-fuel-track i.sf-fuel-low {
+  background: linear-gradient(90deg, #ff5a4a, #ffb020);
+}
+
+#fuel-lab {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: #8b97a8;
+  min-width: 5.5rem;
+  text-align: right;
+}
+
+.sf-btn-accent {
+  border-color: rgba(80, 220, 180, 0.45);
+  background: rgba(40, 120, 90, 0.35);
+  color: #b8ffe0;
+}
+
+.sf-btn-accent:hover {
+  background: rgba(50, 150, 110, 0.5);
+}
+
+.sf-overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 0.25rem;
+}
+
+.sf-overlay[data-outcome="landed"] .sf-overlay-title {
+  color: #7dffc8;
+  text-shadow: 0 0 24px rgba(80, 255, 180, 0.35);
+  font-size: 1.75rem;
+}
+
+.sf-overlay[data-outcome="crashed"] .sf-overlay-title,
+.sf-overlay[data-outcome="missed"] .sf-overlay-title {
+  color: #ff8a7a;
+  text-shadow: 0 0 22px rgba(255, 80, 60, 0.35);
+  font-size: 1.75rem;
+}
+
+.sf-overlay[data-outcome="timeout"] .sf-overlay-title {
+  color: #ffc86a;
+  font-size: 1.65rem;
+}
+
+/* Reel = recording chrome: hide studio jargon, keep stage + stakes */
+.sf-reel .sf-hide-reel { display: none !important; }
+.sf-reel .sf-lede {
+  max-width: 32rem;
+  font-size: 0.92rem;
+  color: #b8c4d4;
+}
+.sf-reel .sf-meta,
+.sf-reel #model-pill { display: none !important; }
+.sf-reel .sf-shell { max-width: 1180px; }
+
 @media (max-width: 920px) {
   .sf-stage-wrap { grid-template-columns: 1fr; }
 }

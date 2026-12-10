@@ -47,6 +47,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 38. **2026-12-10** — **Starfall + robust hard PPO** — domain-rand + VecNormalize + tight pad; held-out land **88%**; cinematic UI for LinkedIn.
 39. **2026-12-10** — **Landing polish** — pad/feet align (LEG_DOWN); rAF lerp motion; settle → force end after ~18 still frames (no Fuel-clock thrash).
 40. **2026-12-10** — **Contact accuracy + Place drop** — feet sit on deck (no sink); AGL HUD; optional click-to-spawn stress test.
+41. **2026-12-11** — **Starfall chapter closed (demo-ready)** — Reel chrome, Showcase + Duel drop, fuel bar, streak, slow-mo, big outcomes; no marketing words in UI. Storyboard: `docs/lunar/DEMO_REEL.md`.
 
 ## Guides from user (keep)
 

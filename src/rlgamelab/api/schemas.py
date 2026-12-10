@@ -112,3 +112,5 @@ class LunarStateResponse(BaseModel):
     note: str | None = None
     hard_model_ready: bool = False
     settle_streak: int = 0
+    max_episode_steps: int = 1000
+    wind_power: float = 0.0

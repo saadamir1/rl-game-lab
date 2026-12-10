@@ -7,6 +7,10 @@ const API = "";
 /** Matches Gymnasium LEG_DOWN/SCALE normalized by VIEWPORT_H/(2·SCALE). */
 const FOOT_OBS = 0.09;
 
+/** Verified stress drop — Storm agent lands (seed 41, ret ~115). */
+const SHOWCASE_DROP = { x: -0.4, y: 1.1, angle: 0.25 };
+const SHOWCASE_SEED = 41;
+
 const els = {
   canvas: document.getElementById("stage"),
   overlay: document.getElementById("overlay"),
@@ -20,6 +24,7 @@ const els = {
   outcome: document.getElementById("stat-outcome"),
   livePill: document.getElementById("live-pill"),
   diffPill: document.getElementById("diff-pill"),
+  windPill: document.getElementById("wind-pill"),
   modelPill: document.getElementById("model-pill"),
   caption: document.getElementById("stage-caption"),
   hudReturn: document.getElementById("hud-return"),
@@ -27,17 +32,26 @@ const els = {
   hudVx: document.getElementById("hud-vx"),
   hudVy: document.getElementById("hud-vy"),
   hudAtt: document.getElementById("hud-att"),
+  hudStreak: document.getElementById("hud-streak"),
+  fuelBar: document.getElementById("fuel-bar"),
+  fuelLab: document.getElementById("fuel-lab"),
   btnPlay: document.getElementById("btn-play"),
   btnPause: document.getElementById("btn-pause"),
   btnReset: document.getElementById("btn-reset"),
   btnAgain: document.getElementById("btn-again"),
+  btnAgentReplay: document.getElementById("btn-agent-replay"),
   btnAgent: document.getElementById("btn-agent"),
   btnHuman: document.getElementById("btn-human"),
   btnStd: document.getElementById("btn-std"),
   btnHard: document.getElementById("btn-hard"),
   btnPlace: document.getElementById("btn-place"),
   btnNormal: document.getElementById("btn-normal"),
+  btnReelOn: document.getElementById("btn-reel-on"),
+  btnReelOff: document.getElementById("btn-reel-off"),
+  btnShowcase: document.getElementById("btn-showcase"),
+  btnDuel: document.getElementById("btn-duel"),
   thrust: document.getElementById("thrust-pad"),
+  lede: document.getElementById("sf-lede"),
 };
 
 const ctx = els.canvas.getContext("2d");
@@ -82,8 +96,14 @@ const state = {
   t: 0,
   lastPaint: 0,
   placeMode: false,
-  drop: null, // {x, y, angle} obs-space when Place is armed
+  drop: null,
   hover: null,
+  reel: false,
+  streak: 0,
+  /** Last armed drop — for Duel agent replay. */
+  lastDrop: null,
+  duelArmed: false,
+  pendingSeed: null,
 };
 
 async function api(path, body) {
@@ -513,7 +533,17 @@ function paintFrame(now) {
   state.raf = requestAnimationFrame(paintFrame);
 }
 
+function updateFuel(d) {
+  const maxS = d.max_episode_steps || 1000;
+  const left = Math.max(0, maxS - d.steps);
+  const pct = Math.max(0, Math.min(100, (left / maxS) * 100));
+  if (els.fuelBar) els.fuelBar.style.width = `${pct}%`;
+  if (els.fuelLab) els.fuelLab.textContent = `FUEL ${left}`;
+  els.fuelBar?.classList.toggle("sf-fuel-low", pct < 18);
+}
+
 function updateHud(d, { snap = false } = {}) {
+  const wasDone = state.data?.done;
   state.data = d;
   snapVizFromData(d, snap);
   els.return.textContent = d.episode_return.toFixed(1);
@@ -521,20 +551,31 @@ function updateHud(d, { snap = false } = {}) {
   setOutcomeChip(d.outcome);
   setProbs(d.action_probs);
   els.hudReturn.textContent = d.episode_return.toFixed(1);
-  // AGL: feet-above-deck. y=0 ⇒ on deck; never show negative compressions as “below”.
   const agl = Math.max(0, d.y);
   els.hudAlt.textContent = agl.toFixed(3);
   els.hudVx.textContent = d.vx.toFixed(3);
   els.hudVy.textContent = d.vy.toFixed(3);
   els.hudAtt.textContent = `${((d.angle * 180) / Math.PI).toFixed(1)}°`;
+  if (els.hudStreak) els.hudStreak.textContent = String(state.streak);
   els.diffPill.textContent = d.difficulty === "hard" ? "STORM" : "CALM";
-  els.modelPill.textContent = d.hard_model_ready ? "ROBUST PPO" : "CALM PPO (retrain…)";
+  els.modelPill.textContent = d.hard_model_ready ? "ROBUST" : "CALM PPO";
   els.modelPill.classList.toggle("sf-chip-dim", !d.hard_model_ready);
+  updateFuel(d);
+
+  const wind = Number(d.wind_power || 0);
+  if (els.windPill) {
+    const showWind = d.difficulty === "hard" && wind > 0.05;
+    els.windPill.hidden = !showWind;
+    if (showWind) els.windPill.textContent = `WIND ${wind.toFixed(0)}`;
+  }
 
   if (state.placeMode && state.drop) {
     els.caption.textContent = `Drop armed · x ${state.drop.x.toFixed(2)} · alt ${state.drop.y.toFixed(2)} — Engage`;
   } else if (d.outcome === "settling") {
     els.caption.textContent = `Contact — settling (${d.settle_streak ?? 0}/18)`;
+  } else if (state.reel) {
+    els.caption.textContent =
+      d.difficulty === "hard" ? "Storm descent · precision pad" : "Calm descent";
   } else {
     els.caption.textContent = d.note || "—";
   }
@@ -542,19 +583,30 @@ function updateHud(d, { snap = false } = {}) {
 
   if (d.done) {
     stopLoop();
+    if (!wasDone) {
+      if (d.outcome === "landed") state.streak += 1;
+      else state.streak = 0;
+      if (els.hudStreak) els.hudStreak.textContent = String(state.streak);
+    }
     els.overlay.classList.remove("hidden");
+    els.overlay.dataset.outcome = d.outcome;
     const titles = {
-      landed: "Precision touchdown",
-      missed: "Off-pad — miss",
-      crashed: "Hard impact",
-      timeout: "Fuel clock",
-      flying: "Complete",
-      settling: "Settling",
+      landed: "TOUCHDOWN",
+      missed: "OFF PAD",
+      crashed: "IMPACT",
+      timeout: "FUEL CLOCK",
+      flying: "COMPLETE",
+      settling: "SETTLING",
     };
-    els.overlayMsg.textContent = titles[d.outcome] || "Complete";
-    els.overlaySub.textContent = `Return ${d.episode_return.toFixed(1)} · ${d.steps} steps · ${d.difficulty}`;
+    els.overlayMsg.textContent = titles[d.outcome] || "COMPLETE";
+    const profile = d.difficulty === "hard" ? "Storm" : "Calm";
+    els.overlaySub.textContent = `Return ${d.episode_return.toFixed(1)} · ${d.steps} steps · ${profile} · streak ${state.streak}`;
+    const canReplay = Boolean(state.lastDrop) && state.mode === "human";
+    if (els.btnAgentReplay) els.btnAgentReplay.hidden = !canReplay;
   } else {
     els.overlay.classList.add("hidden");
+    delete els.overlay.dataset.outcome;
+    if (els.btnAgentReplay) els.btnAgentReplay.hidden = true;
   }
 }
 
@@ -562,17 +614,31 @@ async function resetEpisode(opts = {}) {
   stopLoop();
   dust.length = 0;
   const body = { difficulty: state.difficulty };
-  if (opts.useDrop && state.drop) {
-    body.start_x = state.drop.x;
-    body.start_y = state.drop.y;
-    body.start_angle = state.drop.angle || 0;
+  if (opts.seed != null) body.seed = opts.seed;
+  else if (state.pendingSeed != null) body.seed = state.pendingSeed;
+  const drop = opts.drop || (opts.useDrop ? state.drop : null);
+  if (drop) {
+    body.start_x = drop.x;
+    body.start_y = drop.y;
+    body.start_angle = drop.angle || 0;
+    state.lastDrop = { ...drop };
   } else if (state.mode === "human") {
-    // Kill Gym's random sideways kick — A/D are rotate, not strafe.
     body.calm_spawn = true;
   }
   const d = await api("/v1/lunar/reset", body);
   state.sessionId = d.session_id;
+  state.pendingSeed = null;
   updateHud(d, { snap: true });
+  return d;
+}
+
+function tickDelayMs() {
+  const d = state.data;
+  if (!d || !state.reel) return 45;
+  // Slow-mo in the final approach / settle for the reel.
+  if (d.outcome === "settling" || d.y < 0.22) return 95;
+  if (d.y < 0.4) return 70;
+  return 45;
 }
 
 async function stepOnce() {
@@ -619,7 +685,7 @@ function startLoop() {
   const tick = async () => {
     if (!state.running) return;
     await stepOnce();
-    if (state.running && !state.data?.done) state.timer = setTimeout(tick, 45);
+    if (state.running && !state.data?.done) state.timer = setTimeout(tick, tickDelayMs());
     else stopLoop();
   };
   tick();
@@ -634,26 +700,18 @@ function stopLoop() {
   if (state.data) els.livePill.textContent = state.data.done ? "DONE" : "READY";
 }
 
-function setMode(mode) {
+function setMode(mode, { reset = true } = {}) {
   state.mode = mode;
   els.btnAgent.classList.toggle("active-mode", mode === "agent");
   els.btnHuman.classList.toggle("active-mode", mode === "human");
   els.thrust.classList.toggle("human-on", mode === "human");
   state.heldThrust = null;
-  // Manual practice: Storm wind + tight pad is unfair for first tries — switch to Calm.
-  if (mode === "human" && state.difficulty === "hard") {
-    state.difficulty = "standard";
-    els.btnStd.classList.add("active-mode");
-    els.btnHard.classList.remove("active-mode");
-    resetEpisode()
-      .then(() => {
-        els.caption.textContent =
-          "Manual on Calm — hold W/Space main · A/D RCS · Engage to fly. Storm is for the agent.";
-      })
-      .catch(showErr);
-  } else if (mode === "human") {
+  if (mode === "human") {
     els.caption.textContent =
-      "Manual — hold W/Space main · A/D RCS · click Engage. Buttons: hold to thrust.";
+      state.difficulty === "hard"
+        ? "Manual on Storm — hard mode. Prefer Calm to practice, or run Duel."
+        : "Manual — W/Space main · A/D RCS taps · Engage.";
+    if (reset) resetEpisode().catch(showErr);
   }
 }
 
@@ -702,32 +760,104 @@ els.canvas.addEventListener("click", (ev) => {
   els.caption.textContent = `Drop armed · x ${state.drop.x.toFixed(2)} · alt ${state.drop.y.toFixed(2)} — Engage`;
 });
 
+function setReel(on) {
+  state.reel = on;
+  document.body.classList.toggle("sf-reel", on);
+  els.btnReelOn?.classList.toggle("active-mode", on);
+  els.btnReelOff?.classList.toggle("active-mode", !on);
+  if (els.lede) {
+    els.lede.textContent = on
+      ? "Storm wind. Tight pad. Live policy."
+      : "";
+    if (!on) {
+      els.lede.innerHTML =
+        "Precision landing under <strong>randomized wind</strong>. Success needs a <strong>tight pad hit</strong> and a settled craft — not a fly-by.";
+    }
+  }
+  if (state.data) updateHud(state.data);
+}
+
+async function runShowcase() {
+  setReel(true);
+  setPlaceMode(false);
+  state.mode = "agent";
+  els.btnAgent.classList.add("active-mode");
+  els.btnHuman.classList.remove("active-mode");
+  els.thrust.classList.remove("human-on");
+  state.difficulty = "hard";
+  els.btnHard.classList.add("active-mode");
+  els.btnStd.classList.remove("active-mode");
+  state.drop = { ...SHOWCASE_DROP };
+  state.lastDrop = { ...SHOWCASE_DROP };
+  await resetEpisode({ seed: SHOWCASE_SEED, drop: SHOWCASE_DROP });
+  els.caption.textContent = "Showcase · Storm stress drop · Auto";
+  startLoop();
+}
+
+async function armDuel() {
+  setReel(true);
+  setPlaceMode(false);
+  state.difficulty = "hard";
+  els.btnHard.classList.add("active-mode");
+  els.btnStd.classList.remove("active-mode");
+  setMode("human", { reset: false });
+  state.drop = { ...SHOWCASE_DROP };
+  state.lastDrop = { ...SHOWCASE_DROP };
+  state.duelArmed = true;
+  await resetEpisode({ seed: SHOWCASE_SEED, drop: SHOWCASE_DROP });
+  els.caption.textContent = "Duel · your try first · then Watch agent (R)";
+}
+
+async function agentReplayDrop() {
+  if (!state.lastDrop) return;
+  setMode("agent", { reset: false });
+  state.difficulty = "hard";
+  els.btnHard.classList.add("active-mode");
+  els.btnStd.classList.remove("active-mode");
+  await resetEpisode({ seed: SHOWCASE_SEED, drop: state.lastDrop });
+  els.caption.textContent = "Agent replay · same drop";
+  startLoop();
+}
+
 els.btnPlay.addEventListener("click", async () => {
   const useDrop = state.placeMode && state.drop;
-  if (!state.sessionId || state.data?.done || useDrop) {
-    await resetEpisode({ useDrop: Boolean(useDrop) });
+  if (!state.sessionId || state.data?.done || useDrop || state.duelArmed) {
+    await resetEpisode({
+      useDrop: Boolean(useDrop || state.duelArmed),
+      drop: state.duelArmed ? state.lastDrop : undefined,
+    });
+    state.duelArmed = false;
   }
   startLoop();
 });
 els.btnPause.addEventListener("click", stopLoop);
 els.btnReset.addEventListener("click", () => {
   state.drop = null;
+  state.duelArmed = false;
   resetEpisode().catch(showErr);
 });
 async function launchAgain() {
-  await resetEpisode({ useDrop: Boolean(state.placeMode && state.drop) });
+  await resetEpisode({
+    useDrop: Boolean(state.placeMode && state.drop),
+    drop: state.placeMode && state.drop ? state.drop : state.lastDrop && state.mode === "agent" ? state.lastDrop : undefined,
+  });
   startLoop();
 }
 
 els.btnAgain.addEventListener("click", () => {
   launchAgain().catch(showErr);
 });
+els.btnAgentReplay?.addEventListener("click", () => agentReplayDrop().catch(showErr));
 els.btnAgent.addEventListener("click", () => setMode("agent"));
 els.btnHuman.addEventListener("click", () => setMode("human"));
 els.btnStd.addEventListener("click", () => setDifficulty("standard"));
 els.btnHard.addEventListener("click", () => setDifficulty("hard"));
 els.btnPlace?.addEventListener("click", () => setPlaceMode(true));
 els.btnNormal?.addEventListener("click", () => setPlaceMode(false));
+els.btnReelOn?.addEventListener("click", () => setReel(true));
+els.btnReelOff?.addEventListener("click", () => setReel(false));
+els.btnShowcase?.addEventListener("click", () => runShowcase().catch(showErr));
+els.btnDuel?.addEventListener("click", () => armDuel().catch(showErr));
 
 document.querySelectorAll(".sf-thr").forEach((btn) => {
   const readAct = () => Number(btn.dataset.act);
@@ -748,16 +878,17 @@ document.querySelectorAll(".sf-thr").forEach((btn) => {
 });
 
 window.addEventListener("keydown", (e) => {
-  // After touchdown / crash / timeout — Enter relaunches (same as Launch again).
-  if (
-    (e.code === "Enter" || e.code === "NumpadEnter") &&
-    state.data?.done &&
-    !state.running &&
-    !state.busy
-  ) {
-    e.preventDefault();
-    launchAgain().catch(showErr);
-    return;
+  if (state.data?.done && !state.running && !state.busy) {
+    if (e.code === "Enter" || e.code === "NumpadEnter") {
+      e.preventDefault();
+      launchAgain().catch(showErr);
+      return;
+    }
+    if ((e.code === "KeyR" || e.key === "r") && state.lastDrop && state.mode === "human") {
+      e.preventDefault();
+      agentReplayDrop().catch(showErr);
+      return;
+    }
   }
   state.keys.add(e.code);
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
@@ -779,6 +910,7 @@ function showErr(err) {
   state.raf = requestAnimationFrame(paintFrame);
   setMode("agent");
   setPlaceMode(false);
+  setReel(false);
   if (!(await checkApi())) return;
   try {
     await resetEpisode();

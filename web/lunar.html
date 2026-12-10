@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=starfall6" />
+    <link rel="stylesheet" href="style.css?v=starfall8" />
   </head>
   <body class="starfall">
     <div class="sf-bg" aria-hidden="true"></div>
@@ -34,9 +34,9 @@
         </nav>
       </header>
 
-      <p class="sf-lede">
-        Precision landing under <strong>domain-randomized wind</strong>.
-        Success needs a <strong>tight pad hit</strong> and a fully settled craft — not a fly-by.
+      <p class="sf-lede" id="sf-lede">
+        Precision landing under <strong>randomized wind</strong>.
+        Success needs a <strong>tight pad hit</strong> and a settled craft — not a fly-by.
       </p>
 
       <div id="api-banner" class="lunar-banner" hidden></div>
@@ -46,7 +46,8 @@
           <div class="sf-stage-bar">
             <div class="sf-stage-bar-left">
               <span id="live-pill" class="sf-dot">READY</span>
-              <span id="diff-pill" class="sf-chip">HARD</span>
+              <span id="diff-pill" class="sf-chip">STORM</span>
+              <span id="wind-pill" class="sf-chip sf-chip-wind" hidden>WIND</span>
               <span id="model-pill" class="sf-chip sf-chip-dim">MODEL…</span>
             </div>
             <span id="stage-caption" class="sf-caption">—</span>
@@ -56,8 +57,15 @@
             <div id="overlay" class="sf-overlay hidden" aria-live="polite">
               <p id="overlay-msg" class="sf-overlay-title">Touchdown</p>
               <p id="overlay-sub" class="sf-overlay-sub"></p>
-              <button id="btn-again" class="sf-btn sf-btn-primary" type="button">Launch again · Enter</button>
+              <div class="sf-overlay-actions">
+                <button id="btn-again" class="sf-btn sf-btn-primary" type="button">Launch again · Enter</button>
+                <button id="btn-agent-replay" class="sf-btn" type="button" hidden>Watch agent · R</button>
+              </div>
             </div>
+          </div>
+          <div class="sf-fuel" title="Steps remaining before fuel clock">
+            <div class="sf-fuel-track"><i id="fuel-bar"></i></div>
+            <span id="fuel-lab">FUEL</span>
           </div>
           <div class="sf-hud-strip" aria-hidden="true">
             <span>RET <em id="hud-return">—</em></span>
@@ -65,6 +73,7 @@
             <span>VX <em id="hud-vx">—</em></span>
             <span>VY <em id="hud-vy">—</em></span>
             <span>ATT <em id="hud-att">—</em></span>
+            <span>STREAK <em id="hud-streak">0</em></span>
           </div>
         </div>
 
@@ -79,15 +88,25 @@
           </div>
 
           <div class="sf-block">
+            <p class="sf-label">Reel</p>
+            <div class="sf-seg">
+              <button id="btn-reel-off" class="sf-seg-btn active-mode" type="button">Studio</button>
+              <button id="btn-reel-on" class="sf-seg-btn" type="button">Reel</button>
+            </div>
+            <p class="sf-tiny sf-hide-reel">
+              Reel = clean chrome, slow-mo near the pad, big outcome card — for recording.
+            </p>
+          </div>
+
+          <div class="sf-block">
             <p class="sf-label">Pilot</p>
             <div class="sf-seg">
               <button id="btn-agent" class="sf-seg-btn active-mode" type="button">Auto</button>
               <button id="btn-human" class="sf-seg-btn" type="button">Manual</button>
             </div>
-            <p class="sf-tiny">
-              Manual: <strong>Engage</strong>, then <strong>W / Space</strong> = main brake.
-              <strong>A / D</strong> = RCS <em>rotate</em> (short taps — holding them adds sideways drift).
-              Level first, then brake. Storm wind is agent-hard.
+            <p class="sf-tiny sf-hide-reel">
+              Manual: <strong>Engage</strong>, then <strong>W / Space</strong> = main.
+              <strong>A / D</strong> = RCS rotate (short taps). Level first, then brake.
             </p>
           </div>
 
@@ -97,7 +116,7 @@
               <button id="btn-std" class="sf-seg-btn" type="button">Calm</button>
               <button id="btn-hard" class="sf-seg-btn active-mode" type="button">Storm</button>
             </div>
-            <p class="sf-tiny">Storm = randomized wind + tight pad (±0.10). Calm = still air, wider pad.</p>
+            <p class="sf-tiny sf-hide-reel">Storm = randomized wind + tight pad (±0.10). Calm = still air, wider pad.</p>
           </div>
 
           <div class="sf-block">
@@ -106,10 +125,12 @@
               <button id="btn-normal" class="sf-seg-btn active-mode" type="button">Random</button>
               <button id="btn-place" class="sf-seg-btn" type="button">Place drop</button>
             </div>
-            <p class="sf-tiny">Place drop: click the sky, then Engage — stress-tests recovery to the pad.</p>
+            <p class="sf-tiny sf-hide-reel">Place drop: click the sky, then Engage.</p>
           </div>
 
           <div class="sf-actions">
+            <button id="btn-showcase" class="sf-btn sf-btn-accent" type="button">Showcase</button>
+            <button id="btn-duel" class="sf-btn" type="button">Duel drop</button>
             <button id="btn-play" class="sf-btn sf-btn-primary" type="button">Engage</button>
             <button id="btn-pause" class="sf-btn" type="button" disabled>Hold</button>
             <button id="btn-reset" class="sf-btn" type="button">Abort</button>
@@ -122,7 +143,7 @@
             <button type="button" class="sf-thr" data-act="0">COAST</button>
           </div>
 
-          <div id="probs" class="sf-probs">
+          <div id="probs" class="sf-probs sf-hide-reel">
             <p class="sf-label">Policy softmax</p>
             <div class="prob-row" data-act="noop"><span>Coast</span><div class="bar"><i id="p-noop"></i></div><em id="pv-noop">—</em></div>
             <div class="prob-row" data-act="left"><span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em></div>
@@ -130,19 +151,18 @@
             <div class="prob-row" data-act="right"><span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em></div>
           </div>
 
-          <div class="sf-meta">
-            <div><span>Stack</span><em>PPO · VecNormalize · DR</em></div>
+          <div class="sf-meta sf-hide-reel">
             <div><span>Physics</span><em>Box2D LunarLander-v3</em></div>
-            <div><span>API</span><em id="api-dot">…</em></div>
+            <div><span>Link</span><em id="api-dot">…</em></div>
           </div>
         </aside>
       </section>
 
       <footer class="sf-foot">
         <a href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
-        <span>Built for the descent reel</span>
+        <span>Starfall · descent demo</span>
       </footer>
     </main>
-    <script type="module" src="lunar.js?v=starfall6"></script>
+    <script type="module" src="lunar.js?v=starfall8"></script>
   </body>
 </html>
