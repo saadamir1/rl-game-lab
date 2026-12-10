@@ -9,7 +9,7 @@
       content="Play Snake against a frozen free-space PPO agent in the browser via ONNX."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=brain4" />
+    <link rel="stylesheet" href="style.css?v=brain5" />
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
   <body>
@@ -49,7 +49,7 @@
           </div>
 
           <div id="probs" class="probs probs--under-board muted" aria-label="Action probabilities">
-            <div class="probs-title" id="probs-title">Policy</div>
+            <div class="probs-title" id="probs-title">Next move</div>
             <div class="prob-row" data-act="up">
               <span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em>
             </div>
@@ -189,6 +189,6 @@
         <span class="built">Saad</span>
       </footer>
     </main>
-    <script type="module" src="snake.js?v=brain4"></script>
+    <script type="module" src="snake.js?v=brain5"></script>
   </body>
 </html>

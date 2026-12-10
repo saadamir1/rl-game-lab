@@ -1191,7 +1191,7 @@ function draw(now) {
 }
 
 function humanStep() {
-  if (elProbsTitle) elProbsTitle.textContent = "Policy";
+  if (elProbsTitle) elProbsTitle.textContent = "Next move";
   tipProbsAsync();
   logicStep(consumeHumanDir());
 }
@@ -1207,7 +1207,7 @@ function finishAgentStep(action) {
 /** Prefer sync step when ONNX prefetch is ready — zero pause between cells. */
 function agentStep() {
   if (tickBusy || !session) return;
-  if (elProbsTitle) elProbsTitle.textContent = "Policy";
+  if (elProbsTitle) elProbsTitle.textContent = "Next move";
 
   const syncAction = takeAgentActionSync();
   if (syncAction !== null) {
@@ -1314,7 +1314,7 @@ function setMode(next, statusText) {
   beep(320, 0.04, "sine", 0.025);
   btnPause.textContent = "Pause";
   resetGame();
-  if (elProbsTitle) elProbsTitle.textContent = "Policy";
+  if (elProbsTitle) elProbsTitle.textContent = "Next move";
   setProbs([0, 0, 0, 0], -1, { muted: true });
   setStatus(next === "agent" ? "agent" : "human", "Ready");
   showOverlay("2", "Get ready");
