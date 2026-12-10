@@ -12,10 +12,17 @@ const browserPlay = createBrowserSession();
 /** @type {"browser" | "api"} */
 let playBackend = "browser";
 
-/** Web Audio — same pattern as Snake (no asset files). */
+/**
+ * Starfall audio — lander / vacuum craft palette (not Snake arcade beeps).
+ * Filtered noise plume + sub rumble; contact thuds; hollow misses.
+ */
 let audioCtx = null;
+let masterGain = null;
 let muted = localStorage.getItem(MUTE_KEY) === "1";
-let thrustPulseAt = 0;
+/** @type {null | { noise: AudioBufferSourceNode, rumble: OscillatorNode, rumble2: OscillatorNode, gain: GainNode, filter: BiquadFilterNode }} */
+let mainEngine = null;
+let rcsAt = 0;
+let noiseCache = null;
 
 /** Verified stress drop — Storm agent lands (seed 41, ret ~115). */
 const SHOWCASE_DROP = { x: -0.4, y: 1.1, angle: 0.25 };
@@ -66,56 +73,135 @@ const els = {
 function ensureAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.55;
+    masterGain.connect(audioCtx.destination);
   }
   if (audioCtx?.state === "suspended") void audioCtx.resume();
 }
 
-function beep(freq, dur = 0.06, type = "sine", gain = 0.04) {
-  if (muted) return;
-  try {
-    ensureAudio();
-    if (!audioCtx) return;
-    const t0 = audioCtx.currentTime;
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = type;
-    o.frequency.value = freq;
-    g.gain.value = gain;
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    o.start(t0);
-    o.stop(t0 + dur + 0.02);
-  } catch {
-    /* ignore */
-  }
+function bus() {
+  ensureAudio();
+  return masterGain;
 }
 
-function noiseBurst(dur = 0.18, gain = 0.045) {
-  if (muted) return;
+function makeNoiseBuffer(seconds = 1.5) {
+  if (!audioCtx) return null;
+  if (noiseCache && noiseCache.duration >= seconds - 0.01) return noiseCache;
+  const n = Math.floor(audioCtx.sampleRate * seconds);
+  const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < n; i++) {
+    // Brown-ish noise — denser plume, less hissy arcade white.
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.02 * white) / 1.02;
+    data[i] = last * 3.5;
+  }
+  noiseCache = buf;
+  return buf;
+}
+
+function envGain(node, peak, attack, hold, release, t0) {
+  node.gain.cancelScheduledValues(t0);
+  node.gain.setValueAtTime(0.0001, t0);
+  node.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + attack);
+  node.gain.setValueAtTime(Math.max(0.0002, peak), t0 + attack + hold);
+  node.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + hold + release);
+}
+
+function stopMainEngine(fade = 0.08) {
+  if (!mainEngine || !audioCtx) {
+    mainEngine = null;
+    return;
+  }
+  const t0 = audioCtx.currentTime;
   try {
-    ensureAudio();
-    if (!audioCtx) return;
-    const n = Math.floor(audioCtx.sampleRate * dur);
-    const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const src = audioCtx.createBufferSource();
-    const g = audioCtx.createGain();
-    const f = audioCtx.createBiquadFilter();
-    src.buffer = buf;
-    f.type = "lowpass";
-    f.frequency.value = 420;
-    g.gain.value = gain;
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    src.connect(f);
-    f.connect(g);
-    g.connect(audioCtx.destination);
-    src.start();
+    mainEngine.gain.gain.cancelScheduledValues(t0);
+    mainEngine.gain.gain.setValueAtTime(Math.max(0.0001, mainEngine.gain.gain.value), t0);
+    mainEngine.gain.gain.exponentialRampToValueAtTime(0.0001, t0 + fade);
+    const eng = mainEngine;
+    setTimeout(() => {
+      try {
+        eng.noise.stop();
+        eng.rumble.stop();
+        eng.rumble2.stop();
+      } catch {
+        /* ignore */
+      }
+    }, fade * 1000 + 40);
   } catch {
     /* ignore */
   }
+  mainEngine = null;
+}
+
+function startMainEngine() {
+  if (muted || mainEngine || !bus()) return;
+  const t0 = audioCtx.currentTime;
+  const buf = makeNoiseBuffer(2);
+  if (!buf) return;
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buf;
+  noise.loop = true;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 280;
+  filter.Q.value = 0.7;
+
+  const rumble = audioCtx.createOscillator();
+  rumble.type = "sine";
+  rumble.frequency.value = 48;
+  const rumble2 = audioCtx.createOscillator();
+  rumble2.type = "triangle";
+  rumble2.frequency.value = 72;
+
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.0001;
+
+  noise.connect(filter);
+  filter.connect(gain);
+  rumble.connect(gain);
+  rumble2.connect(gain);
+  gain.connect(masterGain);
+
+  gain.gain.exponentialRampToValueAtTime(0.085, t0 + 0.12);
+  noise.start(t0);
+  rumble.start(t0);
+  rumble2.start(t0);
+  mainEngine = { noise, rumble, rumble2, gain, filter };
+}
+
+/** Side RCS — short high-pressure jet, not a beep. */
+function sfxRcs(side) {
+  if (muted || !bus()) return;
+  const now = performance.now();
+  if (now - rcsAt < 55) return;
+  rcsAt = now;
+  const t0 = audioCtx.currentTime;
+  const buf = makeNoiseBuffer(1);
+  if (!buf) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const hp = audioCtx.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = side === "left" ? 900 : 1100;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = side === "left" ? 1400 : 1650;
+  bp.Q.value = 2.2;
+  const g = audioCtx.createGain();
+  envGain(g, 0.055, 0.008, 0.02, 0.09, t0);
+  src.connect(hp);
+  hp.connect(bp);
+  bp.connect(g);
+  g.connect(masterGain);
+  src.start(t0);
+  src.stop(t0 + 0.14);
 }
 
 function syncMuteBtn() {
@@ -127,50 +213,211 @@ function syncMuteBtn() {
   els.btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
 }
 
+/** Soft systems-arm — low sweep, no chirpy game cue. */
 function sfxEngage() {
-  beep(280, 0.05, "sine", 0.03);
-  setTimeout(() => beep(420, 0.07, "triangle", 0.035), 55);
+  if (muted || !bus()) return;
+  const t0 = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const f = audioCtx.createBiquadFilter();
+  const g = audioCtx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(62, t0);
+  o.frequency.exponentialRampToValueAtTime(118, t0 + 0.28);
+  f.type = "lowpass";
+  f.frequency.setValueAtTime(220, t0);
+  f.frequency.exponentialRampToValueAtTime(480, t0 + 0.25);
+  envGain(g, 0.07, 0.04, 0.12, 0.22, t0);
+  o.connect(f);
+  f.connect(g);
+  g.connect(masterGain);
+  o.start(t0);
+  o.stop(t0 + 0.45);
+}
+
+function sfxTouchdown() {
+  if (muted || !bus()) return;
+  const t0 = audioCtx.currentTime;
+  // Body contact — deep thud
+  const thud = audioCtx.createOscillator();
+  const tg = audioCtx.createGain();
+  thud.type = "sine";
+  thud.frequency.setValueAtTime(95, t0);
+  thud.frequency.exponentialRampToValueAtTime(38, t0 + 0.35);
+  envGain(tg, 0.14, 0.01, 0.05, 0.45, t0);
+  thud.connect(tg);
+  tg.connect(masterGain);
+  thud.start(t0);
+  thud.stop(t0 + 0.55);
+
+  // Dust / grit on pad
+  const buf = makeNoiseBuffer(1);
+  if (!buf) return;
+  const dust = audioCtx.createBufferSource();
+  dust.buffer = buf;
+  const lf = audioCtx.createBiquadFilter();
+  lf.type = "lowpass";
+  lf.frequency.value = 340;
+  const dg = audioCtx.createGain();
+  envGain(dg, 0.05, 0.02, 0.08, 0.4, t0 + 0.04);
+  dust.connect(lf);
+  lf.connect(dg);
+  dg.connect(masterGain);
+  dust.start(t0 + 0.04);
+  dust.stop(t0 + 0.6);
+
+  // Quiet confirmation tone (narrow, distant — not a victory jingle)
+  const ping = audioCtx.createOscillator();
+  const pf = audioCtx.createBiquadFilter();
+  const pg = audioCtx.createGain();
+  ping.type = "sine";
+  ping.frequency.value = 520;
+  pf.type = "bandpass";
+  pf.frequency.value = 520;
+  pf.Q.value = 8;
+  envGain(pg, 0.028, 0.01, 0.05, 0.55, t0 + 0.18);
+  ping.connect(pf);
+  pf.connect(pg);
+  pg.connect(masterGain);
+  ping.start(t0 + 0.18);
+  ping.stop(t0 + 0.85);
+}
+
+function sfxImpact() {
+  if (muted || !bus()) return;
+  const t0 = audioCtx.currentTime;
+  const buf = makeNoiseBuffer(1.2);
+  if (!buf) return;
+
+  const boom = audioCtx.createBufferSource();
+  boom.buffer = buf;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(900, t0);
+  lp.frequency.exponentialRampToValueAtTime(120, t0 + 0.45);
+  const bg = audioCtx.createGain();
+  envGain(bg, 0.16, 0.005, 0.04, 0.55, t0);
+  boom.connect(lp);
+  lp.connect(bg);
+  bg.connect(masterGain);
+  boom.start(t0);
+  boom.stop(t0 + 0.7);
+
+  const sub = audioCtx.createOscillator();
+  const sg = audioCtx.createGain();
+  sub.type = "sine";
+  sub.frequency.setValueAtTime(70, t0);
+  sub.frequency.exponentialRampToValueAtTime(28, t0 + 0.5);
+  envGain(sg, 0.12, 0.005, 0.06, 0.5, t0);
+  sub.connect(sg);
+  sg.connect(masterGain);
+  sub.start(t0);
+  sub.stop(t0 + 0.6);
+
+  // Brief structural crack (filtered noise, not square beep)
+  const crack = audioCtx.createBufferSource();
+  crack.buffer = buf;
+  const hp = audioCtx.createBiquadFilter();
+  hp.type = "bandpass";
+  hp.frequency.value = 2200;
+  hp.Q.value = 4;
+  const cg = audioCtx.createGain();
+  envGain(cg, 0.07, 0.002, 0.015, 0.12, t0 + 0.02);
+  crack.connect(hp);
+  hp.connect(cg);
+  cg.connect(masterGain);
+  crack.start(t0 + 0.02);
+  crack.stop(t0 + 0.2);
+}
+
+function sfxMissed() {
+  if (muted || !bus()) return;
+  const t0 = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const f = audioCtx.createBiquadFilter();
+  const g = audioCtx.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(210, t0);
+  o.frequency.exponentialRampToValueAtTime(95, t0 + 0.9);
+  f.type = "bandpass";
+  f.frequency.setValueAtTime(400, t0);
+  f.frequency.exponentialRampToValueAtTime(160, t0 + 0.85);
+  f.Q.value = 1.4;
+  envGain(g, 0.055, 0.05, 0.15, 0.7, t0);
+  o.connect(f);
+  f.connect(g);
+  g.connect(masterGain);
+  o.start(t0);
+  o.stop(t0 + 1.0);
+}
+
+function sfxFuelClock() {
+  if (muted || !bus()) return;
+  const t0 = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const f = audioCtx.createBiquadFilter();
+  const g = audioCtx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(140, t0);
+  o.frequency.exponentialRampToValueAtTime(55, t0 + 0.7);
+  f.type = "lowpass";
+  f.frequency.setValueAtTime(500, t0);
+  f.frequency.exponentialRampToValueAtTime(90, t0 + 0.65);
+  envGain(g, 0.06, 0.03, 0.1, 0.55, t0);
+  o.connect(f);
+  f.connect(g);
+  g.connect(masterGain);
+  o.start(t0);
+  o.stop(t0 + 0.8);
 }
 
 function sfxOutcome(outcome) {
-  if (outcome === "landed") {
-    beep(392, 0.08, "triangle", 0.05);
-    setTimeout(() => beep(523, 0.1, "triangle", 0.05), 90);
-    setTimeout(() => beep(659, 0.14, "sine", 0.045), 180);
-    return;
-  }
-  if (outcome === "crashed") {
-    noiseBurst(0.22, 0.055);
-    beep(90, 0.2, "sawtooth", 0.04);
-    return;
-  }
-  if (outcome === "missed") {
-    beep(220, 0.12, "sine", 0.035);
-    setTimeout(() => beep(165, 0.16, "triangle", 0.03), 100);
-    return;
-  }
-  if (outcome === "timeout") {
-    beep(180, 0.1, "sine", 0.03);
-    setTimeout(() => beep(140, 0.14, "sine", 0.028), 110);
-  }
+  stopMainEngine(0.05);
+  if (outcome === "landed") sfxTouchdown();
+  else if (outcome === "crashed") sfxImpact();
+  else if (outcome === "missed") sfxMissed();
+  else if (outcome === "timeout") sfxFuelClock();
 }
 
-/** Soft thruster pulse while main/side fires (throttled). */
 function sfxThrust(actionName) {
-  if (muted || !state.running) return;
-  const now = performance.now();
-  if (actionName === "main") {
-    if (now - thrustPulseAt < 70) return;
-    thrustPulseAt = now;
-    beep(95 + Math.random() * 25, 0.05, "sawtooth", 0.022);
+  if (muted || !state.running) {
+    stopMainEngine();
     return;
   }
-  if (actionName === "left" || actionName === "right") {
-    if (now - thrustPulseAt < 90) return;
-    thrustPulseAt = now;
-    const base = actionName === "left" ? 310 : 340;
-    beep(base + Math.random() * 20, 0.035, "square", 0.016);
+  if (actionName === "main") {
+    startMainEngine();
+    if (mainEngine?.filter && audioCtx) {
+      const t0 = audioCtx.currentTime;
+      // Slight plume shimmer with altitude feel via data if present
+      const alt = state.data?.y ?? 0.5;
+      const hz = 220 + Math.min(180, alt * 90);
+      mainEngine.filter.frequency.setTargetAtTime(hz, t0, 0.08);
+    }
+    return;
   }
+  stopMainEngine(0.06);
+  if (actionName === "left") sfxRcs("left");
+  else if (actionName === "right") sfxRcs("right");
+}
+
+/** Quiet relay click when unmuting — not a toy blip. */
+function sfxMuteClick() {
+  if (!bus()) return;
+  const t0 = audioCtx.currentTime;
+  const buf = makeNoiseBuffer(0.5);
+  if (!buf) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const f = audioCtx.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = 1800;
+  f.Q.value = 6;
+  const g = audioCtx.createGain();
+  envGain(g, 0.035, 0.002, 0.01, 0.04, t0);
+  src.connect(f);
+  f.connect(g);
+  g.connect(masterGain);
+  src.start(t0);
+  src.stop(t0 + 0.08);
 }
 
 const ctx = els.canvas.getContext("2d");
@@ -823,6 +1070,7 @@ function stopLoop() {
   state.running = false;
   if (state.timer) clearTimeout(state.timer);
   state.timer = null;
+  stopMainEngine(0.1);
   els.btnPlay.disabled = false;
   els.btnPause.disabled = true;
   if (state.data) els.livePill.textContent = state.data.done ? "DONE" : "READY";
@@ -965,9 +1213,10 @@ els.btnMute?.addEventListener("click", () => {
   muted = !muted;
   localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
   syncMuteBtn();
-  if (!muted) {
+  if (muted) stopMainEngine(0.05);
+  else {
     ensureAudio();
-    beep(360, 0.05, "sine", 0.03);
+    sfxMuteClick();
   }
 });
 syncMuteBtn();
