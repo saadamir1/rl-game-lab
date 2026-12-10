@@ -1,0 +1,25 @@
+# Main Lunar Lander run — target: mean return ≳ 200 (Farama "solved").
+experiment_name: ppo_lunar
+seed: 42
+device: cpu
+algorithm: PPO
+total_timesteps: 500_000
+n_envs: 4
+vec_env: dummy
+policy: MlpPolicy
+
+env:
+  id: LunarLander-v3
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 2048
+  batch_size: 64
+  gamma: 0.999
+
+tracking:
+  mlflow: false
+
+logging:
+  level: INFO
+  tensorboard_log: logs/tb

@@ -1,5 +1,7 @@
 # Core
 gymnasium>=0.29.1,<1.1.0
+# Prebuilt wheels (Windows): use Box2D, not box2d-py (needs SWIG source build).
+Box2D==2.3.10
 stable-baselines3>=2.3.0,<3.0.0
 sb3-contrib>=2.3.0,<3.0.0
 numpy>=1.24.0,<2.2.0

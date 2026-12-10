@@ -60,19 +60,24 @@ def evaluate(
     obs_mode: str = "vector",
 ) -> dict[str, float]:
     register_envs()
-    kwargs: dict[str, Any] = {"max_steps": max_steps}
+    # Farama Box2D envs (LunarLander-v3, …) take no lab kwargs.
+    kwargs: dict[str, Any] = {}
     if env_id.startswith("Snake"):
-        kwargs.update(
-            {
-                "grid_size": grid_size,
-                "reward_mode": reward_mode,
-                "obs_mode": obs_mode,
-            }
-        )
+        kwargs = {
+            "grid_size": grid_size,
+            "max_steps": max_steps,
+            "reward_mode": reward_mode,
+            "obs_mode": obs_mode,
+        }
     elif env_id.startswith("Maze"):
-        kwargs["grid_size"] = grid_size
+        kwargs = {"grid_size": grid_size, "max_steps": max_steps}
     elif env_id.startswith("Example"):
         kwargs = {"size": grid_size, "max_steps": max_steps}
+    elif env_id.startswith("LunarLander") or env_id.startswith("BipedalWalker") or env_id.startswith("CarRacing"):
+        kwargs = {}
+    else:
+        # Custom lab envs: pass max_steps when they accept it
+        kwargs = {"max_steps": max_steps}
 
     env = gym.make(env_id, **kwargs)
     model = _load_sb3(model_path) if model_path is not None else None

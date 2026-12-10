@@ -42,6 +42,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 33. **2026-11-29 night** — Brain dropdown live: Final / Early / Mid ONNX + offline scores. Personalities (hunter/safe/aggressive) 1M `vector_fs` training in progress → merge when done.
 34. **2026-11-29 night** — `docs/learn/` 00–06 learner set (Claude structure). Personalities finished & added to Brain zoo (safe timeouts vs aggressive body deaths; apples ~28–29).
 35. **2026-11-30** — **Phase 7 AIML depth done & parked:** BC≈greedy 17.3; scratch DQN 29.7; PPO 29.2 (held-out). Docs + Brain ONNX. No more Snake AIML expansion planned.
+36. **2026-12-10** — **Second showcase game: Lunar Lander** — switch gh → `saadamir1`; `Box2D==2.3.10` wheels (skip `box2d-py`/SWIG); configs `ppo_lunar*`; PPO 500k train → eval + GIF. Pipeline proof: Farama env via YAML only.
 
 ## Guides from user (keep)
 

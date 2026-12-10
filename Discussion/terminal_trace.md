@@ -2,6 +2,18 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-10 — Lunar Lander E2E (personal gh)
+
+```powershell
+& "D:\MYAPPS\tools\gh\gh.exe" auth switch --user saadamir1
+# Box2D: pip install Box2D==2.3.10  (NOT box2d-py — no Win SWIG build)
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -c "import gymnasium as gym; e=gym.make('LunarLander-v3'); print(e.observation_space)"
+.\.venv\Scripts\python.exe -m rlgamelab.training.train --config configs/ppo_lunar.yaml
+# log: logs/lunar_train.log  → models/ppo_lunar/
+# after: eval + scripts/record_lunar_gif.py
+```
+
 ## 2026-11-29 — Personality 1M train (background)
 
 ```powershell
@@ -9,6 +21,7 @@ cd D:\MYAPPS\rl-game-lab
 # Background (log: logs/personality_train.log)
 .\.venv\Scripts\python.exe scripts\build_brain_zoo.py --personalities-only --train-personalities
 # hunter → safe → aggressive, each 1M vector_fs; merges brains.json
+# Pages push: aceccbc (Brain Final/Early/Mid) — personalities land after train finishes
 ```
 
 ## 2026-11-29 — UI regression push

@@ -2,7 +2,7 @@
 
 Reusable platform to **train, compare, explain, and showcase** game-playing RL agents.
 
-Starts with **Snake**, plus a **Maze** env to prove new games plug in cleanly.
+Starts with **Snake**, plus **Maze** (custom) and **Lunar Lander** (Farama Box2D) to prove new games plug in cleanly.
 
 > Personal portfolio project by [Saad Amir](https://github.com/saadamir1)
 
@@ -44,6 +44,19 @@ Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apple
 **Cheatsheet + quiz:** [How it works](docs/HOW_IT_WORKS.md).  
 **AIML depth (phase 7):** [BC + scratch DQN report](docs/phase7/REPORT.md) — BC≈greedy **17.3**; scratch DQN **29.7**; PPO **29.2** (held-out).
 
+### Lunar Lander (physics showcase)
+
+![Trained PPO Lunar Lander](assets/lunar_demo.gif)
+
+| Agent | Mean return (50 eps, seed 10000) |
+|-------|----------------------------------|
+| Random (5 eps) | ≈ −155 |
+| PPO 500k (best) | **249.8** (solved ≥ 200) |
+
+![Lunar learning curve](assets/lunar_learning_curve.png)
+
+Report: [`docs/lunar/REPORT.md`](docs/lunar/REPORT.md). Train: `configs/ppo_lunar.yaml`. Windows: `Box2D==2.3.10` (not `box2d-py`).
+
 ## Status
 
 | Phase | Status |
@@ -55,6 +68,8 @@ Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apple
 | 5 Product | **Done** — [Pages demo](https://saadamir1.github.io/rl-game-lab/) · API · dashboard · model zoo · [leaderboard](docs/phase5/leaderboard.md) |
 | 6 Creative extras | **Done** — personalities · explain API · death heatmap · [phase6 notes](docs/phase6/README.md) |
 | Anti-trap depth | **Done** — freespace wins @200k; **1M resume number 30.0±0.73** ([long](docs/phase6/multi_seed_freespace_long.md)) · Pages ONNX updated |
+| 7 AIML depth | **Done** — BC + scratch DQN ([report](docs/phase7/REPORT.md)) |
+| Lunar Lander | **Done** — PPO 500k · return **249.8** · [report](docs/lunar/REPORT.md) · GIF |
 
 ## Setup
 
@@ -73,6 +88,7 @@ pre-commit install   # optional local hooks
 ```powershell
 python -m rlgamelab.training.train --config configs/ppo_snake_quick.yaml
 python -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml
+python -m rlgamelab.training.train --config configs/ppo_lunar.yaml
 python -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml --mlflow
 # mlflow ui --backend-store-uri logs/mlruns
 ```
@@ -83,6 +99,8 @@ python -m rlgamelab.training.train --config configs/ppo_maze_quick.yaml --mlflow
 python -m rlgamelab.viewer.play --model models/ppo_snake_quick/ppo_snake_best.zip --grid-size 12
 python -m rlgamelab.viewer.compare --early models/ppo_snake_quick/checkpoints/ppo_snake_10000_steps.zip --late models/ppo_snake_quick/ppo_snake_best.zip
 python -m rlgamelab.evaluation.evaluate --model models/ppo_snake_quick/ppo_snake_best.zip --episodes 10 --grid-size 12
+python -m rlgamelab.evaluation.evaluate --model models/ppo_lunar/agent_best.zip --env-id LunarLander-v3 --episodes 50 --seed 10000
+python scripts/record_lunar_gif.py --model models/ppo_lunar/agent_best.zip --out assets/lunar_demo.gif
 ```
 
 ## API + dashboard (Phase 5)

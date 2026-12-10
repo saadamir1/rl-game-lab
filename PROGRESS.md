@@ -4,6 +4,14 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-12-10 — Lunar Lander E2E (second showcase)
+
+- gh active account → **`saadamir1`** (office `saadamir-ds` left logged in but inactive)
+- Deps: **`Box2D==2.3.10`** wheels — `box2d-py`/SWIG path blocked on Windows
+- Configs `ppo_lunar_quick` / `ppo_lunar`; eval supports Farama Box2D ids; `scripts/record_lunar_gif.py`
+- PPO **500k** · held-out 50 eps seed 10000: **mean return 249.8** (solved ≥200)
+- Assets: `assets/lunar_demo.gif`, `assets/lunar_learning_curve.png` · report `docs/lunar/REPORT.md`
+
 ## 2026-11-30 — Phase 7 AIML depth CLOSED
 
 - BC (greedy expert): 17.32 apples, 99.6% action agree vs greedy 17.66 — imitation works

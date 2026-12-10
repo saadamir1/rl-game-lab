@@ -35,6 +35,14 @@ Goal: plug a new Gymnasium env into the same train / eval / viewer pipeline.
    python -m rlgamelab.training.train --config configs/ppo_mygame_quick.yaml
    ```
 
+## Farama built-ins (no custom env class)
+
+Some showcase games are already in Gymnasium — e.g. **`LunarLander-v3`** (needs `Box2D==2.3.10` on Windows; prefer that package over `box2d-py`).
+
+1. Add a YAML with `env.id: LunarLander-v3` (no lab kwargs).
+2. Train / eval with the same entrypoints; GIF via `scripts/record_lunar_gif.py`.
+3. Do **not** put Farama ids in `LAB_ENV_IDS` (those are custom lab envs only).
+
 ## Templates in this repo
 
 | File | Role |
@@ -42,6 +50,7 @@ Goal: plug a new Gymnasium env into the same train / eval / viewer pipeline.
 | `envs/example_env.py` | Tiny 1D Catch — copy-paste skeleton |
 | `envs/maze_env.py` | Second real game proving the pipeline |
 | `envs/snake_env.py` | Full example with richer obs |
+| `configs/ppo_lunar*.yaml` | Farama LunarLander via config only |
 
 ## Checklist
 
