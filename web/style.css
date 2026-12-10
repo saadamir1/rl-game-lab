@@ -1285,11 +1285,7 @@ button:disabled {
 }
 
 .sf-lede {
-  margin: 0 0 1rem;
-  max-width: 44rem;
-  color: #9aa8ba;
-  line-height: 1.5;
-  font-size: 0.95rem;
+  display: none; /* single clean UI — no essay under the title */
 }
 
 .sf-lede strong { color: #e8eef8; font-weight: 600; }
@@ -1499,14 +1495,24 @@ button:disabled {
 .sf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .sf-tiny {
-  margin: 0;
-  color: #7f8b9c;
-  font-size: 0.74rem;
-  line-height: 1.35;
+  display: none;
 }
 
+.sf-keys {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #7f8b9c;
+  text-align: center;
+}
+
+.sf-keys[hidden] {
+  display: none !important;
+}
+
+/* Thruster pad: mobile / touch only — desktop uses keyboard */
 .sf-thrust {
-  display: grid;
+  display: none;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.3rem;
   opacity: 0.35;
@@ -1516,6 +1522,15 @@ button:disabled {
 .sf-thrust.human-on {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (max-width: 720px) {
+  .sf-keys {
+    display: none !important;
+  }
+  .sf-manual .sf-thrust.human-on {
+    display: grid;
+  }
 }
 
 .sf-thr-main {
@@ -1667,16 +1682,17 @@ button:disabled {
   font-size: 1.65rem;
 }
 
-/* Reel = recording chrome: hide studio jargon, keep stage + stakes */
-.sf-reel .sf-hide-reel { display: none !important; }
-.sf-reel .sf-lede {
-  max-width: 32rem;
-  font-size: 0.92rem;
-  color: #b8c4d4;
+.sf-rail {
+  gap: 0.7rem;
 }
-.sf-reel .sf-meta,
-.sf-reel #model-pill { display: none !important; }
-.sf-reel .sf-shell { max-width: 1180px; }
+
+.sf-block {
+  gap: 0.3rem;
+}
+
+#model-pill {
+  display: none; /* keep stage bar lean */
+}
 
 @media (max-width: 920px) {
   .sf-stage-wrap { grid-template-columns: 1fr; }

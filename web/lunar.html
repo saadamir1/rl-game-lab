@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=starfall8" />
+    <link rel="stylesheet" href="style.css?v=starfall9" />
   </head>
   <body class="starfall">
     <div class="sf-bg" aria-hidden="true"></div>
@@ -24,7 +24,7 @@
         <div class="sf-brand">
           <span class="sf-mark">SF</span>
           <div>
-            <p class="sf-kicker">RL Game Lab · autonomous descent</p>
+            <p class="sf-kicker">RL Game Lab</p>
             <h1>Starfall</h1>
           </div>
         </div>
@@ -33,11 +33,6 @@
           <span id="api-pill" class="sf-pill">API…</span>
         </nav>
       </header>
-
-      <p class="sf-lede" id="sf-lede">
-        Precision landing under <strong>randomized wind</strong>.
-        Success needs a <strong>tight pad hit</strong> and a settled craft — not a fly-by.
-      </p>
 
       <div id="api-banner" class="lunar-banner" hidden></div>
 
@@ -58,12 +53,12 @@
               <p id="overlay-msg" class="sf-overlay-title">Touchdown</p>
               <p id="overlay-sub" class="sf-overlay-sub"></p>
               <div class="sf-overlay-actions">
-                <button id="btn-again" class="sf-btn sf-btn-primary" type="button">Launch again · Enter</button>
-                <button id="btn-agent-replay" class="sf-btn" type="button" hidden>Watch agent · R</button>
+                <button id="btn-again" class="sf-btn sf-btn-primary" type="button">Again · Enter</button>
+                <button id="btn-agent-replay" class="sf-btn" type="button" hidden>Agent · R</button>
               </div>
             </div>
           </div>
-          <div class="sf-fuel" title="Steps remaining before fuel clock">
+          <div class="sf-fuel" title="Steps left">
             <div class="sf-fuel-track"><i id="fuel-bar"></i></div>
             <span id="fuel-lab">FUEL</span>
           </div>
@@ -88,26 +83,11 @@
           </div>
 
           <div class="sf-block">
-            <p class="sf-label">Reel</p>
-            <div class="sf-seg">
-              <button id="btn-reel-off" class="sf-seg-btn active-mode" type="button">Studio</button>
-              <button id="btn-reel-on" class="sf-seg-btn" type="button">Reel</button>
-            </div>
-            <p class="sf-tiny sf-hide-reel">
-              Reel = clean chrome, slow-mo near the pad, big outcome card — for recording.
-            </p>
-          </div>
-
-          <div class="sf-block">
             <p class="sf-label">Pilot</p>
             <div class="sf-seg">
               <button id="btn-agent" class="sf-seg-btn active-mode" type="button">Auto</button>
               <button id="btn-human" class="sf-seg-btn" type="button">Manual</button>
             </div>
-            <p class="sf-tiny sf-hide-reel">
-              Manual: <strong>Engage</strong>, then <strong>W / Space</strong> = main.
-              <strong>A / D</strong> = RCS rotate (short taps). Level first, then brake.
-            </p>
           </div>
 
           <div class="sf-block">
@@ -116,43 +96,42 @@
               <button id="btn-std" class="sf-seg-btn" type="button">Calm</button>
               <button id="btn-hard" class="sf-seg-btn active-mode" type="button">Storm</button>
             </div>
-            <p class="sf-tiny sf-hide-reel">Storm = randomized wind + tight pad (±0.10). Calm = still air, wider pad.</p>
           </div>
 
           <div class="sf-block">
             <p class="sf-label">Spawn</p>
             <div class="sf-seg">
               <button id="btn-normal" class="sf-seg-btn active-mode" type="button">Random</button>
-              <button id="btn-place" class="sf-seg-btn" type="button">Place drop</button>
+              <button id="btn-place" class="sf-seg-btn" type="button">Place</button>
             </div>
-            <p class="sf-tiny sf-hide-reel">Place drop: click the sky, then Engage.</p>
           </div>
 
           <div class="sf-actions">
             <button id="btn-showcase" class="sf-btn sf-btn-accent" type="button">Showcase</button>
-            <button id="btn-duel" class="sf-btn" type="button">Duel drop</button>
+            <button id="btn-duel" class="sf-btn" type="button">Duel</button>
             <button id="btn-play" class="sf-btn sf-btn-primary" type="button">Engage</button>
             <button id="btn-pause" class="sf-btn" type="button" disabled>Hold</button>
             <button id="btn-reset" class="sf-btn" type="button">Abort</button>
           </div>
 
+          <p class="sf-keys" id="keys-hint">W / Space main · A D rotate</p>
+
           <div class="sf-thrust" id="thrust-pad">
-            <button type="button" class="sf-thr" data-act="1">◀ RCS</button>
-            <button type="button" class="sf-thr sf-thr-main" data-act="2">▲ MAIN</button>
-            <button type="button" class="sf-thr" data-act="3">RCS ▶</button>
-            <button type="button" class="sf-thr" data-act="0">COAST</button>
+            <button type="button" class="sf-thr" data-act="1">◀</button>
+            <button type="button" class="sf-thr sf-thr-main" data-act="2">▲</button>
+            <button type="button" class="sf-thr" data-act="3">▶</button>
+            <button type="button" class="sf-thr" data-act="0">○</button>
           </div>
 
-          <div id="probs" class="sf-probs sf-hide-reel">
-            <p class="sf-label">Policy softmax</p>
+          <div id="probs" class="sf-probs">
+            <p class="sf-label">Policy</p>
             <div class="prob-row" data-act="noop"><span>Coast</span><div class="bar"><i id="p-noop"></i></div><em id="pv-noop">—</em></div>
             <div class="prob-row" data-act="left"><span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em></div>
             <div class="prob-row" data-act="main"><span>Main</span><div class="bar"><i id="p-main"></i></div><em id="pv-main">—</em></div>
             <div class="prob-row" data-act="right"><span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em></div>
           </div>
 
-          <div class="sf-meta sf-hide-reel">
-            <div><span>Physics</span><em>Box2D LunarLander-v3</em></div>
+          <div class="sf-meta">
             <div><span>Link</span><em id="api-dot">…</em></div>
           </div>
         </aside>
@@ -160,9 +139,9 @@
 
       <footer class="sf-foot">
         <a href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
-        <span>Starfall · descent demo</span>
+        <span>Starfall</span>
       </footer>
     </main>
-    <script type="module" src="lunar.js?v=starfall8"></script>
+    <script type="module" src="lunar.js?v=starfall9"></script>
   </body>
 </html>
