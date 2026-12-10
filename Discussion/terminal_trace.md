@@ -2,6 +2,15 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-10 — Feet-on-deck + Place drop
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -m rlgamelab.api.app
+# hard-refresh http://127.0.0.1:8000/  (lunar.js?v=starfall3)
+# Spawn → Place drop → click sky → Engage
+```
+
 ## 2026-12-10 — Landing settle + smooth UI
 
 ```powershell
