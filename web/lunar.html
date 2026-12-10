@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="slate">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>RL Game Lab — Lunar Lander</title>
+    <meta
+      name="description"
+      content="Test a trained PPO Lunar Lander agent with live Box2D physics."
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css?v=lunar1" />
+  </head>
+  <body class="lunar-page">
+    <main class="wrap lunar-wrap">
+      <header class="top">
+        <div class="top-text">
+          <p class="eyebrow">RL Game Lab · Physics showcase</p>
+          <h1>Lunar Lander</h1>
+          <p class="sub">
+            Live <strong>Box2D</strong> physics + trained <strong>PPO</strong> (500k).
+            Same pipeline as Snake — real Gymnasium env, not a toy mock.
+          </p>
+        </div>
+        <div class="top-tools" aria-label="Display options">
+          <a class="tool-btn" href="index.html" title="Snake ONNX demo">← Snake</a>
+          <label class="tool" title="Page theme">
+            <span class="ico" aria-hidden="true">◐</span>
+            <select id="theme" aria-label="Color theme">
+              <option value="slate">Slate</option>
+              <option value="forest">Forest</option>
+              <option value="neon">Neon</option>
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <div id="api-banner" class="lunar-banner" hidden>
+        <strong>API offline.</strong>
+        Start the local server, then refresh:
+        <code>python -m rlgamelab.api.app</code>
+        → open <code>http://127.0.0.1:8000/</code>
+      </div>
+
+      <section class="board-row lunar-row">
+        <div class="board-col">
+          <div class="board-wrap lunar-stage">
+            <canvas id="stage" width="640" height="420" aria-label="Lunar Lander stage"></canvas>
+            <div id="overlay" class="overlay hidden" aria-live="polite">
+              <p id="overlay-msg">Episode over</p>
+              <p id="overlay-sub" class="overlay-sub"></p>
+              <button id="btn-again" class="primary" type="button">▶ Fly again</button>
+            </div>
+          </div>
+
+          <div class="lunar-thrust" aria-label="Thruster pad">
+            <button type="button" class="thrust-btn" data-act="1" title="Left engine (A / ←)">◀ Left</button>
+            <button type="button" class="thrust-btn thrust-main" data-act="2" title="Main engine (W / ↑)">▲ Main</button>
+            <button type="button" class="thrust-btn" data-act="3" title="Right engine (D / →)">Right ▶</button>
+            <button type="button" class="thrust-btn thrust-noop" data-act="0" title="Coast (Space)">Coast</button>
+          </div>
+
+          <div id="probs" class="probs probs--under-board" aria-label="Policy action probabilities">
+            <div class="probs-title">Policy probs</div>
+            <div class="prob-row" data-act="noop">
+              <span>Coast</span><div class="bar"><i id="p-noop"></i></div><em id="pv-noop">—</em>
+            </div>
+            <div class="prob-row" data-act="left">
+              <span>Left</span><div class="bar"><i id="p-left"></i></div><em id="pv-left">—</em>
+            </div>
+            <div class="prob-row" data-act="main">
+              <span>Main</span><div class="bar"><i id="p-main"></i></div><em id="pv-main">—</em>
+            </div>
+            <div class="prob-row" data-act="right">
+              <span>Right</span><div class="bar"><i id="p-right"></i></div><em id="pv-right">—</em>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel lunar-panel">
+          <div class="stat-row">
+            <div class="stat">
+              <span class="stat-label">Return</span>
+              <strong id="stat-return">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Steps</span>
+              <strong id="stat-steps">—</strong>
+            </div>
+          </div>
+          <div class="stat-row">
+            <div class="stat">
+              <span class="stat-label">Outcome</span>
+              <strong id="stat-outcome" class="chip chip--flying">—</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Mode</span>
+              <strong id="stat-mode">Agent</strong>
+            </div>
+          </div>
+
+          <div class="telemetry" aria-label="Telemetry">
+            <div><span>x</span><em id="t-x">—</em></div>
+            <div><span>y</span><em id="t-y">—</em></div>
+            <div><span>vx</span><em id="t-vx">—</em></div>
+            <div><span>vy</span><em id="t-vy">—</em></div>
+            <div><span>θ</span><em id="t-angle">—</em></div>
+            <div><span>legs</span><em id="t-legs">—</em></div>
+          </div>
+
+          <div class="controls">
+            <button id="btn-play" class="primary" type="button">▶ Run agent</button>
+            <button id="btn-pause" class="ghost" type="button" disabled>Pause</button>
+            <button id="btn-reset" class="ghost" type="button">Reset</button>
+          </div>
+          <div class="controls">
+            <button id="btn-agent" class="ghost active-mode" type="button">Agent</button>
+            <button id="btn-human" class="ghost" type="button">Human</button>
+          </div>
+
+          <p class="hint">
+            Agent mode steps the trained PPO. Human: W/↑ main · A/← left · D/→ right · Space coast.
+            Solved bar ≈ <strong>+200</strong> mean return.
+          </p>
+
+          <div class="meta-card">
+            <div><span>Env</span><em>LunarLander-v3</em></div>
+            <div><span>Algo</span><em>PPO · MlpPolicy</em></div>
+            <div><span>Train</span><em>500k steps</em></div>
+            <div><span>Held-out</span><em>249.8 / 50 eps</em></div>
+            <div><span>API</span><em id="api-dot">checking…</em></div>
+          </div>
+
+          <p class="panel-note">
+            Physics runs on the local API. Static GitHub Pages cannot host Box2D —
+            use this page via <code>python -m rlgamelab.api.app</code>.
+          </p>
+        </aside>
+      </section>
+
+      <footer class="site-foot">
+        <a class="gh" href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
+        <a class="star" href="https://github.com/saadamir1/rl-game-lab" target="_blank" rel="noopener">★ Star</a>
+        <span class="built">Built by Saad</span>
+      </footer>
+    </main>
+    <script type="module" src="lunar.js?v=lunar1"></script>
+  </body>
+</html>

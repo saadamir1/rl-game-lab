@@ -63,3 +63,37 @@ class HealthResponse(BaseModel):
     status: str
     default_model: str | None
     models_available: int
+
+
+class LunarResetRequest(BaseModel):
+    seed: int | None = Field(default=None, ge=0, le=2_147_483_647)
+
+
+class LunarStepRequest(BaseModel):
+    session_id: str
+    mode: Literal["agent", "human"] = "agent"
+    action: int | None = Field(default=None, ge=0, le=3)
+    deterministic: bool = True
+
+
+class LunarStateResponse(BaseModel):
+    session_id: str
+    observation: list[float]
+    x: float
+    y: float
+    vx: float
+    vy: float
+    angle: float
+    ang_vel: float
+    leg_left: bool
+    leg_right: bool
+    action: int
+    action_name: Literal["noop", "left", "main", "right"]
+    action_probs: dict[str, float]
+    reward: float
+    episode_return: float
+    steps: int
+    done: bool
+    outcome: Literal["flying", "landed", "crashed", "timeout"]
+    seed: int
+    model_path: str

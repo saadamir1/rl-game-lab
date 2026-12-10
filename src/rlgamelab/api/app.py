@@ -14,14 +14,18 @@ from pathlib import Path
 import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from rlgamelab.api.inference import ModelServer
+from rlgamelab.api.lunar_play import lunar_play
 from rlgamelab.api.obs_from_state import vector_obs_from_state
 from rlgamelab.api.schemas import (
     ExplainResponse,
     HealthResponse,
+    LunarResetRequest,
+    LunarStateResponse,
+    LunarStepRequest,
     ModelInfo,
     PredictRequest,
     PredictResponse,
@@ -31,13 +35,14 @@ from rlgamelab.zoo.catalog import default_model, list_models
 
 ROOT = Path(__file__).resolve().parents[3]
 DASHBOARD_DIR = ROOT / "dashboard"
+WEB_DIR = ROOT / "web"
 
 server = ModelServer()
 
 app = FastAPI(
     title="RL Game Lab API",
-    version="0.4.0",
-    description="Serve Snake agents: predict, explain (action probs), model zoo.",
+    version="0.5.0",
+    description="Serve Snake + live Lunar Lander play (Box2D + trained PPO).",
 )
 
 app.add_middleware(
@@ -168,16 +173,63 @@ def explain(req: PredictRequest) -> ExplainResponse:
     return ExplainResponse(**data)
 
 
+@app.get("/v1/lunar/status")
+def lunar_status() -> dict:
+    return {
+        "available": lunar_play.available(),
+        "model_path": lunar_play.model_path(),
+        "env_id": "LunarLander-v3",
+        "actions": ["noop", "left", "main", "right"],
+    }
+
+
+@app.post("/v1/lunar/reset", response_model=LunarStateResponse)
+def lunar_reset(req: LunarResetRequest | None = None) -> LunarStateResponse:
+    if not lunar_play.available():
+        raise HTTPException(
+            status_code=503,
+            detail="Lunar model not found. Train with configs/ppo_lunar.yaml first.",
+        )
+    try:
+        body = req or LunarResetRequest()
+        return LunarStateResponse(**lunar_play.reset(seed=body.seed))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/v1/lunar/step", response_model=LunarStateResponse)
+def lunar_step(req: LunarStepRequest) -> LunarStateResponse:
+    try:
+        return LunarStateResponse(
+            **lunar_play.step(
+                req.session_id,
+                mode=req.mode,
+                action=req.action,
+                deterministic=req.deterministic,
+            )
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @app.get("/")
-def root() -> FileResponse:
-    index = DASHBOARD_DIR / "index.html"
-    if not index.exists():
-        raise HTTPException(status_code=404, detail="dashboard/index.html missing")
-    return FileResponse(index)
+def root() -> RedirectResponse:
+    """Live Lunar test UI (physics + trained PPO). Snake demo: /demo/"""
+    if (WEB_DIR / "lunar.html").exists():
+        return RedirectResponse(url="/demo/lunar.html")
+    if DASHBOARD_DIR.exists():
+        return RedirectResponse(url="/static/index.html")
+    raise HTTPException(status_code=404, detail="No UI found")
 
 
 if DASHBOARD_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(DASHBOARD_DIR)), name="static")
+if WEB_DIR.exists():
+    app.mount("/demo", StaticFiles(directory=str(WEB_DIR), html=True), name="web_demo")
 
 
 def main() -> None:

@@ -4,6 +4,12 @@ Read this at the start of each session. Newest entries on top.
 
 ---
 
+## 2026-12-10 — Lunar live test UI
+
+- Professional `web/lunar.html` + API play session (`/v1/lunar/*`)
+- Real Box2D + trained PPO; agent / human thrusters; probs + telemetry
+- `python -m rlgamelab.api.app` → http://127.0.0.1:8000/
+
 ## 2026-12-10 — Lunar Lander E2E (second showcase)
 
 - gh active account → **`saadamir1`** (office `saadamir-ds` left logged in but inactive)

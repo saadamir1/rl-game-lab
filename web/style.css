@@ -818,4 +818,231 @@ button:disabled {
   .train-kpis {
     grid-template-columns: 1fr;
   }
+
+  .lunar-row {
+    grid-template-columns: 1fr;
+  }
+
+  .lunar-stage canvas {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* ——— Lunar Lander live UI ——— */
+.eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lunar-wrap {
+  max-width: 1080px;
+}
+
+.lunar-banner {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.lunar-banner code {
+  font-size: 0.82rem;
+  color: var(--accent);
+}
+
+.lunar-stage {
+  max-width: none;
+  aspect-ratio: 640 / 420;
+  background: var(--board);
+}
+
+.lunar-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.lunar-thrust {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+  margin: 0.75rem 0 0.35rem;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.lunar-thrust.human-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.thrust-btn {
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 0.55rem 0.35rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.thrust-btn:hover {
+  border-color: var(--accent-border);
+}
+
+.thrust-main {
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 18%, var(--btn));
+}
+
+.lunar-panel .stat-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+}
+
+.lunar-panel .stat {
+  background: color-mix(in srgb, var(--bg) 55%, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.lunar-panel .stat strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.85rem !important;
+  border: 1px solid var(--line);
+}
+
+.chip--flying {
+  color: var(--ink);
+}
+.chip--landed {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.chip--crashed {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 50%, var(--line));
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.chip--timeout {
+  color: var(--warn);
+}
+
+.telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  margin: 0.65rem 0 0.85rem;
+  font-size: 0.8rem;
+}
+
+.telemetry div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 7px;
+  background: var(--board);
+  border: 1px solid var(--line);
+}
+
+.telemetry span {
+  color: var(--muted);
+}
+
+.telemetry em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+.controls .ghost.active-mode {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--btn));
+}
+
+.hint {
+  margin: 0.55rem 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.meta-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--board);
+  font-size: 0.8rem;
+  margin-bottom: 0.55rem;
+}
+
+.meta-card div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.meta-card span {
+  color: var(--muted);
+}
+
+.meta-card em {
+  font-style: normal;
+  text-align: right;
+}
+
+.panel-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.panel-note code {
+  color: var(--accent);
+  font-size: 0.74rem;
+}
+
+.prob-row.active span {
+  color: var(--accent);
 }

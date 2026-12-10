@@ -2,6 +2,15 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-10 — Lunar live UI
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe -m rlgamelab.api.app
+# http://127.0.0.1:8000/ → lunar.html (API physics)
+# http://127.0.0.1:8000/demo/ → Snake ONNX
+```
+
 ## 2026-12-10 — Lunar Lander E2E (personal gh)
 
 ```powershell

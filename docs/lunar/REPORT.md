@@ -33,8 +33,20 @@ cd D:\MYAPPS\rl-game-lab
 .\.venv\Scripts\python.exe scripts\record_lunar_gif.py --model models/ppo_lunar/agent_best.zip --out assets/lunar_demo.gif
 ```
 
+## Live test UI
+
+```powershell
+python -m rlgamelab.api.app
+# http://127.0.0.1:8000/  → web/lunar.html
+```
+
+- API: `GET /v1/lunar/status`, `POST /v1/lunar/reset`, `POST /v1/lunar/step`
+- Agent auto-run or human thrusters (W/A/D / arrows)
+- Canvas telemetry from live obs (physics stays on the server)
+
 ## Limits
 
-- Browser ONNX demo not wired for Lunar yet (Snake remains the Pages game).
+- Static GitHub Pages cannot run Box2D — Lunar live UI needs the local API.
+- Snake remains the offline ONNX Pages game.
 - Single seed train (42); multi-seed not run in this slice.
 - Model zip stays local (`models/` gitignored).

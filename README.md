@@ -57,6 +57,14 @@ Old vector obs 1M was **20.9 ± 0.75**. Free-space flood-fill obs → **+9 apple
 
 Report: [`docs/lunar/REPORT.md`](docs/lunar/REPORT.md). Train: `configs/ppo_lunar.yaml`. Windows: `Box2D==2.3.10` (not `box2d-py`).
 
+**Live test UI** (real Box2D + PPO on the API — not static Pages):
+
+```powershell
+python -m rlgamelab.api.app
+# open http://127.0.0.1:8000/   → Lunar Lander
+# Snake ONNX demo stays at      → http://127.0.0.1:8000/demo/
+```
+
 ## Status
 
 | Phase | Status |
