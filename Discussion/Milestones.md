@@ -51,8 +51,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 42. **2026-12-11** — **Starfall UI simplify** — one clean UI; no Studio/Reel chrome; thrusters mobile-only; less text (`starfall9`).
 43. **2026-12-11** — **Snake UI lean** — short header, Next move bars, compact session/training, icon tools.
 44. **2026-12-11** — **Snake = Starfall shell** — SN brand, stage+rail, Pilot Agent/You, mobile D-pad before Next move (`?v=snake2`). Mobile smoke OK both games.
-45. **2026-12-11** — **Starfall Pages-only** — `lunar_ppo_hard.onnx` + VecNorm JSON + Planck `lunar_env.js`; play without FastAPI. Doc: `docs/lunar/PAGES_ONLY.md`. Note: Planck ≈ Gym, not bit-identical.
-45. **2026-12-11** — **`web/lunar_env.js`** — Gym LunarLander-v3 discrete in browser via Planck.js (CDN); `BrowserLunarEnv`, obs/reward/wind, `placeCraft`, `normalizeObs`, trunc @ 1000.
+45. **2026-12-11** — **Starfall Pages-only** — `lunar_ppo_hard.onnx` + VecNorm JSON + Planck `lunar_env.js`; play without FastAPI. Doc: `docs/lunar/PAGES_ONLY.md`. Planck ≈ Gym, not bit-identical.
+46. **2026-12-11** — **Pages lean notes** — industry ORT (wasm-only, no WebGPU for tiny MLP); API cost = one PPO + capped Box2D sessions; no Pyodide.
 
 ## Guides from user (keep)
 

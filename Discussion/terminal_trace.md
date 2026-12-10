@@ -2,6 +2,13 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-11 — Clean accidental web/npm junk
+
+```powershell
+Remove-Item -Recurse -Force web\node_modules, web\planck-1.1.2.tgz
+# Planck stays CDN ESM in lunar_env.js — no commit of node_modules
+```
+
 ## 2026-12-11 — Browser LunarLander Planck port
 
 ```text
