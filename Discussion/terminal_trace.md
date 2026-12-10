@@ -2,6 +2,15 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-11 — Snake lean UI
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+# API already on :8000 — hard-refresh Snake
+# http://127.0.0.1:8000/  → index.html?v=brain4
+# Or Pages: hard-refresh after push
+```
+
 ## 2026-12-11 — Starfall demo chapter close
 
 ```powershell

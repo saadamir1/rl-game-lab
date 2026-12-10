@@ -3,31 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>RL Game Lab — Snake ONNX demo</title>
+    <title>Snake · RL Game Lab</title>
     <meta
       name="description"
       content="Play Snake against a frozen free-space PPO agent in the browser via ONNX."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=brain3" />
+    <link rel="stylesheet" href="style.css?v=brain4" />
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
   <body>
-    <main class="wrap">
+    <main class="wrap snake-clean">
       <header class="top">
         <div class="top-text">
-          <h1>Snake · ONNX agent</h1>
-          <p class="sub">
-            Free-space PPO in the browser via
-            <a href="https://onnxruntime.ai/docs/tutorials/web/">ONNX</a>
-            — frozen policy, no install.
-            ·
-            <a href="lunar.html">Lunar Lander live test</a>
-            (local API).
-          </p>
+          <h1>Snake</h1>
         </div>
         <div class="top-tools" aria-label="Display options">
-          <a class="tool-btn" href="lunar.html" title="Lunar Lander live UI">Lunar →</a>
+          <a class="tool-btn" href="lunar.html" title="Starfall lunar demo">Starfall →</a>
           <label class="tool" title="Page theme">
             <span class="ico" aria-hidden="true">◐</span>
             <select id="theme" aria-label="Color theme">
@@ -37,10 +29,10 @@
             </select>
           </label>
           <button id="btn-mute" type="button" class="tool-btn" title="Toggle sound" aria-pressed="false">
-            <span class="ico" aria-hidden="true">♪</span> Sound
+            <span class="ico" aria-hidden="true">♪</span>
           </button>
           <button id="btn-share" type="button" class="tool-btn" title="Share high score">
-            <span class="ico" aria-hidden="true">↗</span> Share
+            <span class="ico" aria-hidden="true">↗</span>
           </button>
         </div>
       </header>
@@ -52,13 +44,12 @@
             <div id="overlay" class="overlay hidden" aria-live="polite">
               <p id="overlay-msg">Game over</p>
               <p id="overlay-sub" class="overlay-sub"></p>
-              <button id="btn-again" class="primary" type="button">▶ Play again</button>
+              <button id="btn-again" class="primary" type="button">Again · Enter</button>
             </div>
           </div>
 
-          <!-- Under board: probs first (see game + bars together), then turn pad in human mode -->
           <div id="probs" class="probs probs--under-board muted" aria-label="Action probabilities">
-            <div class="probs-title" id="probs-title">Agent would play</div>
+            <div class="probs-title" id="probs-title">Policy</div>
             <div class="prob-row" data-act="up">
               <span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em>
             </div>
@@ -87,7 +78,7 @@
           </div>
 
           <div class="stat"><span>Apples</span><strong id="score">0</strong></div>
-          <div class="stat"><span>All-time high</span><strong id="high">0</strong></div>
+          <div class="stat"><span>Best</span><strong id="high">0</strong></div>
           <div class="stat"><span>Steps</span><strong id="steps">0</strong></div>
 
           <label class="slider-row" for="speed">
@@ -99,7 +90,7 @@
             <span>Brain</span>
             <select id="brain" aria-label="Policy brain"></select>
           </label>
-          <p class="brain-meta" id="brain-meta" title="Offline held-out eval (sparse apples)">—</p>
+          <p class="brain-meta" id="brain-meta" title="">—</p>
 
           <div class="look-row">
             <label class="tool grow">
@@ -124,46 +115,40 @@
           </div>
 
           <div class="controls">
-            <button id="btn-agent" class="primary" type="button">▶ Watch agent</button>
-            <button id="btn-human" type="button">🎮 Play yourself</button>
-            <button id="btn-pause" type="button">⏸ Pause</button>
-            <button id="btn-reset" type="button">↺ Reset</button>
+            <button id="btn-agent" class="primary" type="button">▶ Agent</button>
+            <button id="btn-human" type="button">▶ You</button>
+            <button id="btn-pause" type="button">Pause</button>
+            <button id="btn-reset" type="button">Reset</button>
           </div>
 
-          <p class="hint" id="play-hint">
-            Desktop: arrows / WASD · Phone: swipe the board or use the pad under it · Frozen policy (no live learning)
-          </p>
+          <p class="hint snake-keys" id="play-hint">Arrows / WASD</p>
         </aside>
       </section>
 
       <section class="insight-row" aria-label="Session and training insights">
         <article class="insight-card">
-          <h2>This session</h2>
+          <h2>Session</h2>
           <ul class="insight-stats">
             <li><span>Games</span><strong id="ss-games">0</strong></li>
-            <li><span>Session best</span><strong id="ss-best">0</strong></li>
-            <li><span>Avg apples</span><strong id="ss-avg">—</strong></li>
+            <li><span>Best</span><strong id="ss-best">0</strong></li>
+            <li><span>Avg</span><strong id="ss-avg">—</strong></li>
             <li><span>Wall</span><strong id="ss-wall">0</strong></li>
             <li><span>Body</span><strong id="ss-body">0</strong></li>
-            <li><span>Timeouts</span><strong id="ss-timeout">0</strong></li>
+            <li><span>Timeout</span><strong id="ss-timeout">0</strong></li>
           </ul>
-          <p class="insight-foot" id="ss-last">No games yet.</p>
+          <p class="insight-foot" id="ss-last" hidden></p>
         </article>
 
         <article class="insight-card">
-          <h2>Offline training</h2>
-          <p class="insight-lead one-line">
-            Trained once offline · <strong>frozen</strong> in this tab (train ≠ play)
-          </p>
+          <h2>Training</h2>
           <div class="train-kpis">
             <div><span>Steps</span><strong>1M</strong></div>
-            <div><span>Mean apples</span><strong>30.0</strong></div>
+            <div><span>Apples</span><strong>30.0</strong></div>
             <div><span>vs greedy</span><strong>+12</strong></div>
           </div>
           <figure class="curve" aria-label="Offline learning curve">
             <svg viewBox="0 0 320 130" role="img">
               <title>Mean apples: random to free-space PPO</title>
-              <!-- y ticks: 0, 15, 30 -->
               <line class="curve-grid" x1="40" y1="12" x2="40" y2="100" />
               <line class="curve-grid" x1="40" y1="100" x2="308" y2="100" />
               <line class="curve-grid faint" x1="40" y1="56" x2="308" y2="56" />
@@ -201,9 +186,9 @@
           rel="noopener"
           >★ Star</a
         >
-        <span class="built">Built by Saad</span>
+        <span class="built">Saad</span>
       </footer>
     </main>
-    <script type="module" src="snake.js?v=brain3"></script>
+    <script type="module" src="snake.js?v=brain4"></script>
   </body>
 </html>

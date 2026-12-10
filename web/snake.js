@@ -139,14 +139,15 @@ function renderBrainMeta() {
   }
   const apples = b.mean_apples != null ? Number(b.mean_apples).toFixed(1) : "—";
   const steps = b.mean_steps != null ? Math.round(Number(b.mean_steps)) : "—";
-  const death =
+  const short = `${apples} apples${steps === "—" ? "" : ` · ~${steps} steps`}`;
+  const full =
     b.body_pct == null && b.wall_pct == null && b.timeout_pct == null
       ? b.greedy_action_agree != null
-        ? `· greedy-agree ${(Number(b.greedy_action_agree) * 100).toFixed(0)}%`
-        : ""
-      : `· ends body ${b.body_pct ?? "—"}% / wall ${b.wall_pct ?? "—"}% / timeout ${b.timeout_pct ?? "—"}%`;
-  const stepBit = steps === "—" ? "" : ` · ~${steps} steps`;
-  elBrainMeta.textContent = `${b.blurb || ""} · Offline ${apples} apples${stepBit} ${death}`.trim();
+        ? `${short} · greedy ${(Number(b.greedy_action_agree) * 100).toFixed(0)}%`
+        : short
+      : `${short} · body ${b.body_pct ?? "—"}% / wall ${b.wall_pct ?? "—"}% / timeout ${b.timeout_pct ?? "—"}%`;
+  elBrainMeta.textContent = short;
+  elBrainMeta.title = (b.blurb ? `${b.blurb} · ` : "") + full;
 }
 
 function fillBrainSelect() {
@@ -338,7 +339,11 @@ function renderSessionStats() {
   elSsWall.textContent = String(sessionStats.wall);
   elSsBody.textContent = String(sessionStats.body);
   elSsTimeout.textContent = String(sessionStats.timeout);
-  if (elSsLast) elSsLast.textContent = sessionStats.last || "No games yet.";
+  if (elSsLast) {
+    const last = sessionStats.last || "";
+    elSsLast.hidden = !last;
+    elSsLast.textContent = last;
+  }
 }
 
 function themeColor(name, fallback) {
@@ -418,7 +423,10 @@ function applyTheme(name) {
 
 function syncMuteBtn() {
   if (!btnMute) return;
-  btnMute.textContent = muted ? "Sound off" : "Sound on";
+  btnMute.innerHTML = muted
+    ? '<span class="ico" aria-hidden="true">🔇</span>'
+    : '<span class="ico" aria-hidden="true">♪</span>';
+  btnMute.title = muted ? "Sound off" : "Sound on";
   btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
 }
 
@@ -527,7 +535,7 @@ function resetGame() {
   tipFlight = null;
   dirQueue = [];
   paused = false;
-  btnPause.textContent = "⏸ Pause";
+  btnPause.textContent = "Pause";
   hideOverlay();
   canvas.classList.remove("shake");
   dispScore = 0;
@@ -1183,7 +1191,7 @@ function draw(now) {
 }
 
 function humanStep() {
-  if (elProbsTitle) elProbsTitle.textContent = "Agent would play";
+  if (elProbsTitle) elProbsTitle.textContent = "Policy";
   tipProbsAsync();
   logicStep(consumeHumanDir());
 }
@@ -1199,7 +1207,7 @@ function finishAgentStep(action) {
 /** Prefer sync step when ONNX prefetch is ready — zero pause between cells. */
 function agentStep() {
   if (tickBusy || !session) return;
-  if (elProbsTitle) elProbsTitle.textContent = "Agent action probs";
+  if (elProbsTitle) elProbsTitle.textContent = "Policy";
 
   const syncAction = takeAgentActionSync();
   if (syncAction !== null) {
@@ -1245,7 +1253,7 @@ function frame(ts) {
       btnAgain.classList.remove("hidden");
       phase = 0;
       dirQueue = [];
-      setStatus(mode === "agent" ? "agent" : "human", mode === "agent" ? "LIVE · Agent" : "LIVE · You");
+      setStatus(mode === "agent" ? "agent" : "human", mode === "agent" ? "Agent" : "You");
       if (mode === "agent") kickPrefetch();
     }
   }
@@ -1304,12 +1312,9 @@ function setMode(next, statusText) {
   countdownEnds = performance.now() + 1500;
   ensureAudio();
   beep(320, 0.04, "sine", 0.025);
-  btnPause.textContent = "⏸ Pause";
+  btnPause.textContent = "Pause";
   resetGame();
-  if (elProbsTitle) {
-    elProbsTitle.textContent =
-      next === "human" ? "Agent would play" : "Agent action probs";
-  }
+  if (elProbsTitle) elProbsTitle.textContent = "Policy";
   setProbs([0, 0, 0, 0], -1, { muted: true });
   setStatus(next === "agent" ? "agent" : "human", "Ready");
   showOverlay("2", "Get ready");
@@ -1324,9 +1329,9 @@ btnHuman.addEventListener("click", () => setMode("human", "human"));
 btnPause.addEventListener("click", () => {
   if (mode === "idle" || !state.alive || countdownEnds) return;
   paused = !paused;
-  btnPause.textContent = paused ? "▶ Resume" : "⏸ Pause";
+  btnPause.textContent = paused ? "Resume" : "Pause";
   if (paused) setStatus("paused", "Paused");
-  else setStatus(mode === "agent" ? "agent" : "human", mode === "agent" ? "LIVE · Agent" : "LIVE · You");
+  else setStatus(mode === "agent" ? "agent" : "human", mode === "agent" ? "Agent" : "You");
 });
 btnReset.addEventListener("click", () => {
   const keep = mode === "idle" ? "agent" : mode;
