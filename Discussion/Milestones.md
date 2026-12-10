@@ -45,6 +45,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 36. **2026-12-10** — **Second showcase game: Lunar Lander** — switch gh → `saadamir1`; `Box2D==2.3.10` wheels (skip `box2d-py`/SWIG); configs `ppo_lunar*`; PPO 500k train → eval + GIF. Pipeline proof: Farama env via YAML only.
 37. **2026-12-10** — **Lunar live UI** — `web/lunar.html` + `/v1/lunar/reset|step`; agent/human; open via `python -m rlgamelab.api.app`.
 38. **2026-12-10** — **Starfall + robust hard PPO** — domain-rand + VecNormalize + tight pad; held-out land **88%**; cinematic UI for LinkedIn.
+39. **2026-12-10** — **Landing polish** — pad/feet align (LEG_DOWN); rAF lerp motion; settle → force end after ~18 still frames (no Fuel-clock thrash).
 
 ## Guides from user (keep)
 

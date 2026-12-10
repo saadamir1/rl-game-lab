@@ -2,6 +2,15 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-10 — Landing settle + smooth UI
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+# killed old :8000, restarted API after lunar_play settle + lunar.js lerp
+.\.venv\Scripts\python.exe -m rlgamelab.api.app
+# hard-refresh http://127.0.0.1:8000/lunar.html?v=starfall2
+```
+
 ## 2026-12-10 — Hard robust train + Starfall
 
 ```powershell

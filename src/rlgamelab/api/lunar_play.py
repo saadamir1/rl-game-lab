@@ -26,6 +26,9 @@ Difficulty = Literal["standard", "hard"]
 
 PAD_X1, PAD_X2 = -0.20, 0.20
 HARD_PAD_HALF = 0.10
+# Gym only ends a soft land when Box2D sleeps. Thruster chatter keeps it awake → timeout.
+# After this many still frames on the pad, we declare touchdown for the live demo.
+SETTLE_FRAMES = 18
 
 
 @dataclass
@@ -40,6 +43,7 @@ class LunarSession:
     last_action: int = 0
     last_reward: float = 0.0
     seed: int = 0
+    settle_streak: int = 0
     action_probs: list[float] = field(default_factory=lambda: [0.25] * 4)
 
 
@@ -118,6 +122,28 @@ class LunarPlayService:
             )
         return gym.make("LunarLander-v3")
 
+    @staticmethod
+    def _is_resting(obs: np.ndarray) -> bool:
+        """Low motion + on/near pad — safe to call the landing done for the UI."""
+        y = float(obs[1])
+        vx, vy = float(obs[2]), float(obs[3])
+        ang, ang_v = float(obs[4]), float(obs[5])
+        legs = bool(obs[6] > 0.5 and obs[7] > 0.5)
+        near_deck = y < 0.06
+        still = (
+            abs(vx) < 0.10
+            and abs(vy) < 0.10
+            and abs(ang) < 0.35
+            and abs(ang_v) < 0.20
+        )
+        return still and (legs or near_deck)
+
+    def _final_land_outcome(self, s: LunarSession) -> Outcome:
+        x = float(s.obs[0])
+        if s.difficulty == "hard" and abs(x) > HARD_PAD_HALF:
+            return "missed"
+        return "landed"
+
     def _outcome(self, s: LunarSession, terminated: bool, truncated: bool) -> Outcome:
         u = s.env.unwrapped
         legs = getattr(u, "legs", None)
@@ -131,14 +157,13 @@ class LunarPlayService:
         if not (terminated or truncated):
             if both_legs and awake:
                 return "settling"
+            if self._is_resting(s.obs):
+                return "settling"
             return "flying"
 
         if bool(getattr(u, "game_over", False)):
             return "crashed"
-        x = float(s.obs[0])
-        if s.difficulty == "hard" and abs(x) > HARD_PAD_HALF:
-            return "missed"
-        return "landed"
+        return self._final_land_outcome(s)
 
     def _payload(self, session_id: str, s: LunarSession) -> dict[str, Any]:
         o = s.obs.astype(float).tolist()
@@ -172,8 +197,10 @@ class LunarPlayService:
             "lander_awake": awake,
             "pad_x1": -pad_half,
             "pad_x2": pad_half,
+            # Helipad in obs space: center y=0 means feet on pad (LEG_DOWN ≈ 0.09).
             "pad_y": -0.09,
             "hard_model_ready": hard_ready,
+            "settle_streak": s.settle_streak,
             "note": (
                 "Hard: domain-rand wind + tight pad. "
                 + (
@@ -225,10 +252,15 @@ class LunarPlayService:
             if s.done:
                 return self._payload(session_id, s)
 
+            resting_now = self._is_resting(s.obs)
+
             if mode == "human":
                 if action is None or not (0 <= int(action) <= 3):
                     raise ValueError("human mode requires action in 0..3")
                 act = int(action)
+            elif resting_now:
+                # Cut thrusters so Box2D can sleep — stops endless RCS chatter on the pad.
+                act = 0
             else:
                 model = self._load_model(s.difficulty)
                 obs_n = self._normalize_obs(s.obs, s.difficulty)
@@ -241,8 +273,25 @@ class LunarPlayService:
             s.last_reward = float(reward)
             s.episode_return += float(reward)
             s.steps += 1
-            s.done = bool(terminated or truncated)
-            s.outcome = self._outcome(s, bool(terminated), bool(truncated))
+
+            if self._is_resting(s.obs):
+                s.settle_streak += 1
+            else:
+                s.settle_streak = 0
+
+            # Soft touchdown for the live UI (don't wait for Fuel-clock timeout).
+            if not (terminated or truncated) and s.settle_streak >= SETTLE_FRAMES:
+                terminated = True
+                s.outcome = self._final_land_outcome(s)
+                s.done = True
+                # Quiet the body so Gym agrees on the next interaction.
+                lander = getattr(s.env.unwrapped, "lander", None)
+                if lander is not None:
+                    lander.awake = False
+            else:
+                s.done = bool(terminated or truncated)
+                s.outcome = self._outcome(s, bool(terminated), bool(truncated))
+
             s.action_probs = (
                 self._probs(s.obs, s.difficulty) if not s.done else s.action_probs
             )

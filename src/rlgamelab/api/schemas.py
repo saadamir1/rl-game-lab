@@ -105,3 +105,4 @@ class LunarStateResponse(BaseModel):
     pad_y: float = -0.09
     note: str | None = None
     hard_model_ready: bool = False
+    settle_streak: int = 0
