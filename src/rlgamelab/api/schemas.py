@@ -68,6 +68,10 @@ class HealthResponse(BaseModel):
 class LunarResetRequest(BaseModel):
     seed: int | None = Field(default=None, ge=0, le=2_147_483_647)
     difficulty: Literal["standard", "hard"] = "hard"
+    # Optional custom drop (obs-space). None = normal Gym spawn.
+    start_x: float | None = Field(default=None, ge=-0.9, le=0.9)
+    start_y: float | None = Field(default=None, ge=0.2, le=1.45)
+    start_angle: float | None = Field(default=None, ge=-0.6, le=0.6)
 
 
 class LunarStepRequest(BaseModel):

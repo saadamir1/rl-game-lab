@@ -29,6 +29,8 @@ HARD_PAD_HALF = 0.10
 # Gym only ends a soft land when Box2D sleeps. Thruster chatter keeps it awake → timeout.
 # After this many still frames on the pad, we declare touchdown for the live demo.
 SETTLE_FRAMES = 18
+# Obs y=0 ⇒ lander center at helipad_y + LEG_DOWN/SCALE (feet on deck). LEG_DOWN=18, SCALE=30.
+FOOT_OBS = 0.09
 
 
 @dataclass
@@ -123,6 +125,64 @@ class LunarPlayService:
         return gym.make("LunarLander-v3")
 
     @staticmethod
+    def _read_obs(env: gym.Env) -> np.ndarray:
+        """Build the standard 8-dim Lunar obs from the live Box2D bodies."""
+        from gymnasium.envs.box2d.lunar_lander import FPS, LEG_DOWN, SCALE, VIEWPORT_H, VIEWPORT_W
+
+        u = env.unwrapped
+        pos = u.lander.position
+        vel = u.lander.linearVelocity
+        w = VIEWPORT_W / SCALE
+        h = VIEWPORT_H / SCALE
+        state = [
+            (pos.x - w / 2) / (w / 2),
+            (pos.y - (u.helipad_y + LEG_DOWN / SCALE)) / (h / 2),
+            vel.x * (w / 2) / FPS,
+            vel.y * (h / 2) / FPS,
+            u.lander.angle,
+            20.0 * u.lander.angularVelocity / FPS,
+            1.0 if u.legs[0].ground_contact else 0.0,
+            1.0 if u.legs[1].ground_contact else 0.0,
+        ]
+        return np.asarray(state, dtype=np.float32)
+
+    def _place_craft(
+        self,
+        env: gym.Env,
+        start_x: float,
+        start_y: float,
+        start_angle: float = 0.0,
+    ) -> np.ndarray:
+        """Teleport lander + legs to obs-space pose (custom drop stress test)."""
+        from gymnasium.envs.box2d.lunar_lander import LEG_AWAY, LEG_DOWN, SCALE, VIEWPORT_H, VIEWPORT_W
+
+        u = env.unwrapped
+        w = VIEWPORT_W / SCALE
+        h = VIEWPORT_H / SCALE
+        wx = w / 2 + float(start_x) * (w / 2)
+        wy = (u.helipad_y + LEG_DOWN / SCALE) + float(start_y) * (h / 2)
+        ang = float(start_angle)
+
+        u.lander.position = (wx, wy)
+        u.lander.angle = ang
+        u.lander.linearVelocity = (0.0, 0.0)
+        u.lander.angularVelocity = 0.0
+        u.lander.awake = True
+
+        # Keep revolute joints happy — move each leg with the hull.
+        for i, leg in zip((-1, +1), u.legs):
+            lx = wx - i * (LEG_AWAY / SCALE)
+            ly = wy
+            leg.position = (lx, ly)
+            leg.angle = i * 0.05
+            leg.linearVelocity = (0.0, 0.0)
+            leg.angularVelocity = 0.0
+            leg.awake = True
+            leg.ground_contact = False
+
+        return self._read_obs(env)
+
+    @staticmethod
     def _is_resting(obs: np.ndarray) -> bool:
         """Low motion + on/near pad — safe to call the landing done for the UI."""
         y = float(obs[1])
@@ -197,8 +257,8 @@ class LunarPlayService:
             "lander_awake": awake,
             "pad_x1": -pad_half,
             "pad_x2": pad_half,
-            # Helipad in obs space: center y=0 means feet on pad (LEG_DOWN ≈ 0.09).
-            "pad_y": -0.09,
+            # Helipad deck in obs space (center y=0 ⇒ feet on this plane).
+            "pad_y": -FOOT_OBS,
             "hard_model_ready": hard_ready,
             "settle_streak": s.settle_streak,
             "note": (
@@ -215,6 +275,9 @@ class LunarPlayService:
         self,
         seed: int | None = None,
         difficulty: Difficulty = "hard",
+        start_x: float | None = None,
+        start_y: float | None = None,
+        start_angle: float | None = None,
     ) -> dict[str, Any]:
         with self._lock:
             if difficulty not in ("standard", "hard"):
@@ -223,6 +286,14 @@ class LunarPlayService:
             env = self._make_env(difficulty)
             use_seed = int(np.random.randint(0, 1_000_000)) if seed is None else int(seed)
             obs, _ = env.reset(seed=use_seed)
+            obs = np.asarray(obs, dtype=np.float32)
+            if start_x is not None and start_y is not None:
+                obs = self._place_craft(
+                    env,
+                    start_x=float(start_x),
+                    start_y=float(start_y),
+                    start_angle=float(start_angle or 0.0),
+                )
             sid = uuid.uuid4().hex[:12]
             if len(self._sessions) >= 8:
                 oldest = next(iter(self._sessions))
@@ -230,10 +301,10 @@ class LunarPlayService:
                 old.env.close()
             sess = LunarSession(
                 env=env,
-                obs=np.asarray(obs, dtype=np.float32),
+                obs=obs,
                 difficulty=difficulty,
                 seed=use_seed,
-                action_probs=self._probs(np.asarray(obs, dtype=np.float32), difficulty),
+                action_probs=self._probs(obs, difficulty),
             )
             self._sessions[sid] = sess
             return self._payload(sid, sess)

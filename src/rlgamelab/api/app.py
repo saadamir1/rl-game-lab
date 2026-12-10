@@ -193,7 +193,13 @@ def lunar_reset(req: LunarResetRequest | None = None) -> LunarStateResponse:
     try:
         body = req or LunarResetRequest()
         return LunarStateResponse(
-            **lunar_play.reset(seed=body.seed, difficulty=body.difficulty)
+            **lunar_play.reset(
+                seed=body.seed,
+                difficulty=body.difficulty,
+                start_x=body.start_x,
+                start_y=body.start_y,
+                start_angle=body.start_angle,
+            )
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
