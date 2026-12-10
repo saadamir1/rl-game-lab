@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from rlgamelab.api.app import app
 from rlgamelab.api.lunar_play import EASY_MODEL, HARD_MODEL, lunar_play
 
-
 pytestmark = pytest.mark.skipif(
     not (HARD_MODEL.exists() or EASY_MODEL.exists()),
     reason="no lunar checkpoint trained yet",

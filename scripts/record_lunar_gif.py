@@ -65,9 +65,9 @@ def main() -> None:
         while not done and len(frames) < args.max_frames:
             obs_in = obs
             if vec is not None:
-                obs_in = vec.normalize_obs(np.asarray(obs, dtype=np.float32).reshape(1, -1)).reshape(
-                    -1
-                )
+                obs_in = vec.normalize_obs(
+                    np.asarray(obs, dtype=np.float32).reshape(1, -1)
+                ).reshape(-1)
             action, _ = model.predict(obs_in, deterministic=True)
             obs, _reward, terminated, truncated, _info = env.step(int(action))
             frame = env.render()

@@ -154,7 +154,13 @@ class LunarPlayService:
         start_angle: float = 0.0,
     ) -> np.ndarray:
         """Teleport lander + legs to obs-space pose (custom drop stress test)."""
-        from gymnasium.envs.box2d.lunar_lander import LEG_AWAY, LEG_DOWN, SCALE, VIEWPORT_H, VIEWPORT_W
+        from gymnasium.envs.box2d.lunar_lander import (
+            LEG_AWAY,
+            LEG_DOWN,
+            SCALE,
+            VIEWPORT_H,
+            VIEWPORT_W,
+        )
 
         u = env.unwrapped
         w = VIEWPORT_W / SCALE
@@ -170,7 +176,7 @@ class LunarPlayService:
         u.lander.awake = True
 
         # Keep revolute joints happy — move each leg with the hull.
-        for i, leg in zip((-1, +1), u.legs):
+        for i, leg in zip((-1, +1), u.legs, strict=False):
             lx = wx - i * (LEG_AWAY / SCALE)
             ly = wy
             leg.position = (lx, ly)
@@ -195,7 +201,7 @@ class LunarPlayService:
         from gymnasium.envs.box2d.lunar_lander import LEG_AWAY, SCALE
 
         wx, wy = float(lander.position[0]), float(lander.position[1])
-        for i, leg in zip((-1, +1), u.legs):
+        for i, leg in zip((-1, +1), u.legs, strict=False):
             leg.position = (wx - i * (LEG_AWAY / SCALE), wy)
             leg.angle = i * 0.05
             leg.linearVelocity = (0.0, vy)
@@ -212,12 +218,7 @@ class LunarPlayService:
         ang, ang_v = float(obs[4]), float(obs[5])
         legs = bool(obs[6] > 0.5 and obs[7] > 0.5)
         near_deck = y < 0.06
-        still = (
-            abs(vx) < 0.10
-            and abs(vy) < 0.10
-            and abs(ang) < 0.35
-            and abs(ang_v) < 0.20
-        )
+        still = abs(vx) < 0.10 and abs(vy) < 0.10 and abs(ang) < 0.35 and abs(ang_v) < 0.20
         return still and (legs or near_deck)
 
     def _final_land_outcome(self, s: LunarSession) -> Outcome:
@@ -229,9 +230,7 @@ class LunarPlayService:
     def _outcome(self, s: LunarSession, terminated: bool, truncated: bool) -> Outcome:
         u = s.env.unwrapped
         legs = getattr(u, "legs", None)
-        both_legs = bool(
-            legs is not None and legs[0].ground_contact and legs[1].ground_contact
-        )
+        both_legs = bool(legs is not None and legs[0].ground_contact and legs[1].ground_contact)
         awake = bool(getattr(getattr(u, "lander", None), "awake", True))
 
         if truncated and not terminated:
@@ -387,9 +386,7 @@ class LunarPlayService:
                 s.done = bool(terminated or truncated)
                 s.outcome = self._outcome(s, bool(terminated), bool(truncated))
 
-            s.action_probs = (
-                self._probs(s.obs, s.difficulty) if not s.done else s.action_probs
-            )
+            s.action_probs = self._probs(s.obs, s.difficulty) if not s.done else s.action_probs
             return self._payload(session_id, s)
 
     def close(self, session_id: str) -> None:

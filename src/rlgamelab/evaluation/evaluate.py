@@ -73,7 +73,11 @@ def evaluate(
         kwargs = {"grid_size": grid_size, "max_steps": max_steps}
     elif env_id.startswith("Example"):
         kwargs = {"size": grid_size, "max_steps": max_steps}
-    elif env_id.startswith("LunarLander") or env_id.startswith("BipedalWalker") or env_id.startswith("CarRacing"):
+    elif (
+        env_id.startswith("LunarLander")
+        or env_id.startswith("BipedalWalker")
+        or env_id.startswith("CarRacing")
+    ):
         kwargs = {}
     else:
         # Custom lab envs: pass max_steps when they accept it

@@ -71,7 +71,9 @@ def _snake_action_mask_fn(env: gym.Env) -> Any:
     raise RuntimeError("Env does not expose action_masks()")
 
 
-def _split_make_and_wrap(env_id: str, env_cfg: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+def _split_make_and_wrap(
+    env_id: str, env_cfg: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """Separate gym.make kwargs from lab wrapper options."""
     make_kwargs: dict[str, Any] = {}
     wrap_kwargs: dict[str, Any] = {}
@@ -288,7 +290,9 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
     if use_vec_norm:
         # SB3 tip: normalize obs (+ reward on train only). Critical for PPO on physics envs.
         train_env = VecNormalize(train_env, norm_obs=True, norm_reward=True, clip_obs=10.0)
-        eval_env = VecNormalize(eval_env, norm_obs=True, norm_reward=False, training=False, clip_obs=10.0)
+        eval_env = VecNormalize(
+            eval_env, norm_obs=True, norm_reward=False, training=False, clip_obs=10.0
+        )
         eval_env.obs_rms = train_env.obs_rms
 
     kwargs_section = algo_section

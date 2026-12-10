@@ -53,7 +53,9 @@ def main() -> None:
         while not done:
             obs_in = obs
             if vec is not None:
-                obs_in = vec.normalize_obs(np.asarray(obs, dtype=np.float32).reshape(1, -1)).reshape(-1)
+                obs_in = vec.normalize_obs(
+                    np.asarray(obs, dtype=np.float32).reshape(1, -1)
+                ).reshape(-1)
             action, _ = model.predict(obs_in, deterministic=True)
             obs, reward, term, trunc, info = env.step(int(action))
             ep_ret += float(reward)
