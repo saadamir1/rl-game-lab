@@ -9,47 +9,138 @@
       content="Play Snake against a frozen free-space PPO agent in the browser via ONNX."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=brain5" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css?v=snake2" />
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
-  <body>
-    <main class="wrap snake-clean">
-      <header class="top">
-        <div class="top-text">
-          <h1>Snake</h1>
+  <body class="starfall snake-page">
+    <div class="sf-bg" aria-hidden="true"></div>
+    <main class="sf-shell">
+      <header class="sf-top">
+        <div class="sf-brand">
+          <span class="sf-mark">SN</span>
+          <div>
+            <p class="sf-kicker">RL Game Lab</p>
+            <h1>Snake</h1>
+          </div>
         </div>
-        <div class="top-tools" aria-label="Display options">
-          <a class="tool-btn" href="lunar.html" title="Starfall lunar demo">Starfall →</a>
-          <label class="tool" title="Page theme">
-            <span class="ico" aria-hidden="true">◐</span>
+        <nav class="sf-nav sn-nav">
+          <a href="lunar.html">Starfall</a>
+          <label class="sn-tool" title="Theme">
             <select id="theme" aria-label="Color theme">
               <option value="slate">Slate</option>
               <option value="forest">Forest</option>
               <option value="neon">Neon</option>
             </select>
           </label>
-          <button id="btn-mute" type="button" class="tool-btn" title="Toggle sound" aria-pressed="false">
+          <button id="btn-mute" type="button" class="sf-btn sn-icon-btn" title="Sound on" aria-pressed="false">
             <span class="ico" aria-hidden="true">♪</span>
           </button>
-          <button id="btn-share" type="button" class="tool-btn" title="Share high score">
+          <button id="btn-share" type="button" class="sf-btn sn-icon-btn" title="Share high score">
             <span class="ico" aria-hidden="true">↗</span>
           </button>
-        </div>
+        </nav>
       </header>
 
-      <section class="board-row">
-        <div class="board-col">
-          <div class="board-wrap">
+      <section class="sf-stage-wrap">
+        <div class="sf-stage-card">
+          <div class="sf-stage-bar">
+            <div class="sf-stage-bar-left">
+              <span id="status-badge" class="sf-dot status-badge--idle">READY</span>
+              <span id="mode-pill" class="sf-chip sf-chip-dim">IDLE</span>
+            </div>
+            <span id="stage-caption" class="sf-caption">Frozen ONNX · offline</span>
+          </div>
+
+          <div class="sf-canvas-box sn-board-box">
             <canvas id="board" width="400" height="400" aria-label="Snake board"></canvas>
-            <div id="overlay" class="overlay hidden" aria-live="polite">
-              <p id="overlay-msg">Game over</p>
-              <p id="overlay-sub" class="overlay-sub"></p>
-              <button id="btn-again" class="primary" type="button">Again · Enter</button>
+            <div id="overlay" class="sf-overlay overlay hidden" aria-live="polite">
+              <p id="overlay-msg" class="sf-overlay-title">Game over</p>
+              <p id="overlay-sub" class="sf-overlay-sub overlay-sub"></p>
+              <div class="sf-overlay-actions">
+                <button id="btn-again" class="sf-btn sf-btn-primary" type="button">Again · Enter</button>
+              </div>
             </div>
           </div>
 
-          <div id="probs" class="probs probs--under-board muted" aria-label="Action probabilities">
-            <div class="probs-title" id="probs-title">Next move</div>
+          <div class="sf-hud-strip sn-hud">
+            <span>APPLES <em id="score">0</em></span>
+            <span>BEST <em id="high">0</em></span>
+            <span>STEPS <em id="steps">0</em></span>
+            <span>GAMES <em id="ss-games">0</em></span>
+            <span>AVG <em id="ss-avg">—</em></span>
+          </div>
+        </div>
+
+        <aside class="sf-rail">
+          <div class="sf-kpi">
+            <div><span>Apples</span><strong id="kpi-apples">0</strong></div>
+            <div><span>Best</span><strong id="kpi-best">0</strong></div>
+            <div class="sf-kpi-wide">
+              <span>Session best</span>
+              <strong id="ss-best">0</strong>
+            </div>
+          </div>
+
+          <div class="sf-block">
+            <p class="sf-label">Pilot</p>
+            <div class="sf-seg">
+              <button id="btn-agent" class="sf-seg-btn" type="button">Agent</button>
+              <button id="btn-human" class="sf-seg-btn" type="button">You</button>
+            </div>
+          </div>
+
+          <div class="sf-block">
+            <p class="sf-label">Brain</p>
+            <select id="brain" class="sn-select" aria-label="Brain"></select>
+            <p class="brain-meta sn-brain-meta" id="brain-meta" title="">—</p>
+          </div>
+
+          <div class="sf-block">
+            <p class="sf-label">Look</p>
+            <div class="sn-look">
+              <select id="skin" class="sn-select" aria-label="Snake skin">
+                <option value="classic">Classic</option>
+                <option value="neon">Neon</option>
+                <option value="fire">Fire</option>
+                <option value="ocean">Ocean</option>
+                <option value="retro">Retro</option>
+                <option value="rainbow" id="opt-rainbow" disabled>Rainbow (20🍎)</option>
+              </select>
+              <select id="head-style" class="sn-select" aria-label="Head style">
+                <option value="eyes">Eyes</option>
+                <option value="shades">Shades</option>
+                <option value="hat">Hat</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sf-block">
+            <p class="sf-label">Speed</p>
+            <input id="speed" class="sn-speed" type="range" min="1" max="10" value="5" />
+          </div>
+
+          <div class="sf-actions sn-actions">
+            <button id="btn-pause" class="sf-btn" type="button">Pause</button>
+            <button id="btn-reset" class="sf-btn" type="button">Reset</button>
+          </div>
+
+          <p class="sf-keys" id="play-hint">Arrows / WASD</p>
+
+          <div class="touch-pad touch-pad--off" id="touch-pad" aria-label="Mobile turn pad">
+            <button type="button" class="touch-pad__btn touch-pad__up" data-dir="0" title="Up">▲</button>
+            <button type="button" class="touch-pad__btn touch-pad__left" data-dir="3" title="Left">◀</button>
+            <button type="button" class="touch-pad__btn touch-pad__right" data-dir="1" title="Right">▶</button>
+            <button type="button" class="touch-pad__btn touch-pad__down" data-dir="2" title="Down">▼</button>
+          </div>
+
+          <div id="probs" class="sf-probs muted sn-probs" aria-label="Next move">
+            <p class="sf-label" id="probs-title">Next move</p>
             <div class="prob-row" data-act="up">
               <span>Up</span><div class="bar"><i id="p-up"></i></div><em id="pv-up">—</em>
             </div>
@@ -64,131 +155,23 @@
             </div>
           </div>
 
-          <div class="touch-pad" id="touch-pad" aria-label="Mobile turn pad">
-            <button type="button" class="touch-pad__btn touch-pad__up" data-dir="0" title="Up">▲</button>
-            <button type="button" class="touch-pad__btn touch-pad__left" data-dir="3" title="Left">◀</button>
-            <button type="button" class="touch-pad__btn touch-pad__right" data-dir="1" title="Right">▶</button>
-            <button type="button" class="touch-pad__btn touch-pad__down" data-dir="2" title="Down">▼</button>
+          <div class="sf-meta sn-meta">
+            <div><span>Train</span><em>1M · 30.0 apples · +12 vs greedy</em></div>
+            <div><span>Ends</span><em id="ss-ends">wall 0 · body 0 · timeout 0</em></div>
+            <div id="ss-last-row" hidden><span>Last</span><em id="ss-last"></em></div>
           </div>
-        </div>
-
-        <aside class="panel">
-          <div class="status-row">
-            <span id="status-badge" class="status-badge status-badge--idle">Idle</span>
-          </div>
-
-          <div class="stat"><span>Apples</span><strong id="score">0</strong></div>
-          <div class="stat"><span>Best</span><strong id="high">0</strong></div>
-          <div class="stat"><span>Steps</span><strong id="steps">0</strong></div>
-
-          <label class="slider-row" for="speed">
-            <span>Speed</span>
-            <input id="speed" type="range" min="1" max="10" value="5" />
-          </label>
-
-          <label class="tool grow brain-row" for="brain">
-            <span>Brain</span>
-            <select id="brain" aria-label="Policy brain"></select>
-          </label>
-          <p class="brain-meta" id="brain-meta" title="">—</p>
-
-          <div class="look-row">
-            <label class="tool grow">
-              <span>Skin</span>
-              <select id="skin" aria-label="Snake skin">
-                <option value="classic">Classic</option>
-                <option value="neon">Neon</option>
-                <option value="fire">Fire</option>
-                <option value="ocean">Ocean</option>
-                <option value="retro">Retro</option>
-                <option value="rainbow" id="opt-rainbow" disabled>Rainbow (20🍎)</option>
-              </select>
-            </label>
-            <label class="tool grow">
-              <span>Head</span>
-              <select id="head-style" aria-label="Head style">
-                <option value="eyes">Eyes</option>
-                <option value="shades">Shades</option>
-                <option value="hat">Hat</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="controls">
-            <button id="btn-agent" class="primary" type="button">▶ Agent</button>
-            <button id="btn-human" type="button">▶ You</button>
-            <button id="btn-pause" type="button">Pause</button>
-            <button id="btn-reset" type="button">Reset</button>
-          </div>
-
-          <p class="hint snake-keys" id="play-hint">Arrows / WASD</p>
+          <span id="ss-wall" hidden>0</span>
+          <span id="ss-body" hidden>0</span>
+          <span id="ss-timeout" hidden>0</span>
         </aside>
       </section>
 
-      <section class="insight-row" aria-label="Session and training insights">
-        <article class="insight-card">
-          <h2>Session</h2>
-          <ul class="insight-stats">
-            <li><span>Games</span><strong id="ss-games">0</strong></li>
-            <li><span>Best</span><strong id="ss-best">0</strong></li>
-            <li><span>Avg</span><strong id="ss-avg">—</strong></li>
-            <li><span>Wall</span><strong id="ss-wall">0</strong></li>
-            <li><span>Body</span><strong id="ss-body">0</strong></li>
-            <li><span>Timeout</span><strong id="ss-timeout">0</strong></li>
-          </ul>
-          <p class="insight-foot" id="ss-last" hidden></p>
-        </article>
-
-        <article class="insight-card">
-          <h2>Training</h2>
-          <div class="train-kpis">
-            <div><span>Steps</span><strong>1M</strong></div>
-            <div><span>Apples</span><strong>30.0</strong></div>
-            <div><span>vs greedy</span><strong>+12</strong></div>
-          </div>
-          <figure class="curve" aria-label="Offline learning curve">
-            <svg viewBox="0 0 320 130" role="img">
-              <title>Mean apples: random to free-space PPO</title>
-              <line class="curve-grid" x1="40" y1="12" x2="40" y2="100" />
-              <line class="curve-grid" x1="40" y1="100" x2="308" y2="100" />
-              <line class="curve-grid faint" x1="40" y1="56" x2="308" y2="56" />
-              <line class="curve-grid faint" x1="40" y1="12" x2="308" y2="12" />
-              <text class="curve-label" x="36" y="104" text-anchor="end">0</text>
-              <text class="curve-label" x="36" y="60" text-anchor="end">15</text>
-              <text class="curve-label" x="36" y="16" text-anchor="end">30</text>
-              <line class="curve-base" x1="40" y1="48" x2="308" y2="48" stroke-dasharray="4 3" />
-              <text class="curve-label" x="306" y="46" text-anchor="end">greedy</text>
-              <polyline
-                class="curve-line"
-                fill="none"
-                stroke-width="2.5"
-                points="40,98 110,46 190,40 300,14"
-              />
-              <circle class="curve-dot" cx="40" cy="98" r="3.2" />
-              <circle class="curve-dot" cx="110" cy="46" r="3.2" />
-              <circle class="curve-dot" cx="190" cy="40" r="3.2" />
-              <circle class="curve-dot" cx="300" cy="14" r="3.2" />
-              <text class="curve-label" x="40" y="118" text-anchor="middle">start</text>
-              <text class="curve-label" x="110" y="118" text-anchor="middle">early</text>
-              <text class="curve-label" x="190" y="118" text-anchor="middle">1M</text>
-              <text class="curve-label" x="300" y="118" text-anchor="middle">now</text>
-            </svg>
-          </figure>
-        </article>
-      </section>
-
-      <footer class="site-foot">
-        <a class="gh" href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
-        <a
-          class="star"
-          href="https://github.com/saadamir1/rl-game-lab"
-          target="_blank"
-          rel="noopener"
-          >★ Star</a
-        >
-        <span class="built">Saad</span>
+      <footer class="sf-foot">
+        <a href="https://github.com/saadamir1/rl-game-lab">saadamir1/rl-game-lab</a>
+        <a href="https://github.com/saadamir1/rl-game-lab" target="_blank" rel="noopener">★ Star</a>
+        <span>Snake</span>
       </footer>
     </main>
-    <script type="module" src="snake.js?v=brain5"></script>
+    <script type="module" src="snake.js?v=snake2"></script>
   </body>
 </html>

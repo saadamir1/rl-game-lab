@@ -75,6 +75,11 @@ const elSsWall = document.getElementById("ss-wall");
 const elSsBody = document.getElementById("ss-body");
 const elSsTimeout = document.getElementById("ss-timeout");
 const elSsLast = document.getElementById("ss-last");
+const elSsLastRow = document.getElementById("ss-last-row");
+const elSsEnds = document.getElementById("ss-ends");
+const elKpiApples = document.getElementById("kpi-apples");
+const elKpiBest = document.getElementById("kpi-best");
+const elModePill = document.getElementById("mode-pill");
 
 let session = null;
 let mode = "idle"; // idle | agent | human
@@ -188,9 +193,33 @@ async function loadBrainSession(id) {
 }
 
 function setStatus(kind, label) {
-  if (!elBadge) return;
-  elBadge.className = `status-badge status-badge--${kind}`;
-  elBadge.textContent = label;
+  if (elBadge) {
+    elBadge.className = `sf-dot status-badge--${kind}`;
+    elBadge.textContent = String(label || "").toUpperCase();
+  }
+  if (elModePill) {
+    const modeLab =
+      kind === "agent"
+        ? "AGENT"
+        : kind === "human"
+          ? "YOU"
+          : kind === "paused"
+            ? "HOLD"
+            : kind === "dead"
+              ? "END"
+              : "IDLE";
+    elModePill.textContent = modeLab;
+    elModePill.className =
+      kind === "agent" || kind === "human"
+        ? "sf-chip"
+        : "sf-chip sf-chip-dim";
+  }
+  syncPilotButtons();
+}
+
+function syncPilotButtons() {
+  if (btnAgent) btnAgent.classList.toggle("active-mode", mode === "agent");
+  if (btnHuman) btnHuman.classList.toggle("active-mode", mode === "human");
 }
 
 function unlockSkins() {
@@ -287,10 +316,11 @@ function animateCounters() {
     if (Math.abs(dispScore - state.score) < 0.05) dispScore = state.score;
     if (Math.abs(dispHigh - highScore) < 0.05) dispHigh = highScore;
   }
+  const nextScore = String(Math.round(dispScore));
+  const nextHigh = String(Math.round(dispHigh));
   if (elScore) {
-    const next = String(Math.round(dispScore));
-    if (elScore.textContent !== next) {
-      elScore.textContent = next;
+    if (elScore.textContent !== nextScore) {
+      elScore.textContent = nextScore;
       if (!reduceMotion) {
         elScore.classList.remove("pop");
         void elScore.offsetWidth;
@@ -298,7 +328,9 @@ function animateCounters() {
       }
     }
   }
-  if (elHigh) elHigh.textContent = String(Math.round(dispHigh));
+  if (elKpiApples) elKpiApples.textContent = nextScore;
+  if (elHigh) elHigh.textContent = nextHigh;
+  if (elKpiBest) elKpiBest.textContent = nextHigh;
 }
 
 function loadSessionStats() {
@@ -329,21 +361,22 @@ function saveSessionStats() {
 }
 
 function renderSessionStats() {
-  if (!elSsGames) return;
-  elSsGames.textContent = String(sessionStats.games);
-  elSsBest.textContent = String(sessionStats.best);
-  elSsAvg.textContent =
-    sessionStats.games > 0
-      ? (sessionStats.applesSum / sessionStats.games).toFixed(1)
-      : "—";
-  elSsWall.textContent = String(sessionStats.wall);
-  elSsBody.textContent = String(sessionStats.body);
-  elSsTimeout.textContent = String(sessionStats.timeout);
-  if (elSsLast) {
-    const last = sessionStats.last || "";
-    elSsLast.hidden = !last;
-    elSsLast.textContent = last;
+  if (elSsGames) elSsGames.textContent = String(sessionStats.games);
+  if (elSsBest) elSsBest.textContent = String(sessionStats.best);
+  if (elSsAvg)
+    elSsAvg.textContent =
+      sessionStats.games > 0
+        ? (sessionStats.applesSum / sessionStats.games).toFixed(1)
+        : "—";
+  if (elSsWall) elSsWall.textContent = String(sessionStats.wall);
+  if (elSsBody) elSsBody.textContent = String(sessionStats.body);
+  if (elSsTimeout) elSsTimeout.textContent = String(sessionStats.timeout);
+  if (elSsEnds) {
+    elSsEnds.textContent = `wall ${sessionStats.wall} · body ${sessionStats.body} · timeout ${sessionStats.timeout}`;
   }
+  const last = sessionStats.last || "";
+  if (elSsLast) elSsLast.textContent = last;
+  if (elSsLastRow) elSsLastRow.hidden = !last;
 }
 
 function themeColor(name, fallback) {
@@ -1299,8 +1332,11 @@ async function refreshAgentTip() {
 function syncTouchPad() {
   const pad = document.getElementById("touch-pad");
   if (!pad) return;
-  // Turn pad only while you play — hide in agent mode (and idle)
-  pad.classList.toggle("touch-pad--off", mode !== "human");
+  const human = mode === "human";
+  pad.classList.toggle("touch-pad--off", !human);
+  document.body.classList.toggle("sn-manual", human);
+  const keys = document.getElementById("play-hint");
+  if (keys) keys.hidden = !human;
 }
 
 function setMode(next, statusText) {
@@ -1316,6 +1352,7 @@ function setMode(next, statusText) {
   resetGame();
   if (elProbsTitle) elProbsTitle.textContent = "Next move";
   setProbs([0, 0, 0, 0], -1, { muted: true });
+  syncPilotButtons();
   setStatus(next === "agent" ? "agent" : "human", "Ready");
   showOverlay("2", "Get ready");
   btnAgain.classList.add("hidden");
@@ -1471,9 +1508,11 @@ if (btnShare) {
         await navigator.share({ title: "RL Game Lab Snake", text });
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
-        btnShare.textContent = "Copied";
+        btnShare.title = "Copied";
+        btnShare.innerHTML = '<span class="ico" aria-hidden="true">✓</span>';
         setTimeout(() => {
-          btnShare.textContent = "Share score";
+          btnShare.title = "Share high score";
+          btnShare.innerHTML = '<span class="ico" aria-hidden="true">↗</span>';
         }, 1200);
       }
     } catch {

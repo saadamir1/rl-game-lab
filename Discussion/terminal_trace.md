@@ -2,13 +2,21 @@
 
 Keep short. Newest on top. For other agents / resume.
 
+## 2026-12-11 — Snake Starfall shell + mobile check
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+# http://127.0.0.1:8000/demo/?v=snake2
+# http://127.0.0.1:8000/demo/lunar.html?v=starfall11
+# Mobile 390: Snake You → D-pad above Next move; Starfall Manual → thrusters
+```
+
 ## 2026-12-11 — Snake lean UI
 
 ```powershell
 cd D:\MYAPPS\rl-game-lab
 # API already on :8000 — hard-refresh Snake
-# http://127.0.0.1:8000/  → index.html?v=brain4
-# Or Pages: hard-refresh after push
+# http://127.0.0.1:8000/demo/?v=snake2
 ```
 
 ## 2026-12-11 — Starfall demo chapter close

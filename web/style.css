@@ -1698,135 +1698,184 @@ button:disabled {
   .sf-stage-wrap { grid-template-columns: 1fr; }
 }
 
-/* —— Snake lean UI (match Starfall density) —— */
-.snake-clean .top {
-  align-items: center;
-  margin-bottom: 0.85rem;
+/* —— Snake on Starfall shell —— */
+.snake-page .sf-mark {
+  background: linear-gradient(145deg, #7dffc8, #3dbe8c);
+  color: #06110c;
 }
 
-.snake-clean .top h1 {
-  margin: 0;
-  font-size: clamp(1.25rem, 3.5vw, 1.45rem);
+.snake-page .sn-nav {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-.snake-clean .panel {
-  padding: 0.7rem 0.85rem 0.8rem;
-  gap: 0;
+.snake-page .sn-tool select,
+.snake-page .sn-select {
+  appearance: none;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e8eef8;
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+  font-size: 0.84rem;
 }
 
-.snake-clean .stat {
-  padding: 0.28rem 0;
-  font-size: 0.86rem;
+.snake-page .sn-tool select {
+  width: auto;
+  min-width: 5.5rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.78rem;
 }
 
-.snake-clean .slider-row {
-  margin-top: 0.55rem;
-  font-size: 0.82rem;
+.snake-page .sn-icon-btn {
+  padding: 0.35rem 0.55rem;
+  min-width: 2.2rem;
 }
 
-.snake-clean .controls {
-  margin-top: 0.65rem;
-  gap: 0.4rem;
+.snake-page .sn-board-box {
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  background: #070b12;
 }
 
-.snake-clean .controls button {
-  padding: 0.48rem 0.6rem;
-  font-size: 0.86rem;
+.snake-page #board {
+  width: min(100%, 520px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0c121a;
+  touch-action: none;
+  user-select: none;
 }
 
-.snake-clean .brain-meta {
-  margin: 0.2rem 0 0.35rem;
+.snake-page #board.shake {
+  animation: shake 0.35s ease;
+}
+
+.snake-page .sn-hud {
+  justify-content: space-between;
+}
+
+.snake-page .sn-look {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.snake-page .sn-brain-meta {
+  margin: 0.15rem 0 0;
   font-size: 0.72rem;
+  color: #8b97a8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.snake-clean .hint.snake-keys {
-  margin: 0.55rem 0 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
+.snake-page .sn-speed {
+  width: 100%;
+  accent-color: #7dffc8;
 }
 
-.snake-clean .probs--under-board {
-  margin-top: 0.55rem;
-  padding: 0.5rem 0.65rem 0.55rem;
+.snake-page .sn-actions {
+  grid-template-columns: 1fr 1fr;
 }
 
-.snake-clean .probs-title {
+.snake-page .sf-probs.muted {
+  opacity: 0.45;
+  filter: grayscale(0.3);
+}
+
+.snake-page .sf-probs.muted .bar i {
+  width: 0% !important;
+}
+
+.snake-page .prob-row.active .bar i {
+  background: linear-gradient(90deg, #c9a227, #ffd56a);
+}
+
+.snake-page .status-badge--agent {
+  color: #7dffc8;
+}
+
+.snake-page .status-badge--human {
+  color: #9ec8ff;
+}
+
+.snake-page .status-badge--paused {
+  color: #ffc86a;
+}
+
+.snake-page .status-badge--dead {
+  color: #ff8a7a;
+}
+
+.snake-page .status-badge--idle {
+  color: #7dffc8;
+}
+
+.snake-page .sn-meta em {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.7rem;
-  margin-bottom: 0.28rem;
+  color: #9aa8ba;
 }
 
-.snake-clean .prob-row {
-  grid-template-columns: 3.4rem 1fr 2.4rem;
-  margin: 0.18rem 0;
-  font-size: 0.76rem;
-}
-
-.snake-clean .bar {
-  height: 6px;
-}
-
-.snake-clean .insight-row {
-  margin-top: 0.9rem;
-  gap: 0.75rem;
-}
-
-.snake-clean .insight-card {
-  padding: 0.7rem 0.8rem 0.75rem;
-}
-
-.snake-clean .insight-card h2 {
-  margin: 0 0 0.45rem;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.snake-clean .insight-stats {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.25rem 0.5rem;
-}
-
-.snake-clean .insight-stats li {
-  padding: 0.22rem 0;
-  font-size: 0.78rem;
-  border-bottom-color: transparent;
-}
-
-.snake-clean .insight-foot {
-  margin: 0.4rem 0 0;
-  font-size: 0.72rem;
-}
-
-.snake-clean .train-kpis {
-  margin-bottom: 0.45rem;
+/* Touch pad: human + phone only (match Starfall thrusters) */
+.snake-page .touch-pad {
+  display: none;
+  order: 0; /* override legacy .touch-pad { order: 3 } */
+  grid-template-columns: repeat(3, minmax(2.8rem, 1fr));
+  grid-template-rows: repeat(3, minmax(2.8rem, 1fr));
+  width: min(100%, 12.5rem);
+  margin: 0 auto;
   gap: 0.35rem;
 }
 
-.snake-clean .train-kpis span {
-  font-size: 0.68rem;
+.snake-page .touch-pad__btn {
+  min-height: 2.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(125, 255, 200, 0.35);
+  background: rgba(40, 120, 90, 0.18);
+  color: #e8eef8;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-.snake-clean .train-kpis strong {
-  font-size: 0.92rem;
-}
+.snake-page .touch-pad__up { grid-column: 2; grid-row: 1; }
+.snake-page .touch-pad__left { grid-column: 1; grid-row: 2; }
+.snake-page .touch-pad__right { grid-column: 3; grid-row: 2; }
+.snake-page .touch-pad__down { grid-column: 2; grid-row: 3; }
 
-.snake-clean .curve {
-  margin: 0;
-}
-
-.snake-clean .site-foot {
-  margin-top: 1rem;
-  opacity: 0.85;
+.snake-page .touch-pad__btn:active {
+  background: rgba(125, 255, 200, 0.35);
+  color: #06110c;
 }
 
 @media (max-width: 720px) {
-  .snake-clean .insight-stats {
-    grid-template-columns: 1fr 1fr;
+  .snake-page .sf-keys {
+    display: none !important;
+  }
+  .snake-page.sn-manual .touch-pad:not(.touch-pad--off) {
+    display: grid;
+  }
+  /* Pad before Next move — play first, probs second */
+  .snake-page .sf-rail .touch-pad { order: 2; }
+  .snake-page .sf-rail .sn-probs { order: 3; }
+  .snake-page .sf-rail .sn-meta { order: 4; }
+  .snake-page .sn-hud span:nth-child(n + 4) {
+    display: none; /* keep HUD lean on phones */
+  }
+}
+
+@media (min-width: 721px) and (hover: hover) and (pointer: fine) {
+  .snake-page .touch-pad {
+    display: none !important;
   }
 }
 

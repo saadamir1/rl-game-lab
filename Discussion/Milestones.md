@@ -49,7 +49,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 40. **2026-12-10** — **Contact accuracy + Place drop** — feet sit on deck (no sink); AGL HUD; optional click-to-spawn stress test.
 41. **2026-12-11** — **Starfall chapter closed (demo-ready)** — Reel chrome, Showcase + Duel drop, fuel bar, streak, slow-mo, big outcomes; no marketing words in UI. Storyboard: `docs/lunar/DEMO_REEL.md`.
 42. **2026-12-11** — **Starfall UI simplify** — one clean UI; no Studio/Reel chrome; thrusters mobile-only; less text (`starfall9`).
-43. **2026-12-11** — **Snake UI lean** — short header, Policy bars, compact session/training, icon tools, `?v=brain4`. Same density bar as Starfall.
+43. **2026-12-11** — **Snake UI lean** — short header, Next move bars, compact session/training, icon tools.
+44. **2026-12-11** — **Snake = Starfall shell** — SN brand, stage+rail, Pilot Agent/You, mobile D-pad before Next move (`?v=snake2`). Mobile smoke OK both games.
 
 ## Guides from user (keep)
 
