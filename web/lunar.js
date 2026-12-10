@@ -74,6 +74,8 @@ const state = {
   busy: false,
   data: null,
   humanAction: 0,
+  /** Held on-screen thruster (pointer down) — click alone was only 1 physics frame. */
+  heldThrust: null,
   keys: new Set(),
   timer: null,
   raf: null,
@@ -585,9 +587,19 @@ async function stepOnce() {
 }
 
 function resolveHumanAction() {
-  if (state.keys.has("KeyW") || state.keys.has("ArrowUp")) return 2;
+  // Keyboard (hold) — Space = main (classic lander mapping; was missing before).
+  if (
+    state.keys.has("KeyW") ||
+    state.keys.has("ArrowUp") ||
+    state.keys.has("Space")
+  ) {
+    return 2;
+  }
   if (state.keys.has("KeyA") || state.keys.has("ArrowLeft")) return 1;
   if (state.keys.has("KeyD") || state.keys.has("ArrowRight")) return 3;
+  if (state.keys.has("KeyS") || state.keys.has("ArrowDown")) return 0;
+  // On-screen pad: hold wins; one-shot click still works for a single step.
+  if (state.heldThrust != null) return state.heldThrust;
   if (state.humanAction) {
     const a = state.humanAction;
     state.humanAction = 0;
@@ -624,6 +636,22 @@ function setMode(mode) {
   els.btnAgent.classList.toggle("active-mode", mode === "agent");
   els.btnHuman.classList.toggle("active-mode", mode === "human");
   els.thrust.classList.toggle("human-on", mode === "human");
+  state.heldThrust = null;
+  // Manual practice: Storm wind + tight pad is unfair for first tries — switch to Calm.
+  if (mode === "human" && state.difficulty === "hard") {
+    state.difficulty = "standard";
+    els.btnStd.classList.add("active-mode");
+    els.btnHard.classList.remove("active-mode");
+    resetEpisode()
+      .then(() => {
+        els.caption.textContent =
+          "Manual on Calm — hold W/Space main · A/D RCS · Engage to fly. Storm is for the agent.";
+      })
+      .catch(showErr);
+  } else if (mode === "human") {
+    els.caption.textContent =
+      "Manual — hold W/Space main · A/D RCS · click Engage. Buttons: hold to thrust.";
+  }
 }
 
 function setDifficulty(diff) {
@@ -695,17 +723,34 @@ els.btnPlace?.addEventListener("click", () => setPlaceMode(true));
 els.btnNormal?.addEventListener("click", () => setPlaceMode(false));
 
 document.querySelectorAll(".sf-thr").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.humanAction = Number(btn.dataset.act);
-    if (state.mode === "human" && !state.running) stepOnce();
-  });
+  const readAct = () => Number(btn.dataset.act);
+  const press = (e) => {
+    e.preventDefault();
+    if (state.mode !== "human") return;
+    state.heldThrust = readAct();
+    state.humanAction = state.heldThrust;
+    if (!state.running) stepOnce();
+  };
+  const release = () => {
+    if (state.heldThrust === readAct()) state.heldThrust = null;
+  };
+  btn.addEventListener("pointerdown", press);
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointerleave", release);
+  btn.addEventListener("pointercancel", release);
 });
 
 window.addEventListener("keydown", (e) => {
   state.keys.add(e.code);
-  if (["ArrowUp", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+    e.preventDefault();
+  }
 });
 window.addEventListener("keyup", (e) => state.keys.delete(e.code));
+window.addEventListener("blur", () => {
+  state.keys.clear();
+  state.heldThrust = null;
+});
 
 function showErr(err) {
   els.banner.hidden = false;
