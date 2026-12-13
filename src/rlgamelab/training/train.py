@@ -287,13 +287,34 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
         use_action_mask=use_action_mask,
         wrap_kwargs=wrap_kwargs,
     )
+    resume_raw = merged.get("resume")
+    resume_path = Path(str(resume_raw)) if resume_raw else None
+    vec_src_raw = merged.get("vecnormalize_path")
+    vec_src = Path(str(vec_src_raw)) if vec_src_raw else None
+    reset_num_timesteps = bool(merged.get("reset_num_timesteps", True))
+
     if use_vec_norm:
         # SB3 tip: normalize obs (+ reward on train only). Critical for PPO on physics envs.
-        train_env = VecNormalize(train_env, norm_obs=True, norm_reward=True, clip_obs=10.0)
-        eval_env = VecNormalize(
-            eval_env, norm_obs=True, norm_reward=False, training=False, clip_obs=10.0
-        )
-        eval_env.obs_rms = train_env.obs_rms
+        # Fine-tune: load prior running stats — do not reset obs_rms (industry continue-train).
+        if resume_path and vec_src and vec_src.exists():
+            train_env = VecNormalize.load(str(vec_src), train_env)
+            train_env.training = True
+            train_env.norm_obs = True
+            train_env.norm_reward = True
+            train_env.clip_obs = 10.0
+            eval_env = VecNormalize.load(str(vec_src), eval_env)
+            eval_env.training = False
+            eval_env.norm_reward = False
+            eval_env.norm_obs = True
+            eval_env.clip_obs = 10.0
+            eval_env.obs_rms = train_env.obs_rms
+            logger.info("Loaded VecNormalize from %s", vec_src)
+        else:
+            train_env = VecNormalize(train_env, norm_obs=True, norm_reward=True, clip_obs=10.0)
+            eval_env = VecNormalize(
+                eval_env, norm_obs=True, norm_reward=False, training=False, clip_obs=10.0
+            )
+            eval_env.obs_rms = train_env.obs_rms
 
     kwargs_section = algo_section
     kwargs = _algo_kwargs(algo_name, kwargs_section, device, seed, str(tb_dir))
@@ -304,11 +325,24 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
             "features_extractor_kwargs": {"features_dim": 64},
         }
 
-    model = algo_cls(policy, train_env, **kwargs)
+    if resume_path and resume_path.exists():
+        # Continue-training: load weights + attach env; apply FT hyperparams from YAML.
+        model = algo_cls.load(str(resume_path), env=train_env, device=device)
+        if "learning_rate" in kwargs_section:
+            model.learning_rate = float(kwargs_section["learning_rate"])
+        if "ent_coef" in kwargs_section and hasattr(model, "ent_coef"):
+            model.ent_coef = float(kwargs_section["ent_coef"])
+        logger.info("Resumed policy from %s (reset_num_timesteps=%s)", resume_path, reset_num_timesteps)
+    else:
+        if resume_path:
+            logger.warning("resume path missing (%s) — training from scratch", resume_path)
+        model = algo_cls(policy, train_env, **kwargs)
 
-    save_freq = max(5_000, total_timesteps // 5)
+    ckpt_steps = int(merged.get("checkpoint_freq_steps") or max(5_000, total_timesteps // 5))
+    eval_steps = int(merged.get("eval_freq_steps") or max(2_500, total_timesteps // 10))
+    n_eval_eps = int(merged.get("n_eval_episodes") or 5)
     checkpoint_cb = CheckpointCallback(
-        save_freq=max(1, save_freq // max(1, n_envs)),
+        save_freq=max(1, ckpt_steps // max(1, n_envs)),
         save_path=str(models_dir / "checkpoints"),
         name_prefix="agent",
     )
@@ -317,14 +351,14 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
         eval_env,
         best_model_save_path=str(models_dir / "best"),
         log_path=str(models_dir / "eval"),
-        eval_freq=max(1, max(2_500, total_timesteps // 10) // max(1, n_envs)),
-        n_eval_episodes=5,
+        eval_freq=max(1, eval_steps // max(1, n_envs)),
+        n_eval_episodes=n_eval_eps,
         deterministic=True,
     )
     bridge = EvalMetricsBridge(tracker)
 
     logger.info(
-        "Training start experiment=%s algo=%s env=%s timesteps=%s device=%s n_envs=%s policy=%s",
+        "Training start experiment=%s algo=%s env=%s timesteps=%s device=%s n_envs=%s policy=%s resume=%s",
         experiment,
         algo_name,
         env_id,
@@ -332,11 +366,13 @@ def train(cfg: dict[str, Any], overrides: dict[str, Any]) -> Path:
         device,
         n_envs,
         policy,
+        bool(resume_path and resume_path.exists()),
     )
     try:
         model.learn(
             total_timesteps=total_timesteps,
             callback=[checkpoint_cb, eval_cb, bridge],
+            reset_num_timesteps=reset_num_timesteps,
         )
     finally:
         final_path = models_dir / "agent_final.zip"

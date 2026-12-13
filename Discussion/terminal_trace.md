@@ -177,3 +177,13 @@ python -m http.server 8765   # cwd web/
 ```
 
 Fix: `web/lunar.js` `ctx.rotate(-pose.angle)` (canvas y-down mirror). Cache `?v=starfall19`.
+
+## 2026-12-13 — Storm PPO fine-tune (+1M continue)
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+# resume best + VecNorm, LR 1e-4, ckpt every 100k
+.\.venv\Scripts\python.exe -m rlgamelab.training.train --config configs/ppo_lunar_hard_ft.yaml
+.\.venv\Scripts\python.exe scripts\track_lunar_ft_curve.py --watch --episodes 40
+# logs: models/ppo_lunar_hard_ft/train.log | curve.log | ft_curve.jsonl
+```

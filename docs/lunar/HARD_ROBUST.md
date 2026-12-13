@@ -20,6 +20,16 @@ python -m rlgamelab.training.train --config configs/ppo_lunar_hard.yaml
 # → models/ppo_lunar_hard/agent_best.zip + vecnormalize.pkl
 ```
 
+## Fine-tune (continue from best)
+
+Industry continue-train: keep VecNorm stats, lower LR, same DR MDP, dense checkpoints + held-out land-rate curve.
+
+```powershell
+python -m rlgamelab.training.train --config configs/ppo_lunar_hard_ft.yaml
+python scripts/track_lunar_ft_curve.py --watch   # baseline + each ~100k ckpt
+# → models/ppo_lunar_hard_ft/ + ft_curve.jsonl
+```
+
 ## LinkedIn one-liner
 
 > Trained a PPO Lunar Lander with **domain-randomized wind**, **VecNormalize**, and **precision-pad shaping**, then shipped a cinematic live Box2D demo (Starfall) for hard-mode descent.

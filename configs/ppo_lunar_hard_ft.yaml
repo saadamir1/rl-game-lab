@@ -1,0 +1,49 @@
+# Fine-tune Storm hard PPO from existing best (industry continue-training).
+# - Keep domain rand + tight pad + VecNormalize stats
+# - Lower LR than cold start (3e-4 → 1e-4)
+# - Dense checkpoints for land-rate curve
+experiment_name: ppo_lunar_hard_ft
+seed: 42
+device: cpu
+algorithm: PPO
+total_timesteps: 1_000_000
+n_envs: 8
+vec_env: dummy
+policy: MlpPolicy
+vec_normalize: true
+
+# Continue from prior 1M robust run
+resume: models/ppo_lunar_hard/best/best_model.zip
+vecnormalize_path: models/ppo_lunar_hard/vecnormalize.pkl
+reset_num_timesteps: false
+
+# Probe every ~100k env steps (÷ n_envs inside train)
+checkpoint_freq_steps: 100_000
+eval_freq_steps: 50_000
+n_eval_episodes: 15
+
+env:
+  id: LunarLander-v3
+  enable_wind: true
+  wind_power: 15.0
+  turbulence_power: 1.5
+  domain_random: true
+  wind_low: 0.0
+  wind_high: 18.0
+  turb_low: 0.0
+  turb_high: 1.8
+  tight_pad: 0.10
+
+ppo:
+  learning_rate: 0.0001
+  n_steps: 2048
+  batch_size: 64
+  gamma: 0.999
+  ent_coef: 0.01
+
+tracking:
+  mlflow: false
+
+logging:
+  level: INFO
+  tensorboard_log: logs/tb
