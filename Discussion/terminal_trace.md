@@ -164,3 +164,16 @@ git push origin main   # 88802f9
 ```
 
 Caches: `$env:PIP_CACHE_DIR = "D:\MYAPPS\caches\pip"` (prefer D:, not C:).
+
+## 2026-12-13 — Starfall thruster audit
+
+```powershell
+cd D:\MYAPPS\rl-game-lab
+.\.venv\Scripts\python.exe scripts\test_lunar_thrusters.py
+# ALL THRUSTER CONTRACTS OK (left=+angle nose left; right=-angle; main lifts)
+# Hard PPO Storm 40eps: land 77.5%, near-pad peak |?| mean 0.72
+python -m http.server 8765   # cwd web/
+# Browser Planck: leftAngle>0, rightAngle<0, mainVy>noopVy
+```
+
+Fix: `web/lunar.js` `ctx.rotate(-pose.angle)` (canvas y-down mirror). Cache `?v=starfall19`.

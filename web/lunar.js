@@ -678,6 +678,8 @@ function drawShip(d, scale, footTip, ghost = false) {
     ctx.restore();
   }
   if (act === "left" || act === "right") {
+    // Gym LunarLander: action 1 (left) nozzles on body +x (right hull), action 3 on −x.
+    // Matches SIDE_ENGINE_AWAY * direction with tip/side basis — not “human left side”.
     const side = act === "left" ? 1 : -1;
     const pulse = 0.92 + 0.08 * Math.sin(state.t * 0.8);
     const fx = side * (bw + 4.5 * scale);
@@ -1184,7 +1186,8 @@ function paintFrame(now) {
       const gp = toCanvas(g.x, g.y, w, h);
       ctx.save();
       ctx.translate(gp.px, gp.py);
-      ctx.rotate(g.angle || 0);
+      // Negate: Box2D +angle tips nose left (y-up); canvas +rotate tips right (y-down).
+      ctx.rotate(-(g.angle || 0));
       drawShip({ leg_left: false, leg_right: false }, scale, tip, true);
       ctx.restore();
       ctx.strokeStyle = "rgba(80,220,180,0.55)";
@@ -1233,7 +1236,8 @@ function paintFrame(now) {
 
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(pose.angle);
+    // Negate: Box2D +angle tips nose left (y-up); canvas +rotate tips right (y-down).
+    ctx.rotate(-pose.angle);
     drawShip(d, scale, tip, false);
     ctx.restore();
   }

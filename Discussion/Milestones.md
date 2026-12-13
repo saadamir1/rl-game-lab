@@ -59,6 +59,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 50. **2026-12-13** — **Starfall Tesla/SpaceX pass** — Starship-cued stainless + heat tiles + flaps; page chrome #171A20 / #3E6AE1; pad beacons FAA-style ~30 FPM sync flash (not steady red).
 51. **2026-12-13** — **Starfall body v2** — taller slim stainless + hex TPS; pad: blink red on approach → steady green on land → amber on fail.
 52. **2026-12-13** — **Touchdown UX** — ~1.1s green-pad glance before overlay; landed overlay/title/button green (not blue).
+53. **2026-12-13** — **Thruster audit** — Gym left=+angle (nose left), right=−angle; Planck matches; canvas lean was mirrored → `rotate(-angle)`; RCS plume stays Gym-side (+x for left). Tests: `scripts/test_lunar_thrusters.py`. Storm agent pad-swing = hard policy/wind (~78% land), not inverted thrusters.
 
 ## Guides from user (keep)
 
