@@ -1689,11 +1689,24 @@ button:disabled {
   margin-top: 0.25rem;
 }
 
+.sf-overlay[data-outcome="landed"] {
+  background: rgba(4, 14, 10, 0.55);
+}
+
 .sf-overlay[data-outcome="landed"] .sf-overlay-title {
-  color: #9eb6ff;
-  text-shadow: 0 0 24px rgba(62, 106, 225, 0.35);
+  color: #3dff9a;
+  text-shadow: 0 0 28px rgba(60, 255, 160, 0.45);
   font-size: 1.75rem;
   font-family: "Space Grotesk", "Inter", sans-serif;
+}
+
+.sf-overlay[data-outcome="landed"] .sf-btn-primary {
+  background: #1f9d63;
+  border-color: transparent;
+}
+
+.sf-overlay[data-outcome="landed"] .sf-btn-primary:hover {
+  filter: brightness(1.1);
 }
 
 .sf-overlay[data-outcome="crashed"] .sf-overlay-title,

@@ -481,6 +481,8 @@ const state = {
   lastDrop: null,
   duelArmed: false,
   pendingSeed: null,
+  /** Delay TOUCHDOWN overlay so green pad is visible first. */
+  overlayTimer: null,
 };
 
 async function api(path, body) {
@@ -1293,31 +1295,56 @@ function updateHud(d, { snap = false } = {}) {
       else state.streak = 0;
       if (els.hudStreak) els.hudStreak.textContent = String(state.streak);
       sfxOutcome(d.outcome);
+      // Landed: glance green pad ~1.1s, then overlay. Failures: overlay now.
+      if (d.outcome === "landed") {
+        els.caption.textContent = "Touchdown";
+        els.livePill.textContent = "LANDED";
+        els.overlay.classList.add("hidden");
+        delete els.overlay.dataset.outcome;
+        if (state.overlayTimer) clearTimeout(state.overlayTimer);
+        state.overlayTimer = setTimeout(() => {
+          state.overlayTimer = null;
+          showOutcomeOverlay(d);
+        }, 1100);
+      } else {
+        showOutcomeOverlay(d);
+      }
     }
-    els.overlay.classList.remove("hidden");
-    els.overlay.dataset.outcome = d.outcome;
-    const titles = {
-      landed: "TOUCHDOWN",
-      missed: "OFF PAD",
-      crashed: "IMPACT",
-      timeout: "FUEL CLOCK",
-      flying: "COMPLETE",
-      settling: "SETTLING",
-    };
-    els.overlayMsg.textContent = titles[d.outcome] || "COMPLETE";
-    const profile = d.difficulty === "hard" ? "Storm" : "Calm";
-    els.overlaySub.textContent = `Return ${d.episode_return.toFixed(1)} · ${d.steps} steps · ${profile} · streak ${state.streak}`;
-    const canReplay = Boolean(state.lastDrop) && state.mode === "human";
-    if (els.btnAgentReplay) els.btnAgentReplay.hidden = !canReplay;
   } else {
+    if (state.overlayTimer) {
+      clearTimeout(state.overlayTimer);
+      state.overlayTimer = null;
+    }
     els.overlay.classList.add("hidden");
     delete els.overlay.dataset.outcome;
     if (els.btnAgentReplay) els.btnAgentReplay.hidden = true;
   }
 }
 
+function showOutcomeOverlay(d) {
+  els.overlay.classList.remove("hidden");
+  els.overlay.dataset.outcome = d.outcome;
+  const titles = {
+    landed: "TOUCHDOWN",
+    missed: "OFF PAD",
+    crashed: "IMPACT",
+    timeout: "FUEL CLOCK",
+    flying: "COMPLETE",
+    settling: "SETTLING",
+  };
+  els.overlayMsg.textContent = titles[d.outcome] || "COMPLETE";
+  const profile = d.difficulty === "hard" ? "Storm" : "Calm";
+  els.overlaySub.textContent = `Return ${d.episode_return.toFixed(1)} · ${d.steps} steps · ${profile} · streak ${state.streak}`;
+  const canReplay = Boolean(state.lastDrop) && state.mode === "human";
+  if (els.btnAgentReplay) els.btnAgentReplay.hidden = !canReplay;
+}
+
 async function resetEpisode(opts = {}) {
   stopLoop();
+  if (state.overlayTimer) {
+    clearTimeout(state.overlayTimer);
+    state.overlayTimer = null;
+  }
   dust.length = 0;
   const body = { difficulty: state.difficulty };
   if (opts.seed != null) body.seed = opts.seed;
