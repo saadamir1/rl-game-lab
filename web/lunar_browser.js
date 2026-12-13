@@ -12,8 +12,8 @@ const CALM_PAD = 0.2;
 const SETTLE_FRAMES = 18;
 /** ~23° — tipped rest is not a clean touchdown. */
 const LAND_MAX_ABS_ANGLE = 0.4;
-const MODEL_URL = "./models/lunar_ppo_hard.onnx";
-const META_URL = "./models/lunar_ppo_hard.json";
+const MODEL_URL = "./models/lunar_ppo_hard.onnx?v=ft1100";
+const META_URL = "./models/lunar_ppo_hard.json?v=ft1100";
 
 let ortSession = null;
 let vecMeta = null;

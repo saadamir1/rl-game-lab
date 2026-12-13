@@ -63,6 +63,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 54. **2026-12-13** — **False TOUCHDOWN fix** — resting on side hills/walls no longer counts as landed; need pad + upright + both feet (else OFF PAD / IMPACT). Manual: Storm is hard by design — use Calm to practice.
 55. **2026-12-13** — **False IMPACT fix** — clean pad rest wins even if hull briefly kissed (Gym `game_over`). WIND N = Storm push strength that run (~8–18), not km/h.
 56. **2026-12-13** — **Storm PPO fine-tune** — continue from hard best + VecNorm, LR 1e-4, +1M; multi-point land-rate curve (`track_lunar_ft_curve.py`).
+57. **2026-12-13** — **Shipped FT +100k** — held-out land **87.5%** (vs 82.5% start). Final 77.5% discarded. Pages ONNX `?v=ft1100`. Old best kept as `agent_best_pre_ft.zip`.
 
 ## Guides from user (keep)
 

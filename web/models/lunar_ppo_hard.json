@@ -34,5 +34,7 @@
   },
   "env": "LunarLander-v3",
   "difficulty": "hard",
-  "note": "Normalize obs as (obs-mean)/sqrt(var+eps) then clip before ONNX"
+  "note": "FT +100k (held-out land ~87.5%). Same original VecNorm. Normalize (obs-mean)/sqrt(var+eps) then clip.",
+  "source_model": "models/ppo_lunar_hard_ft/checkpoints/agent_1100000_steps.zip",
+  "ft_label": "steps_1100000"
 }
