@@ -7,7 +7,11 @@ import { BrowserLunarEnv, normalizeObs, FOOT_OBS } from "./lunar_env.js";
 
 const ACTION_NAMES = ["noop", "left", "main", "right"];
 const HARD_PAD = 0.1;
+/** Gym standard helipad half-width in obs x (Calm). */
+const CALM_PAD = 0.2;
 const SETTLE_FRAMES = 18;
+/** ~23° — tipped rest is not a clean touchdown. */
+const LAND_MAX_ABS_ANGLE = 0.4;
 const MODEL_URL = "./models/lunar_ppo_hard.onnx";
 const META_URL = "./models/lunar_ppo_hard.json";
 
@@ -55,6 +59,24 @@ function isResting(obs) {
     Math.abs(ang) < 0.35 &&
     Math.abs(angV) < 0.2;
   return still && (legs || nearDeck);
+}
+
+function padHalf(difficulty) {
+  return difficulty === "hard" ? HARD_PAD : CALM_PAD;
+}
+
+/**
+ * TOUCHDOWN only on/near the pad, upright, both feet.
+ * Resting on side hills / walls → missed (or crashed if hull hit).
+ */
+function finalLandOutcome(sess) {
+  if (sess.env.game_over) return "crashed";
+  const o = sess.obs;
+  const bothLegs = o[6] > 0.5 && o[7] > 0.5;
+  if (Math.abs(o[0]) > padHalf(sess.difficulty)) return "missed";
+  if (Math.abs(o[4]) > LAND_MAX_ABS_ANGLE) return "crashed";
+  if (!bothLegs) return "missed";
+  return "landed";
 }
 
 async function predictProbs(obs, difficulty) {
@@ -119,10 +141,8 @@ function outcomeFrom(sess, terminated, truncated) {
     if ((bothLegs && awake) || isResting(o)) return "settling";
     return "flying";
   }
-  if (sess.env.game_over) return "crashed";
   if (truncated) return "timeout";
-  if (sess.difficulty === "hard" && Math.abs(o[0]) > HARD_PAD) return "missed";
-  return "landed";
+  return finalLandOutcome(sess);
 }
 
 function payload(sess) {
@@ -240,10 +260,7 @@ export function createBrowserSession() {
       if (!terminated && !truncated && sess.settleStreak >= SETTLE_FRAMES) {
         terminated = true;
         sess.env.lander?.setAwake?.(false);
-        sess.outcome =
-          sess.difficulty === "hard" && Math.abs(sess.obs[0]) > HARD_PAD
-            ? "missed"
-            : "landed";
+        sess.outcome = finalLandOutcome(sess);
         sess.done = true;
       } else {
         sess.done = Boolean(terminated || truncated);

@@ -30,3 +30,7 @@ Canvas y-down: `ctx.rotate(+angle)` mirrored the lean vs Box2D. Draw uses **`ctx
 ```
 
 Hard PPO on Storm: ~78% land / 40 eps locally; near-pad ω is higher than Calm — swing is policy+wind, not a left/right swap.
+
+## Landing label (UI)
+
+Gym can give sleep/+100 off the pad. Starfall UI now requires **on pad + upright + both feet** for TOUCHDOWN; side terrain → OFF PAD / IMPACT.

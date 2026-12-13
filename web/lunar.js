@@ -2,7 +2,7 @@
  * Starfall — cinematic Lunar descent.
  * Pages-first: ONNX + Planck in-tab (like Snake). Optional FastAPI when online.
  */
-import { createBrowserSession, loadBrowserBrain } from "./lunar_browser.js";
+import { createBrowserSession, loadBrowserBrain } from "./lunar_browser.js?v=starfall20";
 
 const API = "";
 /** Matches Gymnasium LEG_DOWN/SCALE normalized by VIEWPORT_H/(2·SCALE). */
