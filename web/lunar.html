@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=starfall20" />
+    <link rel="stylesheet" href="style.css?v=starfall21" />
     <!-- Pages-only: ORT + Planck; see docs/lunar/PAGES_ONLY.md -->
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   </head>
@@ -47,7 +47,13 @@
             <div class="sf-stage-bar-left">
               <span id="live-pill" class="sf-dot">READY</span>
               <span id="diff-pill" class="sf-chip">STORM</span>
-              <span id="wind-pill" class="sf-chip sf-chip-wind" hidden>WIND</span>
+              <span
+                id="wind-pill"
+                class="sf-chip sf-chip-wind"
+                hidden
+                title="Storm sideways push this run (higher = harder). Not km/h."
+                >WIND</span
+              >
               <span id="model-pill" class="sf-chip sf-chip-dim">MODEL…</span>
             </div>
             <span id="stage-caption" class="sf-caption">—</span>
@@ -147,6 +153,6 @@
         <span>Starfall</span>
       </footer>
     </main>
-    <script type="module" src="lunar.js?v=starfall20"></script>
+    <script type="module" src="lunar.js?v=starfall21"></script>
   </body>
 </html>

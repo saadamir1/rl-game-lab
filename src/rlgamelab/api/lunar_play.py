@@ -222,21 +222,23 @@ class LunarPlayService:
         return still and (legs or near_deck)
 
     def _final_land_outcome(self, s: LunarSession) -> Outcome:
-        """TOUCHDOWN only on pad + upright + both feet. Side hills → missed/crash."""
+        """TOUCHDOWN = pad + upright + both feet. Hull kiss must not override a clean pad rest."""
         u = s.env.unwrapped
-        if bool(getattr(u, "game_over", False)):
-            return "crashed"
         x = float(s.obs[0])
         ang = float(s.obs[4])
         both_legs = bool(s.obs[6] > 0.5 and s.obs[7] > 0.5)
         pad_half = HARD_PAD_HALF if s.difficulty == "hard" else abs(PAD_X1)
-        if abs(x) > pad_half:
-            return "missed"
-        if abs(ang) > 0.4:
+        on_pad = abs(x) <= pad_half
+        upright = abs(ang) <= 0.4
+        if on_pad and both_legs and upright:
+            return "landed"
+        if bool(getattr(u, "game_over", False)):
             return "crashed"
-        if not both_legs:
+        if not on_pad:
             return "missed"
-        return "landed"
+        if not upright:
+            return "crashed"
+        return "missed"
 
     def _outcome(self, s: LunarSession, terminated: bool, truncated: bool) -> Outcome:
         u = s.env.unwrapped

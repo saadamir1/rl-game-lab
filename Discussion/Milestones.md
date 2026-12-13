@@ -61,6 +61,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 52. **2026-12-13** — **Touchdown UX** — ~1.1s green-pad glance before overlay; landed overlay/title/button green (not blue).
 53. **2026-12-13** — **Thruster audit** — Gym left=+angle (nose left), right=−angle; Planck matches; canvas lean was mirrored → `rotate(-angle)`; RCS plume stays Gym-side (+x for left). Tests: `scripts/test_lunar_thrusters.py`. Storm agent pad-swing = hard policy/wind (~78% land), not inverted thrusters.
 54. **2026-12-13** — **False TOUCHDOWN fix** — resting on side hills/walls no longer counts as landed; need pad + upright + both feet (else OFF PAD / IMPACT). Manual: Storm is hard by design — use Calm to practice.
+55. **2026-12-13** — **False IMPACT fix** — clean pad rest wins even if hull briefly kissed (Gym `game_over`). WIND N = Storm push strength that run (~8–18), not km/h.
 
 ## Guides from user (keep)
 

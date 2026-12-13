@@ -66,17 +66,21 @@ function padHalf(difficulty) {
 }
 
 /**
- * TOUCHDOWN only on/near the pad, upright, both feet.
- * Resting on side hills / walls → missed (or crashed if hull hit).
+ * TOUCHDOWN = on pad + upright + both feet.
+ * Gym sets game_over on any hull–ground kiss — that must NOT override a clean pad rest.
+ * Side hills → missed; tip-over / hard hull smash off-pad → crashed.
  */
 function finalLandOutcome(sess) {
-  if (sess.env.game_over) return "crashed";
   const o = sess.obs;
   const bothLegs = o[6] > 0.5 && o[7] > 0.5;
-  if (Math.abs(o[0]) > padHalf(sess.difficulty)) return "missed";
-  if (Math.abs(o[4]) > LAND_MAX_ABS_ANGLE) return "crashed";
-  if (!bothLegs) return "missed";
-  return "landed";
+  const onPad = Math.abs(o[0]) <= padHalf(sess.difficulty);
+  const upright = Math.abs(o[4]) <= LAND_MAX_ABS_ANGLE;
+
+  if (onPad && bothLegs && upright) return "landed";
+  if (sess.env.game_over) return "crashed";
+  if (!onPad) return "missed";
+  if (!upright) return "crashed";
+  return "missed";
 }
 
 async function predictProbs(obs, difficulty) {
