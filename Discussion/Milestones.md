@@ -55,7 +55,8 @@ Numbered history. Keep short. Newest work continues the sequence.
 46. **2026-12-11** — **Pages lean notes** — industry ORT (wasm-only, no WebGPU for tiny MLP); API cost = one PPO + capped Box2D sessions; no Pyodide.
 47. **2026-12-11** — **Starfall SFX** — own lander palette (noise plume + sub rumble, contact thud, impact layers) — not Snake arcade beeps. Mute in nav.
 48. **2026-12-11** — **Snake SFX pro** — filtered pluck eat, muffled wall/body, quiet high-score / clear — no toy chirps.
-49. **2026-12-13** — **Starfall look** — realistic lander (metal + gold foil + engine bell + plume) + deep-space backdrop (nebula, planet, multi-hue stars, rocky regolith). Foot/pad contact math unchanged.
+49. **2026-12-13** — **Starfall look** — realistic lander + deep-space backdrop. Foot/pad contact math unchanged.
+50. **2026-12-13** — **Starfall Tesla/SpaceX pass** — Starship-cued stainless + heat tiles + flaps; page chrome #171A20 / #3E6AE1; pad beacons FAA-style ~30 FPM sync flash (not steady red).
 
 ## Guides from user (keep)
 

@@ -1194,11 +1194,19 @@ button:disabled {
   }
 }
 
-/* ——— Starfall cinematic Lunar UI ——— */
+/* â€”â€” Starfall Â· Tesla / SpaceX-inspired chrome â€”â€” */
+/* Canvas #171A20 Â· accent #3E6AE1 Â· sparse glass panels (not toy green) */
 .starfall {
-  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  color: #e8eef8;
-  background: #05070c;
+  --sf-bg: #171a20;
+  --sf-surface: #1f232a;
+  --sf-ink: #ffffff;
+  --sf-muted: #a0a2a6;
+  --sf-line: #3f4248;
+  --sf-blue: #3e6ae1;
+  --sf-blue-dim: rgba(62, 106, 225, 0.22);
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  color: var(--sf-ink);
+  background: var(--sf-bg);
   min-height: 100vh;
 }
 
@@ -1206,9 +1214,9 @@ button:disabled {
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(900px 420px at 18% -10%, rgba(40, 90, 160, 0.28), transparent 60%),
-    radial-gradient(700px 380px at 88% 0%, rgba(180, 40, 40, 0.12), transparent 55%),
-    #05070c;
+    radial-gradient(900px 420px at 20% -8%, rgba(62, 106, 225, 0.16), transparent 58%),
+    radial-gradient(700px 380px at 90% 8%, rgba(255, 255, 255, 0.04), transparent 55%),
+    #171a20;
   z-index: -1;
   pointer-events: none;
 }
@@ -1236,28 +1244,31 @@ button:disabled {
 .sf-mark {
   width: 2.4rem;
   height: 2.4rem;
-  border-radius: 0.65rem;
+  border-radius: 0.55rem;
   display: grid;
   place-items: center;
+  font-family: "Space Grotesk", "Inter", sans-serif;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  background: linear-gradient(145deg, #f4f7fb, #9aa7b8);
-  color: #0a0e14;
+  letter-spacing: 0.02em;
+  background: #fff;
+  color: #171a20;
 }
 
 .sf-kicker {
   margin: 0;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #8b97a8;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--sf-muted);
+  font-weight: 500;
 }
 
 .sf-brand h1 {
   margin: 0.1rem 0 0;
-  font-size: clamp(1.5rem, 3vw, 1.9rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 .sf-nav {
@@ -1267,9 +1278,10 @@ button:disabled {
 }
 
 .sf-nav a {
-  color: #9eb0c4;
+  color: var(--sf-muted);
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .sf-nav a:hover { color: #fff; }
@@ -1280,13 +1292,13 @@ button:disabled {
 }
 
 .sf-pill {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  padding: 0.28rem 0.55rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid rgba(90, 220, 180, 0.45);
-  color: #7dffc8;
-  background: rgba(40, 120, 90, 0.2);
+  border: 1px solid var(--sf-line);
+  color: #d0d1d2;
+  background: var(--sf-surface);
 }
 
 .sf-lede {
@@ -1303,11 +1315,11 @@ button:disabled {
 }
 
 .sf-stage-card {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
+  border: 1px solid var(--sf-line);
+  border-radius: 16px;
   overflow: hidden;
-  background: rgba(10, 14, 22, 0.92);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  background: rgba(31, 35, 42, 0.92);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 
 .sf-stage-bar {
@@ -1327,37 +1339,38 @@ button:disabled {
 }
 
 .sf-dot {
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
   font-weight: 600;
-  color: #7dffc8;
+  color: var(--sf-blue);
 }
 
 .sf-chip {
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  padding: 0.18rem 0.45rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.01em;
+  padding: 0.2rem 0.5rem;
   border-radius: 6px;
-  border: 1px solid rgba(255, 80, 80, 0.45);
-  color: #ff8e8e;
-  background: rgba(120, 30, 30, 0.25);
+  border: 1px solid rgba(62, 106, 225, 0.45);
+  color: #9eb6ff;
+  background: var(--sf-blue-dim);
+  text-transform: none;
 }
 
 .sf-chip-dim {
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #9aa8ba;
-  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--sf-line);
+  color: var(--sf-muted);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .sf-caption {
-  color: #8b97a8;
-  font-size: 0.78rem;
+  color: var(--sf-muted);
+  font-size: 0.8rem;
   text-align: right;
 }
 
 .sf-canvas-box {
   position: relative;
-  background: #05080f;
+  background: #0b0d12;
 }
 
 .sf-canvas-box canvas {
@@ -1371,16 +1384,16 @@ button:disabled {
   flex-wrap: wrap;
   gap: 0.85rem 1.25rem;
   padding: 0.55rem 0.95rem 0.7rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--sf-line);
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.72rem;
-  color: #7f8b9c;
-  letter-spacing: 0.04em;
+  color: var(--sf-muted);
+  letter-spacing: 0.02em;
 }
 
 .sf-hud-strip em {
   font-style: normal;
-  color: #dce6f2;
+  color: #fff;
   margin-left: 0.35rem;
 }
 
@@ -1412,9 +1425,9 @@ button:disabled {
 }
 
 .sf-rail {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
-  background: rgba(12, 16, 24, 0.94);
+  border: 1px solid var(--sf-line);
+  border-radius: 16px;
+  background: rgba(31, 35, 42, 0.96);
   padding: 0.95rem;
   display: grid;
   gap: 0.85rem;
@@ -1427,7 +1440,7 @@ button:disabled {
 }
 
 .sf-kpi > div {
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--sf-line);
   border-radius: 12px;
   padding: 0.55rem 0.6rem;
   background: rgba(255, 255, 255, 0.02);
@@ -1437,11 +1450,12 @@ button:disabled {
 
 .sf-kpi span {
   display: block;
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #8b97a8;
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sf-muted);
   margin-bottom: 0.15rem;
+  font-weight: 500;
 }
 
 .sf-kpi strong {
@@ -1451,10 +1465,11 @@ button:disabled {
 
 .sf-label {
   margin: 0;
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #8b97a8;
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sf-muted);
+  font-weight: 500;
 }
 
 .sf-block { display: grid; gap: 0.4rem; }
@@ -1468,20 +1483,21 @@ button:disabled {
 .sf-seg-btn,
 .sf-btn,
 .sf-thr {
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--sf-line);
   background: rgba(255, 255, 255, 0.04);
-  color: #e8eef8;
+  color: #fff;
   border-radius: 10px;
   padding: 0.55rem 0.4rem;
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .sf-seg-btn.active-mode {
-  border-color: rgba(125, 255, 200, 0.45);
-  color: #7dffc8;
-  background: rgba(40, 120, 90, 0.22);
+  border-color: var(--sf-blue);
+  color: #fff;
+  background: var(--sf-blue-dim);
 }
 
 .sf-actions {
@@ -1491,10 +1507,14 @@ button:disabled {
 }
 
 .sf-btn-primary {
-  background: linear-gradient(180deg, #f4f7fb, #c5ceda);
-  color: #0a0e14;
+  background: var(--sf-blue);
+  color: #fff;
   border-color: transparent;
-  font-weight: 650;
+  font-weight: 600;
+}
+
+.sf-btn-primary:hover {
+  filter: brightness(1.08);
 }
 
 .sf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -1570,7 +1590,7 @@ button:disabled {
   display: block;
   height: 100%;
   width: 0;
-  background: linear-gradient(90deg, #3dbe8c, #7dffc8);
+  background: linear-gradient(90deg, #2a4fb8, #3e6ae1);
 }
 
 .sf-probs em {
@@ -1634,12 +1654,12 @@ button:disabled {
   height: 100%;
   width: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #3dde9a, #7dffc8);
+  background: linear-gradient(90deg, #2a4fb8, #3e6ae1);
   transition: width 0.12s linear;
 }
 
 .sf-fuel-track i.sf-fuel-low {
-  background: linear-gradient(90deg, #ff5a4a, #ffb020);
+  background: linear-gradient(90deg, #ff3c40, #ff8a3a);
 }
 
 #fuel-lab {
@@ -1652,13 +1672,13 @@ button:disabled {
 }
 
 .sf-btn-accent {
-  border-color: rgba(80, 220, 180, 0.45);
-  background: rgba(40, 120, 90, 0.35);
-  color: #b8ffe0;
+  border-color: rgba(62, 106, 225, 0.55);
+  background: var(--sf-blue-dim);
+  color: #c5d4ff;
 }
 
 .sf-btn-accent:hover {
-  background: rgba(50, 150, 110, 0.5);
+  background: rgba(62, 106, 225, 0.38);
 }
 
 .sf-overlay-actions {
@@ -1670,9 +1690,10 @@ button:disabled {
 }
 
 .sf-overlay[data-outcome="landed"] .sf-overlay-title {
-  color: #7dffc8;
-  text-shadow: 0 0 24px rgba(80, 255, 180, 0.35);
+  color: #9eb6ff;
+  text-shadow: 0 0 24px rgba(62, 106, 225, 0.35);
   font-size: 1.75rem;
+  font-family: "Space Grotesk", "Inter", sans-serif;
 }
 
 .sf-overlay[data-outcome="crashed"] .sf-overlay-title,

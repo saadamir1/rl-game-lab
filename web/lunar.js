@@ -625,273 +625,217 @@ function roundRect(x, y, w, h, r) {
   ctx.closePath();
 }
 
-/**
- * Local origin = lander center. Foot *tips* at +footTip (canvas +y = down).
- * Pads sit ON the tip — no half-ellipse buried under the deck.
- * Look: metal ascent stage + gold foil descent skirt (real-world lander cues).
- */
-function drawShip(d, scale, footTip, ghost = false) {
-  const act = ghost ? "noop" : d.action_name;
-  const bodyBot = footTip * 0.22;
-  const bodyTop = -17 * scale;
-  const noseY = -27 * scale;
-  const hipY = footTip * 0.28;
-  const tipY = footTip;
-  const padH = Math.max(2.2, 2.4 * scale);
-  const bellTop = bodyBot + 0.5 * scale;
-  const bellBot = bodyBot + 7.5 * scale;
-
-  if (ghost) ctx.globalAlpha = 0.45;
-
-  // Main plume — hot core + orange sheath + blue ion fringe (vacuum look).
-  if (act === "main") {
-    const flicker = 0.86 + Math.sin(state.t * 0.5) * 0.1 + Math.random() * 0.08;
-    const len = 38 * scale * flicker;
-    ctx.save();
-    ctx.shadowColor = "rgba(255,140,40,0.85)";
-    ctx.shadowBlur = 18 * scale;
-    const outer = ctx.createLinearGradient(0, bellBot, 0, bellBot + len);
-    outer.addColorStop(0, "rgba(255,220,160,0.55)");
-    outer.addColorStop(0.25, "rgba(255,120,40,0.7)");
-    outer.addColorStop(0.55, "rgba(80,140,255,0.45)");
-    outer.addColorStop(1, "rgba(40,80,200,0)");
-    ctx.fillStyle = outer;
-    ctx.beginPath();
-    ctx.moveTo(-7.5 * scale, bellBot);
-    ctx.quadraticCurveTo(0, bellBot + len * 1.05, 7.5 * scale, bellBot);
-    ctx.closePath();
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    const core = ctx.createLinearGradient(0, bellBot, 0, bellBot + len * 0.72);
-    core.addColorStop(0, "rgba(255,255,255,0.98)");
-    core.addColorStop(0.35, "rgba(255,230,140,0.9)");
-    core.addColorStop(1, "rgba(255,90,20,0)");
-    ctx.fillStyle = core;
-    ctx.beginPath();
-    ctx.moveTo(-2.8 * scale, bellBot);
-    ctx.quadraticCurveTo(0, bellBot + len * 0.78, 2.8 * scale, bellBot);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-  if (act === "left" || act === "right") {
-    const side = act === "left" ? 1 : -1;
-    const pulse = 0.88 + 0.12 * Math.sin(state.t * 0.7);
-    ctx.save();
-    ctx.shadowColor = "rgba(140,200,255,0.7)";
-    ctx.shadowBlur = 10 * scale;
-    const rcs = ctx.createRadialGradient(
-      side * 14 * scale,
-      1 * scale,
-      0,
-      side * 14 * scale,
-      1 * scale,
-      10 * scale * pulse,
-    );
-    rcs.addColorStop(0, "rgba(255,255,255,0.95)");
-    rcs.addColorStop(0.35, "rgba(160,210,255,0.75)");
-    rcs.addColorStop(1, "rgba(60,120,220,0)");
-    ctx.fillStyle = rcs;
-    ctx.beginPath();
-    ctx.ellipse(side * 14 * scale, 1 * scale, 10 * scale * pulse, 3.2 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Legs — tips end exactly at tipY (deck contact).
-  ctx.strokeStyle = ghost ? "rgba(200,210,220,0.7)" : "#9aa3b0";
-  ctx.lineWidth = 2.15 * scale;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const side of [-1, 1]) {
-    const fx = side * 13.5 * scale;
-    // Secondary strut
-    ctx.strokeStyle = ghost ? "rgba(160,170,180,0.5)" : "#6a7382";
-    ctx.lineWidth = 1.15 * scale;
-    ctx.beginPath();
-    ctx.moveTo(side * 4 * scale, hipY - 2 * scale);
-    ctx.lineTo(fx * 0.72, tipY - padH - 4 * scale);
-    ctx.stroke();
-    ctx.strokeStyle = ghost ? "rgba(200,210,220,0.7)" : "#b8c0cc";
-    ctx.lineWidth = 2.15 * scale;
-    ctx.beginPath();
-    ctx.moveTo(side * 5 * scale, hipY);
-    ctx.lineTo(fx, tipY - padH);
-    ctx.lineTo(side * 10 * scale, tipY - padH - 2);
-    ctx.stroke();
-    const lit = !ghost && d[side < 0 ? "leg_left" : "leg_right"];
-    const padGrad = ctx.createLinearGradient(fx - 5 * scale, tipY - padH, fx + 5 * scale, tipY);
-    if (lit) {
-      padGrad.addColorStop(0, "#2a9a6a");
-      padGrad.addColorStop(0.5, "#5dffb0");
-      padGrad.addColorStop(1, "#1a7050");
-    } else if (ghost) {
-      padGrad.addColorStop(0, "rgba(120,130,140,0.6)");
-      padGrad.addColorStop(1, "rgba(90,100,110,0.5)");
-    } else {
-      padGrad.addColorStop(0, "#6a737e");
-      padGrad.addColorStop(0.5, "#a8b0bc");
-      padGrad.addColorStop(1, "#4a5360");
-    }
-    ctx.fillStyle = padGrad;
-    ctx.beginPath();
-    ctx.ellipse(fx, tipY - padH, 5.2 * scale, padH, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (lit) {
-      ctx.strokeStyle = "rgba(120,255,200,0.65)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.strokeStyle = "#b8c0cc";
-      ctx.lineWidth = 2.15 * scale;
-    }
-  }
-
-  // Engine bell (under body — drawn before hull so skirt overlaps rim).
-  const bell = ctx.createLinearGradient(-8 * scale, bellTop, 8 * scale, bellBot);
-  bell.addColorStop(0, "#2a2e36");
-  bell.addColorStop(0.4, "#5a6270");
-  bell.addColorStop(1, "#1a1e26");
-  ctx.fillStyle = bell;
-  ctx.beginPath();
-  ctx.moveTo(-5 * scale, bellTop);
-  ctx.lineTo(-8.2 * scale, bellBot);
-  ctx.quadraticCurveTo(0, bellBot + 2.2 * scale, 8.2 * scale, bellBot);
-  ctx.lineTo(5 * scale, bellTop);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "rgba(0,0,0,0.35)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // RCS / grid fins — darker machined metal
-  const fin = ctx.createLinearGradient(0, -3 * scale, 0, 6 * scale);
-  fin.addColorStop(0, "#4a5260");
-  fin.addColorStop(1, "#1c222c");
-  ctx.fillStyle = ghost ? "rgba(40,45,55,0.5)" : fin;
-  roundRect(-14.2 * scale, -2.5 * scale, 5 * scale, 8 * scale, 1.2 * scale);
-  ctx.fill();
-  roundRect(9.2 * scale, -2.5 * scale, 5 * scale, 8 * scale, 1.2 * scale);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(180,190,205,0.25)";
-  ctx.lineWidth = 0.8;
-  for (const ox of [-14.2, 9.2]) {
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo((ox + 1) * scale, (-1 + i * 2.2) * scale);
-      ctx.lineTo((ox + 4) * scale, (-1 + i * 2.2) * scale);
-      ctx.stroke();
-    }
-  }
-
-  // Gold MLI foil skirt (descent stage cue)
-  const foil = ctx.createLinearGradient(-10 * scale, bodyBot - 8 * scale, 10 * scale, bodyBot);
-  foil.addColorStop(0, "#8a6a28");
-  foil.addColorStop(0.35, "#e8c868");
-  foil.addColorStop(0.55, "#a88830");
-  foil.addColorStop(0.8, "#f0d878");
-  foil.addColorStop(1, "#6a5020");
-  ctx.fillStyle = foil;
-  roundRect(-9.2 * scale, bodyBot - 7 * scale, 18.4 * scale, 9 * scale, 2.5 * scale);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(60,40,10,0.35)";
-  ctx.lineWidth = 0.7;
-  for (let i = 0; i < 4; i++) {
-    const yy = bodyBot - 5.5 * scale + i * 2.1 * scale;
-    ctx.beginPath();
-    ctx.moveTo(-8.5 * scale, yy);
-    ctx.lineTo(8.5 * scale, yy + (i % 2) * 0.6 * scale);
-    ctx.stroke();
-  }
-
-  // Ascent cabin — brushed metal with panel seams
-  const body = ctx.createLinearGradient(-12 * scale, 0, 12 * scale, 0);
-  body.addColorStop(0, "#6a7382");
-  body.addColorStop(0.28, "#d8dee8");
-  body.addColorStop(0.5, "#f4f6fa");
-  body.addColorStop(0.72, "#c4ccd8");
-  body.addColorStop(1, "#5a6472");
-  ctx.fillStyle = body;
-  roundRect(-8.5 * scale, bodyTop, 17 * scale, bodyBot - bodyTop - 4 * scale, 4.5 * scale);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(20,28,40,0.4)";
-  ctx.lineWidth = 1.1;
-  roundRect(-8.5 * scale, bodyTop, 17 * scale, bodyBot - bodyTop - 4 * scale, 4.5 * scale);
-  ctx.stroke();
-  // Panel lines
-  ctx.strokeStyle = "rgba(40,50,65,0.28)";
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(-8.2 * scale, -4 * scale);
-  ctx.lineTo(8.2 * scale, -4 * scale);
-  ctx.moveTo(0, bodyTop + 2 * scale);
-  ctx.lineTo(0, bodyBot - 6 * scale);
-  ctx.stroke();
-  // Tiny rivets
-  if (!ghost) {
-    ctx.fillStyle = "rgba(50,60,75,0.45)";
-    for (const rx of [-6.5, -3, 3, 6.5]) {
-      ctx.beginPath();
-      ctx.arc(rx * scale, -4 * scale, 0.7 * scale, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Heat-shield / tile nose
-  const nose = ctx.createLinearGradient(0, noseY, 0, bodyTop + 5 * scale);
-  nose.addColorStop(0, "#1a1614");
-  nose.addColorStop(0.45, "#4a3e36");
-  nose.addColorStop(1, "#7a6a5c");
-  ctx.fillStyle = nose;
-  ctx.beginPath();
-  ctx.moveTo(0, noseY);
-  ctx.quadraticCurveTo(10.5 * scale, bodyTop - 1 * scale, 8.5 * scale, bodyTop + 4 * scale);
-  ctx.lineTo(-8.5 * scale, bodyTop + 4 * scale);
-  ctx.quadraticCurveTo(-10.5 * scale, bodyTop - 1 * scale, 0, noseY);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(0,0,0,0.35)";
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(-5 * scale, bodyTop + 1 * scale);
-  ctx.lineTo(0, noseY + 6 * scale);
-  ctx.lineTo(5 * scale, bodyTop + 1 * scale);
-  ctx.stroke();
-
-  // Cupola / window with reflection
-  const win = ctx.createLinearGradient(-5 * scale, -10 * scale, 5 * scale, -5 * scale);
-  win.addColorStop(0, "#0a1828");
-  win.addColorStop(0.4, "#1a4060");
-  win.addColorStop(0.55, "#8ec8e8");
-  win.addColorStop(1, "#0c2038");
-  ctx.fillStyle = win;
-  roundRect(-5 * scale, -9.5 * scale, 10 * scale, 4.2 * scale, 1.2 * scale);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(200,210,220,0.45)";
-  ctx.lineWidth = 1;
-  roundRect(-5 * scale, -9.5 * scale, 10 * scale, 4.2 * scale, 1.2 * scale);
-  ctx.stroke();
-
-  // Antenna
-  ctx.strokeStyle = ghost ? "rgba(180,190,200,0.5)" : "#c8d0dc";
-  ctx.lineWidth = 1.1 * scale;
-  ctx.beginPath();
-  ctx.moveTo(6.5 * scale, bodyTop + 1 * scale);
-  ctx.lineTo(11 * scale, noseY + 4 * scale);
-  ctx.stroke();
-  ctx.fillStyle = "#e8eef6";
-  ctx.beginPath();
-  ctx.arc(11 * scale, noseY + 4 * scale, 1.4 * scale, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Hazard stripe
-  ctx.strokeStyle = "rgba(200,40,40,0.75)";
-  ctx.lineWidth = 1.5 * scale;
-  ctx.beginPath();
-  ctx.moveTo(-7.2 * scale, 1.5 * scale);
-  ctx.lineTo(7.2 * scale, 1.5 * scale);
-  ctx.stroke();
-
-  if (ghost) ctx.globalAlpha = 1;
-}
+/**
+ * Local origin = lander center. Foot *tips* at +footTip (canvas +y = down).
+ * Pads sit ON the tip — no half-ellipse buried under the deck.
+ * Look: SpaceX Starship cues — stainless barrel, black heat tiles, steel flaps.
+ * (Not a licensed replica; proportioned for Lunar Lander contact geometry.)
+ */
+function drawShip(d, scale, footTip, ghost = false) {
+  const act = ghost ? "noop" : d.action_name;
+  const bodyBot = footTip * 0.18;
+  const bodyTop = -22 * scale;
+  const noseY = -36 * scale;
+  const hipY = footTip * 0.22;
+  const tipY = footTip;
+  const padH = Math.max(2.0, 2.2 * scale);
+  const bw = 7.2 * scale;
+  const bellBot = bodyBot + 6.5 * scale;
+
+  if (ghost) ctx.globalAlpha = 0.42;
+
+  if (act === "main") {
+    const flicker = 0.88 + Math.sin(state.t * 0.55) * 0.08 + Math.random() * 0.06;
+    const len = 42 * scale * flicker;
+    ctx.save();
+    ctx.shadowColor = "rgba(120,180,255,0.75)";
+    ctx.shadowBlur = 16 * scale;
+    const outer = ctx.createLinearGradient(0, bellBot, 0, bellBot + len);
+    outer.addColorStop(0, "rgba(200,230,255,0.5)");
+    outer.addColorStop(0.2, "rgba(90,160,255,0.55)");
+    outer.addColorStop(0.45, "rgba(255,140,60,0.45)");
+    outer.addColorStop(1, "rgba(40,60,120,0)");
+    ctx.fillStyle = outer;
+    ctx.beginPath();
+    ctx.moveTo(-6.5 * scale, bellBot);
+    ctx.quadraticCurveTo(0, bellBot + len * 1.08, 6.5 * scale, bellBot);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    const core = ctx.createLinearGradient(0, bellBot, 0, bellBot + len * 0.65);
+    core.addColorStop(0, "rgba(255,255,255,0.98)");
+    core.addColorStop(0.4, "rgba(180,220,255,0.85)");
+    core.addColorStop(1, "rgba(80,140,255,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.moveTo(-2.2 * scale, bellBot);
+    ctx.quadraticCurveTo(0, bellBot + len * 0.7, 2.2 * scale, bellBot);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  if (act === "left" || act === "right") {
+    const side = act === "left" ? 1 : -1;
+    const pulse = 0.9 + 0.1 * Math.sin(state.t * 0.75);
+    const fx = side * (bw + 6 * scale);
+    const fy = bodyTop + 10 * scale;
+    ctx.save();
+    ctx.shadowColor = "rgba(160,200,255,0.65)";
+    ctx.shadowBlur = 8 * scale;
+    const rcs = ctx.createRadialGradient(fx, fy, 0, fx, fy, 8 * scale * pulse);
+    rcs.addColorStop(0, "rgba(255,255,255,0.95)");
+    rcs.addColorStop(0.4, "rgba(140,190,255,0.55)");
+    rcs.addColorStop(1, "rgba(60,100,180,0)");
+    ctx.fillStyle = rcs;
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, 8 * scale * pulse, 2.4 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const side of [-1, 1]) {
+    const fx = side * 13.2 * scale;
+    ctx.strokeStyle = ghost ? "rgba(180,190,200,0.55)" : "#8a929c";
+    ctx.lineWidth = 1.7 * scale;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(side * 4.2 * scale, hipY);
+    ctx.lineTo(fx, tipY - padH);
+    ctx.stroke();
+    ctx.strokeStyle = ghost ? "rgba(140,150,160,0.45)" : "#5a626c";
+    ctx.lineWidth = 1.05 * scale;
+    ctx.beginPath();
+    ctx.moveTo(side * 3.2 * scale, bodyBot - 2 * scale);
+    ctx.lineTo(fx * 0.78, tipY - padH - 5 * scale);
+    ctx.stroke();
+    const lit = !ghost && d[side < 0 ? "leg_left" : "leg_right"];
+    ctx.fillStyle = lit ? "#3E6AE1" : ghost ? "rgba(120,128,140,0.55)" : "#6a727c";
+    ctx.beginPath();
+    ctx.ellipse(fx, tipY - padH, 4.6 * scale, padH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (lit) {
+      ctx.strokeStyle = "rgba(120,160,255,0.7)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  for (const ox of [-4.2, 0, 4.2]) {
+    const bell = ctx.createLinearGradient(ox * scale - 3, bodyBot, ox * scale + 3, bellBot);
+    bell.addColorStop(0, "#3a4048");
+    bell.addColorStop(0.5, "#1a1e24");
+    bell.addColorStop(1, "#0a0c10");
+    ctx.fillStyle = bell;
+    ctx.beginPath();
+    ctx.moveTo((ox - 2.2) * scale, bodyBot + 0.5 * scale);
+    ctx.lineTo((ox - 3.4) * scale, bellBot);
+    ctx.quadraticCurveTo(ox * scale, bellBot + 1.8 * scale, (ox + 3.4) * scale, bellBot);
+    ctx.lineTo((ox + 2.2) * scale, bodyBot + 0.5 * scale);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const drawFlap = (side, y0, y1, out) => {
+    ctx.beginPath();
+    ctx.moveTo(side * bw * 0.92, y0);
+    ctx.lineTo(side * (bw + out), y0 + 2 * scale);
+    ctx.lineTo(side * (bw + out * 0.85), y1);
+    ctx.lineTo(side * bw * 0.95, y1 - 1 * scale);
+    ctx.closePath();
+    const fg = ctx.createLinearGradient(side * bw, y0, side * (bw + out), y1);
+    fg.addColorStop(0, "#c8ced6");
+    fg.addColorStop(0.5, "#9aa3ae");
+    fg.addColorStop(1, "#5a626c");
+    ctx.fillStyle = ghost ? "rgba(150,160,170,0.4)" : fg;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(30,35,40,0.35)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  };
+  drawFlap(-1, bodyBot - 4 * scale, bodyBot + 2 * scale, 7.5 * scale);
+  drawFlap(1, bodyBot - 4 * scale, bodyBot + 2 * scale, 7.5 * scale);
+
+  const steel = ctx.createLinearGradient(-bw, 0, bw, 0);
+  steel.addColorStop(0, "#6a727c");
+  steel.addColorStop(0.22, "#d0d5dc");
+  steel.addColorStop(0.45, "#f2f4f7");
+  steel.addColorStop(0.62, "#b8c0c8");
+  steel.addColorStop(1, "#5a626c");
+  ctx.fillStyle = steel;
+  roundRect(-bw, bodyTop, bw * 2, bodyBot - bodyTop, 1.2 * scale);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(20,24,28,0.45)";
+  ctx.lineWidth = 1;
+  roundRect(-bw, bodyTop, bw * 2, bodyBot - bodyTop, 1.2 * scale);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(40,48,56,0.28)";
+  ctx.lineWidth = 0.85;
+  const rings = 5;
+  for (let i = 1; i < rings; i++) {
+    const yy = bodyTop + ((bodyBot - bodyTop) * i) / rings;
+    ctx.beginPath();
+    ctx.moveTo(-bw + 0.5, yy);
+    ctx.lineTo(bw - 0.5, yy);
+    ctx.stroke();
+  }
+
+  if (!ghost) {
+    ctx.save();
+    ctx.beginPath();
+    roundRect(-bw, bodyTop, bw * 0.95, bodyBot - bodyTop, 1.2 * scale);
+    ctx.clip();
+    const tile = ctx.createLinearGradient(-bw, bodyTop, 0, bodyBot);
+    tile.addColorStop(0, "#1a1a1c");
+    tile.addColorStop(0.5, "#2a2a2e");
+    tile.addColorStop(1, "#121214");
+    ctx.fillStyle = tile;
+    ctx.fillRect(-bw, bodyTop, bw * 0.95, bodyBot - bodyTop);
+    ctx.strokeStyle = "rgba(0,0,0,0.55)";
+    ctx.lineWidth = 0.6;
+    for (let row = 0; row < 10; row++) {
+      for (let col = 0; col < 4; col++) {
+        const tx = -bw + 1.5 * scale + col * 3.2 * scale + (row % 2) * 1.5 * scale;
+        const ty = bodyTop + 2 * scale + row * 3.6 * scale;
+        ctx.strokeRect(tx, ty, 2.8 * scale, 3.0 * scale);
+      }
+    }
+    ctx.restore();
+  }
+
+  drawFlap(-1, bodyTop + 2 * scale, bodyTop + 12 * scale, 5.5 * scale);
+  drawFlap(1, bodyTop + 2 * scale, bodyTop + 12 * scale, 5.5 * scale);
+
+  const nose = ctx.createLinearGradient(-bw, noseY, bw, bodyTop);
+  nose.addColorStop(0, "#8a929c");
+  nose.addColorStop(0.4, "#e8ecf0");
+  nose.addColorStop(1, "#6a727c");
+  ctx.fillStyle = nose;
+  ctx.beginPath();
+  ctx.moveTo(0, noseY);
+  ctx.quadraticCurveTo(bw * 1.05, bodyTop + 1 * scale, bw, bodyTop + 3 * scale);
+  ctx.lineTo(-bw, bodyTop + 3 * scale);
+  ctx.quadraticCurveTo(-bw * 1.05, bodyTop + 1 * scale, 0, noseY);
+  ctx.fill();
+  if (!ghost) {
+    ctx.fillStyle = "rgba(18,18,20,0.92)";
+    ctx.beginPath();
+    ctx.moveTo(-1.5 * scale, noseY + 2 * scale);
+    ctx.lineTo(-bw * 0.85, bodyTop + 3 * scale);
+    ctx.lineTo(-bw * 0.15, bodyTop + 3 * scale);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (ghost) ctx.globalAlpha = 1;
+}
+
+/** FAA L-810(F)-class: ~30 flashes/min, brief flash, both sides sync. */
+function padBeaconLit(nowMs) {
+  const period = 2000;
+  const onMs = 220;
+  return nowMs % period < onMs;
+}
 
 function paintFrame(now) {
   const dt = state.lastPaint ? Math.min(48, now - state.lastPaint) : 16;
@@ -1087,7 +1031,7 @@ function paintFrame(now) {
   }
 
   // Precision LED ring on the TOP face only
-  ctx.strokeStyle = "rgba(70,230,190,0.95)";
+  ctx.strokeStyle = "rgba(62,106,225,0.95)";
   ctx.lineWidth = 2;
   ctx.strokeRect(zoneL, ground + 0.5, padW, 4);
 
@@ -1101,20 +1045,37 @@ function paintFrame(now) {
   ctx.lineTo(mid + 11, ground + 2.5);
   ctx.stroke();
 
-  // Approach beacons
+  // Approach beacons — FAA L-810(F)-class ~30 FPM, sync flash (not steady red)
+  const beaconOn = padBeaconLit(now);
   for (const fx of [zoneL - 2, zoneR + 2]) {
     const pole = ctx.createLinearGradient(fx, ground - 22, fx, ground);
-    pole.addColorStop(0, "#e8eef6");
-    pole.addColorStop(1, "#6a7380");
+    pole.addColorStop(0, "#9aa3ae");
+    pole.addColorStop(1, "#3a4048");
     ctx.fillStyle = pole;
     ctx.fillRect(fx - 1.2, ground - 22, 2.4, 22);
-    ctx.fillStyle = "#ff3b3b";
-    ctx.shadowColor = "#ff3b3b";
-    ctx.shadowBlur = 16;
+    // Dark fixture always visible
+    ctx.fillStyle = "#2a1010";
     ctx.beginPath();
-    ctx.arc(fx, ground - 24, 3.6, 0, Math.PI * 2);
+    ctx.arc(fx, ground - 24, 3.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
+    if (beaconOn) {
+      ctx.fillStyle = "#ff2a2a";
+      ctx.shadowColor = "rgba(255,40,40,0.95)";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(fx, ground - 24, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255,220,220,0.85)";
+      ctx.beginPath();
+      ctx.arc(fx, ground - 24, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(80,20,20,0.85)";
+      ctx.beginPath();
+      ctx.arc(fx, ground - 24, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   const scale = 1.85;
