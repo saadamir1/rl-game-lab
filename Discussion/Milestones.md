@@ -57,6 +57,7 @@ Numbered history. Keep short. Newest work continues the sequence.
 48. **2026-12-11** — **Snake SFX pro** — filtered pluck eat, muffled wall/body, quiet high-score / clear — no toy chirps.
 49. **2026-12-13** — **Starfall look** — realistic lander + deep-space backdrop. Foot/pad contact math unchanged.
 50. **2026-12-13** — **Starfall Tesla/SpaceX pass** — Starship-cued stainless + heat tiles + flaps; page chrome #171A20 / #3E6AE1; pad beacons FAA-style ~30 FPM sync flash (not steady red).
+51. **2026-12-13** — **Starfall body v2** — taller slim stainless + hex TPS; pad: blink red on approach → steady green on land → amber on fail.
 
 ## Guides from user (keep)
 
