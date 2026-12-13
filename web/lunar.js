@@ -421,12 +421,24 @@ function sfxMuteClick() {
 }
 
 const ctx = els.canvas.getContext("2d");
-const stars = Array.from({ length: 140 }, () => ({
-  x: Math.random(),
-  y: Math.random() * 0.72,
-  r: Math.random() * 1.35 + 0.2,
-  a: Math.random() * 0.55 + 0.15,
-}));
+/** Multi-hue starfield — cool/warm dots + a few bright flares (not flat white). */
+const stars = Array.from({ length: 220 }, () => {
+  const kind = Math.random();
+  return {
+    x: Math.random(),
+    y: Math.random() * 0.78,
+    r: kind > 0.97 ? Math.random() * 1.8 + 1.1 : Math.random() * 1.1 + 0.15,
+    a: Math.random() * 0.65 + 0.2,
+    hue: kind > 0.7 ? 28 + Math.random() * 25 : 190 + Math.random() * 40,
+    bright: kind > 0.97,
+  };
+});
+/** Soft nebula blobs (screen-space fractions). */
+const nebulae = [
+  { x: 0.18, y: 0.22, r: 0.42, c0: "rgba(70,40,120,0.22)", c1: "rgba(20,10,40,0)" },
+  { x: 0.78, y: 0.18, r: 0.36, c0: "rgba(30,70,130,0.18)", c1: "rgba(10,20,40,0)" },
+  { x: 0.55, y: 0.38, r: 0.28, c0: "rgba(90,35,55,0.12)", c1: "rgba(20,8,12,0)" },
+];
 
 const dust = [];
 
@@ -616,6 +628,7 @@ function roundRect(x, y, w, h, r) {
 /**
  * Local origin = lander center. Foot *tips* at +footTip (canvas +y = down).
  * Pads sit ON the tip — no half-ellipse buried under the deck.
+ * Look: metal ascent stage + gold foil descent skirt (real-world lander cues).
  */
 function drawShip(d, scale, footTip, ghost = false) {
   const act = ghost ? "noop" : d.action_name;
@@ -625,78 +638,209 @@ function drawShip(d, scale, footTip, ghost = false) {
   const hipY = footTip * 0.28;
   const tipY = footTip;
   const padH = Math.max(2.2, 2.4 * scale);
+  const bellTop = bodyBot + 0.5 * scale;
+  const bellBot = bodyBot + 7.5 * scale;
 
   if (ghost) ctx.globalAlpha = 0.45;
 
+  // Main plume — hot core + orange sheath + blue ion fringe (vacuum look).
   if (act === "main") {
-    const flicker = 0.88 + Math.sin(state.t * 0.45) * 0.12 + Math.random() * 0.05;
-    const grd = ctx.createLinearGradient(0, bodyBot, 0, bodyBot + 34 * scale * flicker);
-    grd.addColorStop(0, "rgba(255,255,255,0.95)");
-    grd.addColorStop(0.35, "rgba(120,210,255,0.9)");
-    grd.addColorStop(1, "rgba(40,120,255,0)");
-    ctx.fillStyle = grd;
+    const flicker = 0.86 + Math.sin(state.t * 0.5) * 0.1 + Math.random() * 0.08;
+    const len = 38 * scale * flicker;
+    ctx.save();
+    ctx.shadowColor = "rgba(255,140,40,0.85)";
+    ctx.shadowBlur = 18 * scale;
+    const outer = ctx.createLinearGradient(0, bellBot, 0, bellBot + len);
+    outer.addColorStop(0, "rgba(255,220,160,0.55)");
+    outer.addColorStop(0.25, "rgba(255,120,40,0.7)");
+    outer.addColorStop(0.55, "rgba(80,140,255,0.45)");
+    outer.addColorStop(1, "rgba(40,80,200,0)");
+    ctx.fillStyle = outer;
     ctx.beginPath();
-    ctx.moveTo(-6.5 * scale, bodyBot + 1 * scale);
-    ctx.quadraticCurveTo(0, bodyBot + 36 * scale * flicker, 6.5 * scale, bodyBot + 1 * scale);
+    ctx.moveTo(-7.5 * scale, bellBot);
+    ctx.quadraticCurveTo(0, bellBot + len * 1.05, 7.5 * scale, bellBot);
     ctx.closePath();
     ctx.fill();
+    ctx.shadowBlur = 0;
+    const core = ctx.createLinearGradient(0, bellBot, 0, bellBot + len * 0.72);
+    core.addColorStop(0, "rgba(255,255,255,0.98)");
+    core.addColorStop(0.35, "rgba(255,230,140,0.9)");
+    core.addColorStop(1, "rgba(255,90,20,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.moveTo(-2.8 * scale, bellBot);
+    ctx.quadraticCurveTo(0, bellBot + len * 0.78, 2.8 * scale, bellBot);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
   if (act === "left" || act === "right") {
     const side = act === "left" ? 1 : -1;
-    const pulse = 0.9 + 0.1 * Math.sin(state.t * 0.6);
-    ctx.fillStyle = `rgba(160,220,255,${0.75 * pulse})`;
+    const pulse = 0.88 + 0.12 * Math.sin(state.t * 0.7);
+    ctx.save();
+    ctx.shadowColor = "rgba(140,200,255,0.7)";
+    ctx.shadowBlur = 10 * scale;
+    const rcs = ctx.createRadialGradient(
+      side * 14 * scale,
+      1 * scale,
+      0,
+      side * 14 * scale,
+      1 * scale,
+      10 * scale * pulse,
+    );
+    rcs.addColorStop(0, "rgba(255,255,255,0.95)");
+    rcs.addColorStop(0.35, "rgba(160,210,255,0.75)");
+    rcs.addColorStop(1, "rgba(60,120,220,0)");
+    ctx.fillStyle = rcs;
     ctx.beginPath();
-    ctx.ellipse(side * 14 * scale, 1 * scale, 9 * scale * pulse, 2.8 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(side * 14 * scale, 1 * scale, 10 * scale * pulse, 3.2 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
   // Legs — tips end exactly at tipY (deck contact).
-  ctx.strokeStyle = ghost ? "rgba(200,210,220,0.7)" : "#c5ccd6";
-  ctx.lineWidth = 2.1 * scale;
+  ctx.strokeStyle = ghost ? "rgba(200,210,220,0.7)" : "#9aa3b0";
+  ctx.lineWidth = 2.15 * scale;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const side of [-1, 1]) {
     const fx = side * 13.5 * scale;
+    // Secondary strut
+    ctx.strokeStyle = ghost ? "rgba(160,170,180,0.5)" : "#6a7382";
+    ctx.lineWidth = 1.15 * scale;
+    ctx.beginPath();
+    ctx.moveTo(side * 4 * scale, hipY - 2 * scale);
+    ctx.lineTo(fx * 0.72, tipY - padH - 4 * scale);
+    ctx.stroke();
+    ctx.strokeStyle = ghost ? "rgba(200,210,220,0.7)" : "#b8c0cc";
+    ctx.lineWidth = 2.15 * scale;
     ctx.beginPath();
     ctx.moveTo(side * 5 * scale, hipY);
     ctx.lineTo(fx, tipY - padH);
     ctx.lineTo(side * 10 * scale, tipY - padH - 2);
     ctx.stroke();
-    // Foot pad: bottom edge on tipY (sits on deck, never through it).
     const lit = !ghost && d[side < 0 ? "leg_left" : "leg_right"];
-    ctx.fillStyle = lit ? "#3dde9a" : ghost ? "rgba(160,170,180,0.7)" : "#8b93a0";
+    const padGrad = ctx.createLinearGradient(fx - 5 * scale, tipY - padH, fx + 5 * scale, tipY);
+    if (lit) {
+      padGrad.addColorStop(0, "#2a9a6a");
+      padGrad.addColorStop(0.5, "#5dffb0");
+      padGrad.addColorStop(1, "#1a7050");
+    } else if (ghost) {
+      padGrad.addColorStop(0, "rgba(120,130,140,0.6)");
+      padGrad.addColorStop(1, "rgba(90,100,110,0.5)");
+    } else {
+      padGrad.addColorStop(0, "#6a737e");
+      padGrad.addColorStop(0.5, "#a8b0bc");
+      padGrad.addColorStop(1, "#4a5360");
+    }
+    ctx.fillStyle = padGrad;
     ctx.beginPath();
     ctx.ellipse(fx, tipY - padH, 5.2 * scale, padH, 0, 0, Math.PI * 2);
     ctx.fill();
     if (lit) {
-      ctx.strokeStyle = "rgba(80,255,180,0.55)";
+      ctx.strokeStyle = "rgba(120,255,200,0.65)";
       ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.strokeStyle = "#c5ccd6";
-      ctx.lineWidth = 2.1 * scale;
+      ctx.strokeStyle = "#b8c0cc";
+      ctx.lineWidth = 2.15 * scale;
     }
   }
 
-  // Grid fins
-  ctx.fillStyle = ghost ? "rgba(40,45,55,0.5)" : "#2a3038";
-  ctx.fillRect(-13.5 * scale, -2 * scale, 4.5 * scale, 7 * scale);
-  ctx.fillRect(9 * scale, -2 * scale, 4.5 * scale, 7 * scale);
-
-  const body = ctx.createLinearGradient(-12 * scale, 0, 12 * scale, 0);
-  body.addColorStop(0, "#c8ced8");
-  body.addColorStop(0.45, "#ffffff");
-  body.addColorStop(1, "#aeb6c4");
-  ctx.fillStyle = body;
-  roundRect(-8.5 * scale, bodyTop, 17 * scale, bodyBot - bodyTop + 2 * scale, 5.5 * scale);
+  // Engine bell (under body — drawn before hull so skirt overlaps rim).
+  const bell = ctx.createLinearGradient(-8 * scale, bellTop, 8 * scale, bellBot);
+  bell.addColorStop(0, "#2a2e36");
+  bell.addColorStop(0.4, "#5a6270");
+  bell.addColorStop(1, "#1a1e26");
+  ctx.fillStyle = bell;
+  ctx.beginPath();
+  ctx.moveTo(-5 * scale, bellTop);
+  ctx.lineTo(-8.2 * scale, bellBot);
+  ctx.quadraticCurveTo(0, bellBot + 2.2 * scale, 8.2 * scale, bellBot);
+  ctx.lineTo(5 * scale, bellTop);
+  ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "rgba(30,40,55,0.25)";
+  ctx.strokeStyle = "rgba(0,0,0,0.35)";
   ctx.lineWidth = 1;
-  roundRect(-8.5 * scale, bodyTop, 17 * scale, bodyBot - bodyTop + 2 * scale, 5.5 * scale);
   ctx.stroke();
 
-  const nose = ctx.createLinearGradient(0, noseY, 0, bodyTop + 4 * scale);
-  nose.addColorStop(0, "#3a322c");
-  nose.addColorStop(1, "#6a5e54");
+  // RCS / grid fins — darker machined metal
+  const fin = ctx.createLinearGradient(0, -3 * scale, 0, 6 * scale);
+  fin.addColorStop(0, "#4a5260");
+  fin.addColorStop(1, "#1c222c");
+  ctx.fillStyle = ghost ? "rgba(40,45,55,0.5)" : fin;
+  roundRect(-14.2 * scale, -2.5 * scale, 5 * scale, 8 * scale, 1.2 * scale);
+  ctx.fill();
+  roundRect(9.2 * scale, -2.5 * scale, 5 * scale, 8 * scale, 1.2 * scale);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(180,190,205,0.25)";
+  ctx.lineWidth = 0.8;
+  for (const ox of [-14.2, 9.2]) {
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo((ox + 1) * scale, (-1 + i * 2.2) * scale);
+      ctx.lineTo((ox + 4) * scale, (-1 + i * 2.2) * scale);
+      ctx.stroke();
+    }
+  }
+
+  // Gold MLI foil skirt (descent stage cue)
+  const foil = ctx.createLinearGradient(-10 * scale, bodyBot - 8 * scale, 10 * scale, bodyBot);
+  foil.addColorStop(0, "#8a6a28");
+  foil.addColorStop(0.35, "#e8c868");
+  foil.addColorStop(0.55, "#a88830");
+  foil.addColorStop(0.8, "#f0d878");
+  foil.addColorStop(1, "#6a5020");
+  ctx.fillStyle = foil;
+  roundRect(-9.2 * scale, bodyBot - 7 * scale, 18.4 * scale, 9 * scale, 2.5 * scale);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(60,40,10,0.35)";
+  ctx.lineWidth = 0.7;
+  for (let i = 0; i < 4; i++) {
+    const yy = bodyBot - 5.5 * scale + i * 2.1 * scale;
+    ctx.beginPath();
+    ctx.moveTo(-8.5 * scale, yy);
+    ctx.lineTo(8.5 * scale, yy + (i % 2) * 0.6 * scale);
+    ctx.stroke();
+  }
+
+  // Ascent cabin — brushed metal with panel seams
+  const body = ctx.createLinearGradient(-12 * scale, 0, 12 * scale, 0);
+  body.addColorStop(0, "#6a7382");
+  body.addColorStop(0.28, "#d8dee8");
+  body.addColorStop(0.5, "#f4f6fa");
+  body.addColorStop(0.72, "#c4ccd8");
+  body.addColorStop(1, "#5a6472");
+  ctx.fillStyle = body;
+  roundRect(-8.5 * scale, bodyTop, 17 * scale, bodyBot - bodyTop - 4 * scale, 4.5 * scale);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(20,28,40,0.4)";
+  ctx.lineWidth = 1.1;
+  roundRect(-8.5 * scale, bodyTop, 17 * scale, bodyBot - bodyTop - 4 * scale, 4.5 * scale);
+  ctx.stroke();
+  // Panel lines
+  ctx.strokeStyle = "rgba(40,50,65,0.28)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-8.2 * scale, -4 * scale);
+  ctx.lineTo(8.2 * scale, -4 * scale);
+  ctx.moveTo(0, bodyTop + 2 * scale);
+  ctx.lineTo(0, bodyBot - 6 * scale);
+  ctx.stroke();
+  // Tiny rivets
+  if (!ghost) {
+    ctx.fillStyle = "rgba(50,60,75,0.45)";
+    for (const rx of [-6.5, -3, 3, 6.5]) {
+      ctx.beginPath();
+      ctx.arc(rx * scale, -4 * scale, 0.7 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Heat-shield / tile nose
+  const nose = ctx.createLinearGradient(0, noseY, 0, bodyTop + 5 * scale);
+  nose.addColorStop(0, "#1a1614");
+  nose.addColorStop(0.45, "#4a3e36");
+  nose.addColorStop(1, "#7a6a5c");
   ctx.fillStyle = nose;
   ctx.beginPath();
   ctx.moveTo(0, noseY);
@@ -704,15 +848,46 @@ function drawShip(d, scale, footTip, ghost = false) {
   ctx.lineTo(-8.5 * scale, bodyTop + 4 * scale);
   ctx.quadraticCurveTo(-10.5 * scale, bodyTop - 1 * scale, 0, noseY);
   ctx.fill();
-
-  ctx.fillStyle = "rgba(20,40,70,0.9)";
-  ctx.fillRect(-4.5 * scale, -8 * scale, 9 * scale, 3.5 * scale);
-
-  ctx.strokeStyle = "rgba(220,40,40,0.6)";
-  ctx.lineWidth = 1.4 * scale;
+  ctx.strokeStyle = "rgba(0,0,0,0.35)";
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.moveTo(-7.5 * scale, 3.5 * scale);
-  ctx.lineTo(7.5 * scale, 3.5 * scale);
+  ctx.moveTo(-5 * scale, bodyTop + 1 * scale);
+  ctx.lineTo(0, noseY + 6 * scale);
+  ctx.lineTo(5 * scale, bodyTop + 1 * scale);
+  ctx.stroke();
+
+  // Cupola / window with reflection
+  const win = ctx.createLinearGradient(-5 * scale, -10 * scale, 5 * scale, -5 * scale);
+  win.addColorStop(0, "#0a1828");
+  win.addColorStop(0.4, "#1a4060");
+  win.addColorStop(0.55, "#8ec8e8");
+  win.addColorStop(1, "#0c2038");
+  ctx.fillStyle = win;
+  roundRect(-5 * scale, -9.5 * scale, 10 * scale, 4.2 * scale, 1.2 * scale);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(200,210,220,0.45)";
+  ctx.lineWidth = 1;
+  roundRect(-5 * scale, -9.5 * scale, 10 * scale, 4.2 * scale, 1.2 * scale);
+  ctx.stroke();
+
+  // Antenna
+  ctx.strokeStyle = ghost ? "rgba(180,190,200,0.5)" : "#c8d0dc";
+  ctx.lineWidth = 1.1 * scale;
+  ctx.beginPath();
+  ctx.moveTo(6.5 * scale, bodyTop + 1 * scale);
+  ctx.lineTo(11 * scale, noseY + 4 * scale);
+  ctx.stroke();
+  ctx.fillStyle = "#e8eef6";
+  ctx.beginPath();
+  ctx.arc(11 * scale, noseY + 4 * scale, 1.4 * scale, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hazard stripe
+  ctx.strokeStyle = "rgba(200,40,40,0.75)";
+  ctx.lineWidth = 1.5 * scale;
+  ctx.beginPath();
+  ctx.moveTo(-7.2 * scale, 1.5 * scale);
+  ctx.lineTo(7.2 * scale, 1.5 * scale);
   ctx.stroke();
 
   if (ghost) ctx.globalAlpha = 1;
@@ -728,27 +903,79 @@ function paintFrame(now) {
   const w = els.canvas.width;
   const h = els.canvas.height;
 
+  // Deep space → dusty limb (horizon airglow / surface light)
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, "#03060d");
-  sky.addColorStop(0.45, "#0a1220");
-  sky.addColorStop(0.78, "#151008");
-  sky.addColorStop(1, "#1c140c");
+  sky.addColorStop(0, "#010208");
+  sky.addColorStop(0.35, "#070b18");
+  sky.addColorStop(0.62, "#12101a");
+  sky.addColorStop(0.82, "#2a2014");
+  sky.addColorStop(1, "#3a2a18");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  const earth = ctx.createRadialGradient(w * 0.5, h * 0.95, 10, w * 0.5, h * 1.05, w * 0.55);
-  earth.addColorStop(0, "rgba(60,140,255,0.18)");
-  earth.addColorStop(0.55, "rgba(30,80,160,0.07)");
+  for (const n of nebulae) {
+    const nx = n.x * w;
+    const ny = n.y * h;
+    const nr = n.r * Math.max(w, h);
+    const ng = ctx.createRadialGradient(nx, ny, 0, nx, ny, nr);
+    ng.addColorStop(0, n.c0);
+    ng.addColorStop(1, n.c1);
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, 0, w, h * 0.75);
+  }
+
+  // Distant gas giant (limb light)
+  const pxPlanet = w * 0.82;
+  const pyPlanet = h * 0.2;
+  const pr = Math.min(w, h) * 0.11;
+  const planet = ctx.createRadialGradient(
+    pxPlanet - pr * 0.35,
+    pyPlanet - pr * 0.25,
+    pr * 0.1,
+    pxPlanet,
+    pyPlanet,
+    pr,
+  );
+  planet.addColorStop(0, "rgba(180,200,230,0.55)");
+  planet.addColorStop(0.45, "rgba(70,100,150,0.35)");
+  planet.addColorStop(0.78, "rgba(25,35,60,0.25)");
+  planet.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = planet;
+  ctx.beginPath();
+  ctx.arc(pxPlanet, pyPlanet, pr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(160,180,220,0.12)";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(pxPlanet, pyPlanet, pr * 1.55, pr * 0.22, -0.35, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Soft earthshine / limb glow near horizon
+  const earth = ctx.createRadialGradient(w * 0.5, h * 0.92, 8, w * 0.5, h * 1.02, w * 0.6);
+  earth.addColorStop(0, "rgba(90,150,220,0.14)");
+  earth.addColorStop(0.5, "rgba(40,90,160,0.06)");
   earth.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = earth;
-  ctx.fillRect(0, h * 0.55, w, h * 0.45);
+  ctx.fillRect(0, h * 0.5, w, h * 0.5);
 
   for (const s of stars) {
-    ctx.globalAlpha = s.a * (0.75 + 0.25 * Math.sin(state.t * 0.03 + s.x * 10));
-    ctx.fillStyle = "#e8eef8";
-    ctx.beginPath();
-    ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-    ctx.fill();
+    const tw = 0.72 + 0.28 * Math.sin(state.t * 0.035 + s.x * 12 + s.y * 7);
+    ctx.globalAlpha = s.a * tw;
+    if (s.bright) {
+      ctx.save();
+      ctx.shadowColor = `hsla(${s.hue},70%,75%,0.9)`;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = `hsla(${s.hue},55%,92%,1)`;
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = `hsla(${s.hue},40%,88%,1)`;
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
 
@@ -757,25 +984,69 @@ function paintFrame(now) {
   const padX2 = d.pad_x2 ?? 0.1;
   const ground = toCanvas(0, padY, w, h).py;
 
-  // Regolith — flat under the precision zone so the deck reads as one plane.
+  // Regolith — rocky silhouette; flat under precision zone for contact plane.
   ctx.beginPath();
   ctx.moveTo(0, h);
   ctx.lineTo(0, ground + 48);
-  for (let i = 0; i <= 56; i++) {
-    const ox = -1.05 + (2.1 * i) / 56;
+  for (let i = 0; i <= 72; i++) {
+    const ox = -1.05 + (2.1 * i) / 72;
     const { px } = toCanvas(ox, padY, w, h);
     const onPad = ox >= padX1 - 0.05 && ox <= padX2 + 0.05;
-    const bump = onPad ? 0 : Math.sin(i * 1.12) * 15 + Math.cos(i * 0.52) * 8;
+    const bump = onPad
+      ? 0
+      : Math.sin(i * 1.12) * 16 + Math.cos(i * 0.52) * 9 + Math.sin(i * 2.4) * 4;
     ctx.lineTo(px, ground + bump);
   }
   ctx.lineTo(w, h);
   ctx.closePath();
-  const dirt = ctx.createLinearGradient(0, ground - 12, 0, h);
-  dirt.addColorStop(0, "#4a4034");
-  dirt.addColorStop(0.35, "#2e2820");
-  dirt.addColorStop(1, "#14110d");
+  const dirt = ctx.createLinearGradient(0, ground - 20, 0, h);
+  dirt.addColorStop(0, "#6a5a48");
+  dirt.addColorStop(0.2, "#4a3e32");
+  dirt.addColorStop(0.5, "#2a241c");
+  dirt.addColorStop(1, "#0c0a08");
   ctx.fillStyle = dirt;
   ctx.fill();
+
+  // Rim light on ridge + crater scars (cosmetic only)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, ground + 48);
+  for (let i = 0; i <= 72; i++) {
+    const ox = -1.05 + (2.1 * i) / 72;
+    const { px } = toCanvas(ox, padY, w, h);
+    const onPad = ox >= padX1 - 0.05 && ox <= padX2 + 0.05;
+    const bump = onPad
+      ? 0
+      : Math.sin(i * 1.12) * 16 + Math.cos(i * 0.52) * 9 + Math.sin(i * 2.4) * 4;
+    ctx.lineTo(px, ground + bump);
+  }
+  ctx.strokeStyle = "rgba(200,180,140,0.22)";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "rgba(20,16,12,0.35)";
+  for (const cr of [
+    { ox: -0.72, ry: 18, rx: 28 },
+    { ox: 0.58, ry: 14, rx: 22 },
+    { ox: -0.35, ry: 10, rx: 16 },
+  ]) {
+    const c = toCanvas(cr.ox, padY, w, h);
+    const onPad = cr.ox >= padX1 - 0.05 && cr.ox <= padX2 + 0.05;
+    if (onPad) continue;
+    ctx.beginPath();
+    ctx.ellipse(c.px, ground + 22, cr.rx, cr.ry * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Surface speckles
+  ctx.fillStyle = "rgba(180,160,120,0.12)";
+  for (let i = 0; i < 40; i++) {
+    const ox = -1 + (2 * ((i * 47) % 97)) / 97;
+    if (ox >= padX1 - 0.08 && ox <= padX2 + 0.08) continue;
+    const c = toCanvas(ox, padY, w, h);
+    ctx.fillRect(c.px, ground + 8 + ((i * 13) % 40), 1.5, 1.5);
+  }
 
   const fullL = toCanvas(-0.2, padY, w, h).px;
   const fullR = toCanvas(0.2, padY, w, h).px;
@@ -792,17 +1063,28 @@ function paintFrame(now) {
   ctx.strokeRect(fullL, ground, fullR - fullL, 2);
   ctx.setLineDash([]);
 
-  // Raised concrete slab — TOP FACE is the contact plane at `ground`.
-  ctx.fillStyle = "#1a1f28";
+  // Raised pad — weathered metal / concrete
+  const slabSide = ctx.createLinearGradient(0, ground, 0, ground + slab + 4);
+  slabSide.addColorStop(0, "#2a3038");
+  slabSide.addColorStop(1, "#0e1218");
+  ctx.fillStyle = slabSide;
   roundRect(zoneL - 8, ground, padW + 16, slab + 4, 3);
   ctx.fill();
 
   const topFace = ctx.createLinearGradient(0, ground - 1, 0, ground + 5);
-  topFace.addColorStop(0, "#6a7585");
+  topFace.addColorStop(0, "#8a94a4");
+  topFace.addColorStop(0.4, "#5a6575");
   topFace.addColorStop(1, "#3a4452");
   ctx.fillStyle = topFace;
   roundRect(zoneL - 6, ground, padW + 12, 5, 2);
   ctx.fill();
+
+  // Hazard chevrons on deck
+  ctx.fillStyle = "rgba(220,180,40,0.35)";
+  for (let i = 0; i < 3; i++) {
+    const tx = zoneL + 6 + i * (padW / 3);
+    ctx.fillRect(tx, ground + 1, padW / 8, 3);
+  }
 
   // Precision LED ring on the TOP face only
   ctx.strokeStyle = "rgba(70,230,190,0.95)";
@@ -821,13 +1103,16 @@ function paintFrame(now) {
 
   // Approach beacons
   for (const fx of [zoneL - 2, zoneR + 2]) {
-    ctx.fillStyle = "#d0d6e0";
-    ctx.fillRect(fx - 1, ground - 20, 2, 20);
+    const pole = ctx.createLinearGradient(fx, ground - 22, fx, ground);
+    pole.addColorStop(0, "#e8eef6");
+    pole.addColorStop(1, "#6a7380");
+    ctx.fillStyle = pole;
+    ctx.fillRect(fx - 1.2, ground - 22, 2.4, 22);
     ctx.fillStyle = "#ff3b3b";
     ctx.shadowColor = "#ff3b3b";
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 16;
     ctx.beginPath();
-    ctx.arc(fx, ground - 22, 3.4, 0, Math.PI * 2);
+    ctx.arc(fx, ground - 24, 3.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
   }
